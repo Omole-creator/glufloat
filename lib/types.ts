@@ -58,6 +58,15 @@ export interface Food {
   role: Role;
   carbLoad: Level;
   gi: Level;
+  /**
+   * Internal only, never shown (no card cites a GI). Set by
+   * scripts/evidence-gi.mjs from the dietitian's GI review (2026-11-29):
+   * "unverified" = no credible published GI for the Nigerian food, so `gi` is
+   * a working band only; "not_applicable" = so little glycaemic carbohydrate
+   * that a GI does not apply (meat, fish, oils, spices). Absent = the band
+   * stands on evidence. Any future screen that shows a GI band must honour it.
+   */
+  giEvidence?: "unverified" | "not_applicable";
   baseVerdict: Verdict;
   portionGuidance: string;
   pairingAdvice: string;

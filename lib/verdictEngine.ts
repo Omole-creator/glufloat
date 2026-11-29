@@ -1,5 +1,6 @@
 import type { Food, MealItem, MealResult, Verdict } from "./types";
 import { cleanFoodName } from "./foodName";
+import { isSweetDrink } from "./sweetDrink";
 
 /**
  * Meal scoring per the Glufloat SPEC (section 3.2).
@@ -90,10 +91,9 @@ const isVeg = (f: Food) =>
 const isProtein = (f: Food) =>
   f.role === "protein" || f.role === "legume" || f.role === "dairy";
 const isStarch = (f: Food) => f.role === "starch";
-// A high-GI drink is liquid sugar; a role:sugar item is pure sweet food (sugar,
+// A sweet drink (lib/sweetDrink.ts) is liquid sugar; a role:sugar item is pure sweet food (sugar,
 // honey, biscuit, cake). Both lock the meal red, but they are worded apart so a
 // biscuit is never called a "drink".
-const isSweetDrink = (f: Food) => f.role === "drink" && f.gi === "high";
 const isSweetFood = (f: Food) => f.role === "sugar";
 
 export function scoreMeal(items: MealItem[]): MealResult {

@@ -1,5 +1,6 @@
 import type { NamedMeal } from "./mealtime";
 import type { Food } from "./types";
+import { isSweetDrink } from "./sweetDrink";
 
 /**
  * Getting back on track after a different meal (co-founder dietitian,
@@ -100,7 +101,7 @@ export function followUpLine(
   );
   const foods = eaten.map((e) => e.food).filter((f): f is Food => Boolean(f));
   // The same tests the verdict engine uses for its sugar lock.
-  if (foods.some((f) => f.role === "drink" && f.gi === "high")) return FOLLOW_UP.sweetDrink;
+  if (foods.some(isSweetDrink)) return FOLLOW_UP.sweetDrink;
   if (foods.some((f) => f.role === "sugar")) return FOLLOW_UP.sweetFood;
   // The "fried" warning box (scripts/health-notes.mjs, NOTES.oil).
   if (foods.some((f) => (f.healthNote ?? "").startsWith("This food is fried"))) return FOLLOW_UP.fried;

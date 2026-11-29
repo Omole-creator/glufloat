@@ -142,7 +142,7 @@ const logicNote = {
   "evaporated-milk": "Unsweetened evaporated milk has natural milk sugar, so use one tablespoon. Avoid the sweetened condensed kind.",
   "coconut-oil": "No sugar impact, but still a heavy fat, so use one teaspoon.",
   sardine: "Oily fish, low in carbs and rich in good fat. Choose the ones packed in water rather than oil.",
-  pomegranate: "Has natural sugar, so half a cup of seeds is fine.",
+  pomegranate: "Has natural sugar, so keep to the size shown below.",
   // "keep it small" is vague; point to the exact size shown just below.
   "starch-delta": "Very dense starch, so keep to the size shown below.",
   banana: "The riper the banana, the sweeter it is. Keep to the size shown below.",
@@ -151,8 +151,9 @@ const logicNote = {
   tamarind: "Sweet-sour pulp, and the sugar adds up. Keep to the size shown below.",
   "corned-beef": "Low in carbs, but processed and salty. Keep to the size shown below and drink water.",
   beer: "Alcohol can drop or raise your sugar, and beer carries carbs. If you drink, keep to the size shown below and eat first.",
-  donkwa: "Groundnut and grain snack. The nut is fine, but it has some sugar and grain, so keep to the size shown below.",
-  aadun: "Cornmeal snack with oil and pepper. Still corn starch, so keep to the size shown below.",
+  // Recipe varies; no published GI (dietitian GI review, 2026-11-29).
+  donkwa: "Groundnut and grain snack. The nut is fine, but it has grain, and many sellers add a lot of sugar. Pick the less sweet kind, and keep to the size shown below.",
+  aadun: "Cornmeal snack with oil and pepper. Some sellers add sugar, so pick the peppery kind, not the sweet one. Still corn starch, so keep to the size shown below.",
 };
 
 const byId = new Map(foods.map((f) => [f.id, f]));

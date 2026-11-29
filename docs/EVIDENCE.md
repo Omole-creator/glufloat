@@ -1203,3 +1203,60 @@ blood pressure, cholesterol or kidney problems, and yaji contains groundnut.
 coated in groundnut paste; both were missing from the groundnut list in
 `lib/nutAllergy.ts`, so a person with a groundnut allergy could be shown them
 with no warning. Added 2026-11-19.
+
+## 23. The dietitian's GI review of 257 foods (2026-11-29)
+
+We sent her the 257 foods with no published GI for the Nigerian preparation
+(root `Glufloat-Foods-Without-Published-GI.docx`, 2026-11-26). Her answers are
+the root `G.IFoods.docx`. Bands follow ISO 26642 (low <=55, medium 56-69, high
+>=70). Founder, 2026-11-29: apply what she said, and use our own judgement
+where there is no published proof, with clear instructions on the card.
+
+**Band changes** (all in `scripts/evidence-gi.mjs`, each with her review plus
+the study she named as the two sources):
+
+| Food | Was | Now | Evidence |
+|---|---|---|---|
+| Palm wine | medium | low | Nigerian local-drinks study: oil palm wine GI 11 +/- 5 |
+| African star apple (agbalumo) | medium/yellow | low/green | Nigerian fruit study, estimated GI 13.6-29.1 (pulp about 15.8). Estimated, not ISO human-tested, so the stored 2 a week is kept |
+| Pomegranate | medium/yellow | low/green | International tables 2021 |
+| Passion fruit | medium/yellow | low/green | International tables 2021 |
+| Ebiripo | high | medium (provisional) | No direct GI; Nsukka cocoyam-dish study does not support high. Now 3 a week |
+| Flavoured milk | high | medium | Flavoured milks low to medium in the tables |
+| Sugarcane, sugarcane juice | high | medium | Sucrose reference GI 65 |
+
+**What did NOT change, on purpose:**
+- Palm wine stays yellow and once a month (alcohol). Flavoured milk, sugarcane
+  and cane juice stay red and "Never"/monthly: a glass of added sugar is a
+  problem of AMOUNT, not of absorption speed. Sugarcane is `role: sugar`, so
+  the engine's sugar lock is untouched. Because "sweet drink" used to mean "a
+  high-GI drink", it now means "a high-GI drink, or any red drink that is not
+  alcohol" (`lib/sweetDrink.ts`), so the engine, frequency and follow-up line
+  behave exactly as before for these two drinks.
+- Her "retain high" list (eko/agidi, pupuru, soaked garri, masa, unripe
+  plantain porridge, roasted yam, yam porridge, boiled cassava) was already
+  high. Kunu was already medium.
+- Pomegranate: her table row says "agree medium" but her summary says low; the
+  summary was taken.
+
+**No published GI (her "unverified" list, 19 foods).** A food still needs a
+working band for the engine, so each keeps its band and is marked
+`giEvidence: "unverified"` (internal). Two exceptions: ebiripo got her
+provisional medium, and golden melon is honeydew-type sweet melon (honeydew
+about 62 in the international tables, medium), so its medium stands on that
+and it gained the search words "honeydew" and "honeydew melon". Where the risk
+is sugar or dates that sellers add, the card now says what to ask for: kunu
+aya (often made with sugar or many dates; to sweeten, one date only, matching
+the dietitian's 2026-10-12 kunu rule), whole tiger nut (buy plain, not soaked
+or coated in sugar), kunu (no sugar, drunk thin as normally served: her ask
+that the recipe state sugar and dilution), kunun gyada, fura da nono, aadun
+and donkwa (owned by `specifics.mjs`), and bottled palm wine.
+
+**"GI not applicable" (50 foods).** Meat, fish, eggs, oils, spices, salt and
+alcohol with no sugar: `giEvidence: "not_applicable"`. No card shows a GI, so
+nothing on screen changes; the band stays "low" in the data because the engine
+reads it. Her template also listed meat pie, burger, egg roll, fish roll, baba
+dudu, native rice, boiled water yam, star fruit, garden egg, garden egg sauce,
+egg sauce, nkwobi, ugba and native soup; these carry more than 5g of starch or
+sugar a serving, so a GI does apply and they keep their bands.
+`evidence-gi.mjs` refuses "not applicable" on any food over 5g a serving.

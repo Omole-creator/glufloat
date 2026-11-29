@@ -100,7 +100,149 @@ const CORRECTIONS = {
     gi: "high",
     why: "tuwo dawa (sorghum swallow) measured GI 85.3. Whole grain, but still high. Drops to 2 times a week under the high-GI rule.",
   },
+
+  // ---- Co-founder dietitian's GI review, returned 2026-11-29 (root
+  // G.IFoods.docx, docs/EVIDENCE.md section 23). Her review is one source; the
+  // study she names is the other.
+  "palm-wine": {
+    gi: "low",
+    // baseVerdict stays yellow and the frequency stays monthly: it is alcohol
+    // (ALCOHOL in frequency-numbers.mjs). A low band never makes a drink daily
+    // unless it is also green (canBeEveryday).
+    logicNote:
+      "Alcohol plus natural sugar. Both affect blood sugar. Bottled palm wine can have sugar added, so fresh is better.",
+    sources: [
+      "Glycemic Response of some Local Nigerian Drinks in Healthy Subjects: oil palm-wine GI 11 +/- 5",
+      "co-founder dietitian's GI review, 2026-11-29: change medium to low",
+    ],
+    why: "the lowest of the Nigerian local drinks tested. She notes bottled raphia wine and sweetness may differ, hence the line about bottled wine.",
+  },
+  agbalumo: {
+    gi: "low",
+    baseVerdict: "green",
+    sources: [
+      "Starch composition, glycemic indices ... of African star apple fruit parts (Nigeria): estimated GI 13.6 to 29.1, pulp about 15.8",
+      "co-founder dietitian's GI review, 2026-11-29: change medium to low",
+    ],
+    why: "estimated GI (not ISO human-tested), so the stored 2 a week is kept (stricter of rule and stored). Green like every other low-GI fruit in the data.",
+  },
+  pomegranate: {
+    gi: "low",
+    baseVerdict: "green",
+    sources: [
+      "Atkinson et al. 2021, International tables of GI and GL values (AJCN 114:1625): pomegranate in the low band",
+      "co-founder dietitian's GI review, 2026-11-29: change medium to low",
+    ],
+    why: "her table row 175 says 'agree medium' but her summary and row 176 say low; the summary is taken.",
+  },
+  "passion-fruit": {
+    gi: "low",
+    baseVerdict: "green",
+    sources: [
+      "Atkinson et al. 2021, International tables of GI and GL values: passion fruit in the low band",
+      "co-founder dietitian's GI review, 2026-11-29: change medium to low",
+    ],
+    why: "stored 2 a week kept (stricter of rule and stored).",
+  },
+  ebiripo: {
+    gi: "medium",
+    logicNote:
+      "Grated cocoyam steamed in leaves. It is still a starch, so keep to the size shown below.",
+    sources: [
+      "Variations in nutrient composition and GI of standardized traditional cocoyam and corn-based dishes, Nsukka, Enugu State",
+      "co-founder dietitian's GI review, 2026-11-29: high is not supported, use medium provisionally",
+    ],
+    why: "no direct GI for ebiripo. Provisional medium; becomes 3 a week under the medium-starch rule.",
+  },
+  "flavoured-milk": {
+    gi: "medium",
+    // Verdict stays red and the card stays "Never": the problem is the amount of
+    // added sugar in a glass, not how fast it is absorbed. Still a sweet drink
+    // (lib/sweetDrink.ts treats a red, non-alcohol drink as one).
+    logicNote:
+      "Chocolate and strawberry milk carry a lot of added sugar in liquid form, which pushes your sugar up.",
+    sources: [
+      "Atkinson et al. 2021 International tables: flavoured milks fall in the low to medium bands",
+      "co-founder dietitian's GI review, 2026-11-29: change high to medium",
+    ],
+    why: "band only. Colour and frequency unchanged.",
+  },
+  sugarcane: {
+    gi: "medium",
+    logicNote: "You chew out pure sugar. It pushes your sugar up.",
+    sources: [
+      "ISO 26642 / Sydney GI tables: sucrose, the sugar in cane, GI 65 (medium)",
+      "co-founder dietitian's GI review, 2026-11-29: change high to medium",
+    ],
+    why: "band only. Still role sugar, so the engine's sugar lock (red, nothing fixes it) is unchanged.",
+  },
+  "sugarcane-juice": {
+    gi: "medium",
+    logicNote:
+      "Pressed cane juice is almost pure liquid sugar. One glass pushes your sugar up a lot.",
+    sources: [
+      "ISO 26642 / Sydney GI tables: sucrose GI 65 (medium)",
+      "co-founder dietitian's GI review, 2026-11-29: change high to medium",
+    ],
+    why: "band only. Red and Never unchanged; still a sweet drink via lib/sweetDrink.ts.",
+  },
+
+  // No band change. Her review found no published GI for these, so the band is
+  // a working one; the danger is the sugar or dates sellers add, so the card says
+  // what to ask for (founder, 2026-11-29: "use our discretion ... put
+  // appropriate instructions"). aadun and donkwa: specifics.mjs owns their note.
+  "kunu-aya": {
+    logicNote:
+      "Sellers often add sugar or many dates, and both push your sugar up. Ask for it with no sugar. To make it sweet, blend in only one date. The whole tiger nut is better than the drink.",
+  },
+  "tiger-nut": {
+    logicNote:
+      "The whole nut is friendlier than the sweet drink. Buy plain tiger nuts. Some are sold soaked or coated in sugar, so do not buy those.",
+  },
+  kunu: {
+    logicNote:
+      "Grain drink. Sellers often add a lot of sugar, and the sweet kind pushes your sugar up fast. Ask for it with no sugar, and drink it thin, the way it is normally served. Millet kunu with no sugar is gentler.",
+  },
+  "kunun-gyada": {
+    logicNote:
+      "Rice cooked in groundnut milk. Sellers often add sugar, and the sweet kind pushes your sugar up fast. Ask for it with no sugar.",
+  },
+  "fura-da-nono": {
+    logicNote:
+      "Millet balls in fermented milk. Gentle without sugar. Many sellers add sugar, and the sweet kind pushes your sugar up fast. Ask for it with no sugar.",
+  },
+  "golden-melon": {
+    // Fruit is never measured in a cup (house rule); the old note said one cup.
+    logicNote: "Mostly water but still sweet. Keep to the size shown below.",
+    why: "golden/sweet melon is honeydew-type melon: honeydew GI about 62 in the international tables (medium), so the medium band is kept on that, not left unverified.",
+  },
 };
+
+/**
+ * Her review's two lists that carry no band change (docs/EVIDENCE.md section
+ * 23). Written to `giEvidence`, internal only.
+ *
+ * NOT_APPLICABLE is her "GI not applicable" list, but only where a serving has
+ * 5g of carbohydrate or less. Her template also put meat pie, burger, egg roll,
+ * fish roll, baba dudu, native rice, boiled water yam, star fruit, garden egg
+ * and a few mixed dishes there, which do carry starch or sugar; those keep their
+ * band.
+ */
+const UNVERIFIED = new Set([
+  "aadun", "achicha", "bush-mango", "alkaki", "cashew-fruit", "cassava-chips",
+  "donkwa", "fura-da-nono", "gizdodo", "hog-plum", "kunun-gyada", "milo-bournvita",
+  "pito", "scotch-egg", "tamarind", "kunu-aya", "velvet-tamarind",
+]);
+const NOT_APPLICABLE = new Set([
+  "asun", "bacon", "beef", "beef-regular", "butter", "chicken", "coconut-oil",
+  "corned-beef", "cow-leg", "cow-tail", "crab", "curry-powder", "dambu-nama",
+  "eggs", "fish", "fried-chicken-fish", "fried-egg", "gizzard", "goat-meat",
+  "grasscutter", "vegetable-oil", "isi-ewu", "kidney", "kilishi", "liver",
+  "local-spices", "mayonnaise", "local-gin", "olive-oil", "palm-oil", "parsley",
+  "peanut-butter", "periwinkle", "pomo", "pork", "prawns-crayfish", "quail-eggs",
+  "rabbit", "ram-meat", "salt", "sardine", "scrambled-egg", "seasoning-cube",
+  "shaki", "smoked-fish", "snail", "stockfish", "suya", "thyme", "turkey",
+]);
 
 const foods = JSON.parse(readFileSync(FILE, "utf8"));
 const byId = new Map(foods.map((f) => [f.id, f]));
@@ -132,6 +274,31 @@ for (const [id, c] of Object.entries(CORRECTIONS)) {
       changed.push(`${id}.${key}: ${f[key]} -> ${c[key]}`);
       f[key] = c[key];
     }
+  }
+}
+
+for (const id of [...UNVERIFIED, ...NOT_APPLICABLE]) {
+  if (!byId.has(id)) {
+    console.error(`giEvidence: no such food: ${id}`);
+    process.exit(1);
+  }
+}
+for (const f of foods) {
+  const want = UNVERIFIED.has(f.id) ? "unverified" : NOT_APPLICABLE.has(f.id) ? "not_applicable" : undefined;
+  if (want === "not_applicable" && (f.carbG ?? 0) > 5) {
+    console.error(`${f.id}: ${f.carbG}g carbs a serving, a GI does apply.`);
+    process.exit(1);
+  }
+  if (f.giEvidence !== want) {
+    changed.push(`${f.id}.giEvidence: ${f.giEvidence} -> ${want}`);
+    // Insert after `gi` so the key order of every other field is untouched.
+    if (want) {
+      const entries = Object.entries(f).filter(([k]) => k !== "giEvidence");
+      const i = entries.findIndex(([k]) => k === "gi");
+      entries.splice(i + 1, 0, ["giEvidence", want]);
+      for (const k of Object.keys(f)) delete f[k];
+      Object.assign(f, Object.fromEntries(entries));
+    } else delete f.giEvidence;
   }
 }
 

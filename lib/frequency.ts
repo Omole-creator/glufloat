@@ -1,4 +1,5 @@
 import type { Food, MealItem } from "./types";
+import { isSweetDrink as sweetDrink } from "./sweetDrink";
 
 /**
  * Salt and the seasoning cube are used every day, and the limit on them is the
@@ -63,7 +64,7 @@ function weeklyFallback(food: Food): number {
 export function freqRank(food: Food): { tier: number; perWeek: number } {
   // A sweet drink or pure sweet food locks a meal red in verdictEngine, and
   // nothing on the plate can fix it. The frequency must never disagree.
-  const isSweetDrink = food.role === "drink" && food.gi === "high";
+  const isSweetDrink = sweetDrink(food);
   const isSweetFood = food.role === "sugar";
 
   const f = food.frequency.toLowerCase();
