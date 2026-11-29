@@ -120,6 +120,7 @@ const CORRECTIONS = {
   agbalumo: {
     gi: "low",
     baseVerdict: "green",
+    logicNote: "Tart, with a little natural sugar. Keep to the size shown below.",
     sources: [
       "Starch composition, glycemic indices ... of African star apple fruit parts (Nigeria): estimated GI 13.6 to 29.1, pulp about 15.8",
       "co-founder dietitian's GI review, 2026-11-29: change medium to low",
