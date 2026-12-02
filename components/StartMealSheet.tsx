@@ -30,7 +30,10 @@ const AMOUNTS: { key: PortionSize; label: string; aria: string }[] = [
   { key: "large", label: "More", aria: "More than the right size of" },
 ];
 
-type Step = "when" | "which" | "amount" | "test" | "done";
+type Step = "when" | "which" | "amount" | "later" | "test" | "done";
+
+/** "I already ate it": when they ate, for the 2-hour test (2026-12-02). */
+type Later = "now" | "hour" | "no";
 
 const MEAL_ORDER: NamedMeal[] = ["breakfast", "lunch", "dinner"];
 const MEAL_CHOICE: Record<NamedMeal, { label: string; icon: typeof Sun }> = {
@@ -96,6 +99,7 @@ export default function StartMealSheet({
   const [problem, setProblem] = useState("");
   const [started, setStarted] = useState<{ startedAt: string; beforeMgdl: number | null } | null>(null);
   const [pushState, setPushState] = useState<"hidden" | "offer" | "on" | "failed">("hidden");
+  const [later, setLater] = useState<Later>("now");
 
   // A fresh start every time it opens.
   useEffect(() => {
@@ -109,6 +113,7 @@ export default function StartMealSheet({
     setAgreed(false);
     setProblem("");
     setStarted(null);
+    setLater("now");
     setBusy(false);
     void hasHealthConsent().then((ok) => setNeedConsent(!ok));
     void pendingBeforeTest().then(setPending);
@@ -163,11 +168,12 @@ export default function StartMealSheet({
   // there is nothing to ask, so the step is skipped.
   const mealsSoFar = MEAL_ORDER.slice(0, MEAL_ORDER.indexOf(currentMeal()) + 1);
   const askWhich = !eatingNow && mealsSoFar.length > 1;
+  // "I already ate it" offers the 2-hour test too (founder, 2026-12-02), but
+  // only for the meal of right now: an earlier meal is already past 2 hours.
+  const askLater = !eatingNow && (!askWhich || whichMeal === currentMeal());
   const steps: Step[] = eatingNow
     ? ["when", "amount", "test"]
-    : askWhich
-      ? ["when", "which", "amount"]
-      : ["when", "amount"];
+    : [...(askWhich ? (["when", "which", "amount"] as Step[]) : (["when", "amount"] as Step[])), ...(askLater ? (["later"] as Step[]) : [])];
   const stepNo = steps.indexOf(step) + 1;
 
   const close = () => {
@@ -175,7 +181,7 @@ export default function StartMealSheet({
   };
   const back = () => {
     setProblem("");
-    if (step === "test") setStep("amount");
+    if (step === "test" || step === "later") setStep("amount");
     else if (step === "amount" && askWhich) setStep("which");
     else setStep("when");
   };
@@ -196,6 +202,36 @@ export default function StartMealSheet({
     onLogged(sizes);
     showToast("Saved");
     onClose();
+  };
+
+  // "I already ate it" with the 2-hour test: a meal test with no test before,
+  // its clock started from when they ate.
+  const startAfterEating = async () => {
+    if (!askHowMuch()) return;
+    if (later === "no") return saveEaten();
+    setBusy(true);
+    setProblem("");
+    const startedAt = new Date(Date.now() - (later === "hour" ? 60 : 0) * 60_000).toISOString();
+    const res = await startMealTest({
+      kind,
+      label,
+      verdict,
+      foodIds,
+      sizes,
+      calories,
+      before: null,
+      startedAt,
+      meal: askWhich ? whichMeal : undefined,
+    });
+    setBusy(false);
+    if (!res) {
+      setProblem("This did not save. Check your internet and try again.");
+      return;
+    }
+    onLogged(sizes);
+    setStarted({ startedAt: res.startedAt, beforeMgdl: res.beforeMgdl });
+    setPushState(pushSupported() && pushConfigured() && pushPermission() === "default" ? "offer" : "hidden");
+    setStep("done");
   };
 
   const start = async (withTest: boolean) => {
@@ -253,6 +289,7 @@ export default function StartMealSheet({
     when: "When are you eating this?",
     which: "Which meal was this?",
     amount: "How much is on your plate?",
+    later: "Test your sugar 2 hours after?",
     test: "Test your sugar first",
     done: "Enjoy your meal",
   };
@@ -278,8 +315,18 @@ export default function StartMealSheet({
       <button type="button" onClick={() => askHowMuch() && setStep("test")} className={primary}>
         Next <ArrowRight className="h-4 w-4" />
       </button>
+    ) : askLater ? (
+      <button type="button" onClick={() => askHowMuch() && setStep("later")} className={primary}>
+        Next <ArrowRight className="h-4 w-4" />
+      </button>
     ) : (
       <button type="button" onClick={saveEaten} disabled={busy} className={primary}>
+        {busy ? "Saving..." : "Save"}
+      </button>
+    );
+  } else if (step === "later") {
+    footer = (
+      <button type="button" onClick={startAfterEating} disabled={busy} className={primary}>
         {busy ? "Saving..." : "Save"}
       </button>
     );
@@ -461,6 +508,33 @@ export default function StartMealSheet({
               </div>
             )}
 
+            {/* ---- 2b. The 2-hour test, after "I already ate it" ---- */}
+            {step === "later" && (
+              <div className="space-y-3">
+                {(
+                  [
+                    ["now", "Yes, I just finished eating", "We'll remind you to test 2 hours from now."],
+                    ["hour", "Yes, I ate about 1 hour ago", "We'll remind you to test in about 1 hour."],
+                    ["no", "No, not this time", "We'll just add it to your food list."],
+                  ] as [Later, string, string][]
+                ).map(([value, title, sub]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setLater(value)}
+                    aria-pressed={later === value}
+                    className={choice(later === value)}
+                  >
+                    {radio(later === value)}
+                    <span>
+                      <span className="block text-sm font-bold text-ink">{title}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-ink-soft">{sub}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* ---- 2. How much ---- */}
             {step === "amount" && (
               <>
@@ -631,7 +705,7 @@ export default function StartMealSheet({
                     Test again at {timeLabel(dueAt(started.startedAt).toISOString())}
                   </p>
                   <p className="mt-1 text-sm text-ink-soft">
-                    That&apos;s 2 hours from now. We&apos;ll remind you on the home screen.
+                    That&apos;s 2 hours after you started eating. We&apos;ll remind you on the home screen.
                   </p>
                   <p className="mt-4 border-t border-line pt-4 text-sm text-ink">
                     {started.beforeMgdl !== null ? (

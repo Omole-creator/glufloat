@@ -27,6 +27,14 @@ import {
  * they cannot drift apart.
  */
 
+/**
+ * What the report says where a test is missing (founder, 2026-12-02), on the
+ * screen, in the PDF and in the WhatsApp text alike: "No test" for the test
+ * before eating, "No test done" for the 2-hour test.
+ */
+export const NO_BEFORE_TEST = "No test";
+export const NO_AFTER_TEST = "No test done";
+
 export interface MealTestRow {
   id: number;
   mealTime: string;

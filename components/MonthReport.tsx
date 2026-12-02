@@ -27,7 +27,7 @@ import { type Hba1c, deleteHba1c, formatHba1c, latestHba1c } from "@/lib/hba1c";
 import { currentWeightFlag, weightHistory } from "@/lib/weighIn";
 import { weightFlagLine } from "@/lib/weightTrend";
 import { formatChange, mealTestNumber, minutesLabel } from "@/lib/mealResponse";
-import { mealTestReport, periodLabel, trendPoints } from "@/lib/mealTestReport";
+import { NO_AFTER_TEST, NO_BEFORE_TEST, mealTestReport, periodLabel, trendPoints } from "@/lib/mealTestReport";
 import { accessOnce } from "@/lib/useAccess";
 import SugarTrend from "./SugarTrend";
 import WeightTrend from "./WeightTrend";
@@ -382,8 +382,15 @@ export default function MonthReport({
         );
         ink(INK);
         doc.setFontSize(9);
-        doc.text(r.before !== null ? String(Math.round(r.before)) : "-", col.before, top);
-        doc.text(r.after !== null ? String(Math.round(r.after)) : "-", col.after, top);
+        // A missing test is said in words, smaller so it fits the column.
+        if (r.before !== null) doc.text(String(Math.round(r.before)), col.before, top);
+        if (r.after !== null) doc.text(String(Math.round(r.after)), col.after, top);
+        doc.setFontSize(7.5);
+        doc.setTextColor(110);
+        if (r.before === null) doc.text(NO_BEFORE_TEST, col.before, top);
+        if (r.after === null) doc.text(NO_AFTER_TEST, col.after, top);
+        ink(INK);
+        doc.setFontSize(9);
         doc.setFontSize(7.5);
         doc.setTextColor(120);
         if (r.beforeTime) doc.text(r.beforeTime, col.before, top + 4);
@@ -404,7 +411,7 @@ export default function MonthReport({
       }
       doc.setFontSize(7.5);
       doc.setTextColor(120);
-      doc.text("Sugar in mg/dL, with the time of each test. A dash means no test.", M, y);
+      doc.text("Sugar in mg/dL, with the time of each test. A dash under Change means one of the two tests was not done.", M, y);
       y += 8;
     }
 
@@ -871,7 +878,7 @@ export default function MonthReport({
                         <div className="mt-3 grid grid-cols-3 overflow-hidden rounded-xl bg-mist/70 text-center">
                           <div className="px-2 py-2">
                             <p className="text-[11px] font-semibold text-ink-soft">Before</p>
-                            <p className="text-sm font-bold text-ink">{r.before !== null ? Math.round(r.before) : "-"}</p>
+                            <p className="text-sm font-bold text-ink">{r.before !== null ? Math.round(r.before) : NO_BEFORE_TEST}</p>
                             {r.beforeTime && <p className="text-[10px] text-ink-soft">{r.beforeTime}</p>}
                           </div>
                           <div className="border-x border-white px-2 py-2">
@@ -880,7 +887,7 @@ export default function MonthReport({
                                 ? `${minutesLabel(r.minutesAfter)} after`
                                 : "2 hours after"}
                             </p>
-                            <p className="text-sm font-bold text-ink">{r.after !== null ? Math.round(r.after) : "-"}</p>
+                            <p className="text-sm font-bold text-ink">{r.after !== null ? Math.round(r.after) : NO_AFTER_TEST}</p>
                             {r.afterTime && <p className="text-[10px] text-ink-soft">{r.afterTime}</p>}
                           </div>
                           <div className="px-2 py-2">
@@ -893,7 +900,7 @@ export default function MonthReport({
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-2 text-xs text-ink-soft">Numbers are in mg/dL. A dash means no test was saved.</p>
+                  <p className="mt-2 text-xs text-ink-soft">Numbers are in mg/dL. A dash under Change means one of the two tests was not done.</p>
 
                   {report.observations.length > 0 && (
                     <div className="mt-4 rounded-2xl bg-brand/5 p-4">

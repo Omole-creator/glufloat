@@ -6,7 +6,7 @@ import { groupByWeek } from "./weeks";
 import { type Reading, formatBoth, gapLabel, readingWhen } from "./glucose";
 import { SITE_URL } from "./site";
 import { formatChange, mealTestNumber, minutesLabel } from "./mealResponse";
-import type { MealTestReport } from "./mealTestReport";
+import { NO_AFTER_TEST, NO_BEFORE_TEST, type MealTestReport } from "./mealTestReport";
 
 /**
  * Turns a verdict card (or a whole meal) into a plain text message a person can
@@ -105,15 +105,15 @@ export function monthReportMessage(
         // A test that was not near 2 hours says how long after it really was.
         const after =
           r.after === null
-            ? "-"
+            ? NO_AFTER_TEST
             : `${Math.round(r.after)}${!r.complete && r.minutesAfter !== null ? ` (${minutesLabel(r.minutesAfter)} after)` : ""}`;
         lines.push(
           `${r.date}, ${r.time} (record ${mealTestNumber(r.id)}): ${r.shown}`,
           `    How much: ${r.portion}`,
-          `    Before eating: ${r.before !== null ? `${Math.round(r.before)} at ${r.beforeTime}` : "-"}  2h after: ${r.after !== null ? `${after} at ${r.afterTime}` : "-"}  Change: ${r.change !== null ? formatChange(r.change).replace(" mg/dL", "") : "-"}`,
+          `    Before eating: ${r.before !== null ? `${Math.round(r.before)} at ${r.beforeTime}` : NO_BEFORE_TEST}  2h after: ${r.after !== null ? `${after} at ${r.afterTime}` : NO_AFTER_TEST}  Change: ${r.change !== null ? formatChange(r.change).replace(" mg/dL", "") : "-"}`,
         );
       }
-      lines.push("", "Sugar in mg/dL. A dash means no test.");
+      lines.push("", "Sugar in mg/dL. A dash under Change means one of the two tests was not done.");
       blocks.push(lines.join("\n"));
     }
     if (report.observations.length > 0) {

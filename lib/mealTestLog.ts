@@ -6,6 +6,7 @@ import { linkReadingToMeal, recentReadings, saveReading } from "./glucoseLog";
 import { beforeToLink, lastTimeSameMeal, mealTestFor, type MealTest } from "./mealResponse";
 import { trackUsage } from "./usage";
 import type { Verdict } from "./types";
+import type { NamedMeal } from "./mealtime";
 
 /**
  * Starting a meal test and finding the one waiting for its 2-hour check.
@@ -80,12 +81,17 @@ export async function startMealTest(args: {
   sizes: string[];
   calories?: number;
   before: ParsedReading | null;
+  /** When they ate, if it was not just now ("I already ate it", 2026-12-02). */
+  startedAt?: string;
+  /** Which meal it was, when the person said so. */
+  meal?: NamedMeal;
 }): Promise<StartedMeal | null> {
-  const startedAt = new Date().toISOString();
+  const startedAt = args.startedAt ?? new Date().toISOString();
   const id = await saveCheck(args.kind, args.label, args.verdict, args.calories, {
     foodIds: args.foodIds,
     sizes: args.sizes,
     startedAt,
+    meal: args.meal,
   });
   if (id === null) return null;
   rememberStarted(id, startedAt);
