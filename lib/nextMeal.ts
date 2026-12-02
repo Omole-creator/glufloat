@@ -2095,6 +2095,42 @@ const READY_TO_EAT_EXTRAS: ExtraCandidate[] = [
     weeklyLimit: 3,
     describe: () => "One small guava (about 55g).",
   },
+  // Added 2026-12-02 (founder: more than nuts on the extras card). These three
+  // are also on breakfast plates, so they are left out of a meal's extras
+  // whenever that meal's own plate already has them (PLATE_EXTRAS, the
+  // plateIds argument of suggestExtras). Same base and ceiling as the blue
+  // card's own bigger serving (MAIN_SIDE_CONFIG). Yogurt and avocado keep
+  // their cards' weekly counts; groundnut shares the daily nut total.
+  {
+    id: "groundnut",
+    scalable: true,
+    baseUnits: 20,
+    baseGrams: 30,
+    maxGrams: 60,
+    describe: (units, grams) => `About ${units} groundnuts (${grams}g).`,
+  },
+  {
+    id: "plain-yogurt",
+    scalable: true,
+    baseUnits: 1,
+    baseGrams: 150,
+    maxGrams: 300,
+    weeklyLimit: 4,
+    describe: (units, grams) =>
+      units <= 1
+        ? `A little over half a cup of plain yogurt (${grams}g). Add no sugar.`
+        : `A little over one cup of plain yogurt (${grams}g). Add no sugar.`,
+  },
+  {
+    id: "avocado",
+    scalable: true,
+    baseUnits: 1,
+    baseGrams: 75,
+    maxGrams: 150,
+    weeklyLimit: 3,
+    describe: (units, grams) =>
+      units <= 1 ? `Half of a medium avocado (${grams}g).` : `A whole avocado (${grams}g).`,
+  },
 ];
 
 /**
@@ -2109,10 +2145,13 @@ const EXTRA_ORDER = [
   "walnut",
   "garden-egg",
   "cashew-nut",
+  "avocado",
   "apple",
   "tiger-nut",
   "cucumber",
+  "groundnut",
   "coconut",
+  "plain-yogurt",
   "guava",
   "peanut-butter",
   "bitter-kola",
@@ -2132,10 +2171,22 @@ const EXTRA_CANDIDATES: Record<NamedMeal, ExtraCandidate[]> = {
  * in a breakfast/lunch/dinner meal-idea plate. Computed once from `IDEAS`
  * itself, so it can never drift out of step with the meal templates above.
  */
-const EXCLUDED_FROM_EXTRAS = new Set(Object.values(IDEAS).flat().flat());
+/**
+ * Foods that are both on breakfast plates and on the extras card
+ * (2026-12-02). They are only left out of a meal's extras when that meal's
+ * own plate already has them (suggestExtras' plateIds).
+ */
+export const PLATE_EXTRAS: ReadonlySet<string> = new Set(["groundnut", "plain-yogurt", "avocado"]);
+const EXCLUDED_FROM_EXTRAS = new Set(
+  Object.values(IDEAS)
+    .flat()
+    .flat()
+    .filter((id) => !PLATE_EXTRAS.has(id)),
+);
 
 /** Nuts sit ahead of whichever meal they are shown next to. */
 const PRE_MEAL_NUTS = new Set([
+  "groundnut",
   "walnut",
   "cashew-nut",
   "tiger-nut",
@@ -2146,6 +2197,7 @@ const PRE_MEAL_NUTS = new Set([
 
 const RAW_VEG_EXTRAS = new Set(["garden-egg", "cucumber"]);
 const FRUIT_EXTRAS = new Set(["apple", "guava"]);
+const WITH_MEAL_EXTRAS = new Set(["plain-yogurt", "avocado"]);
 
 const MEAL_WORD: Record<NamedMeal, string> = {
   breakfast: "breakfast",
@@ -2190,6 +2242,9 @@ export function extraTimingFor(id: string, meal: NamedMeal): string {
   // Fruit is sugar. With food, not on an empty stomach, so it goes up slower.
   if (FRUIT_EXTRAS.has(id)) {
     return `Eat this with your ${MEAL_WORD[meal]} or just after it, not on an empty stomach.`;
+  }
+  if (WITH_MEAL_EXTRAS.has(id)) {
+    return `Eat this with your ${MEAL_WORD[meal]}.`;
   }
   return "";
 }
@@ -2380,6 +2435,39 @@ function buildVariant(
   const margin = acceptableDiff(targetKcal);
   let bestSingle: ExtraOption | null = null;
   let bestSingleDiff = Infinity;
+
+  // The day's leading food comes first (founder, 2026-12-02: "more options
+  // than just nuts"). Before this, a nut alone usually landed closest, so the
+  // card was one nut nearly every day and yogurt, avocado, garden egg and the
+  // rest almost never showed. Now the leading food is used on its own if it
+  // is close enough, or with the one second food that brings the pair within
+  // the SAME margin as always. If neither works, the search below runs as
+  // before, so the calorie closure is unchanged.
+  {
+    const lead = sizeExtra(pool[startIdx % n].candidate, pool[startIdx % n].food, targetKcal);
+    if (Math.abs(lead.calories - targetKcal) <= margin) return finishVariant([lead]);
+    const left = targetKcal - lead.calories;
+    if (left >= MIN_ADD_KCAL) {
+      let pick: ExtraOption[] | null = null;
+      let pickDiff = Infinity;
+      for (let j = 0; j < n; j++) {
+        if (j === startIdx % n) continue;
+        let second = pool[j].candidate;
+        if (NUT_GROUP.has(pool[startIdx % n].candidate.id) && NUT_GROUP.has(second.id)) {
+          const room = nutLeft - lead.grams;
+          if (room < second.baseGrams / second.baseUnits) continue;
+          if (room < second.maxGrams) second = { ...second, maxGrams: room };
+        }
+        const sizedSecond = sizeExtra(second, pool[j].food, left);
+        const diff = Math.abs(lead.calories + sizedSecond.calories - targetKcal);
+        if (diff <= margin && diff < pickDiff) {
+          pickDiff = diff;
+          pick = [lead, sizedSecond];
+        }
+      }
+      if (pick) return finishVariant(pick);
+    }
+  }
 
   for (let step = 0; step < n; step++) {
     const i = (startIdx + step) % n;
@@ -2614,6 +2702,8 @@ export function suggestExtras(
   usedToday: ReadonlyMap<string, number> = new Map(),
   /** Foods the patient's dietitian left out (PracticeRules.avoid). A hard rule: no fallback brings them back. */
   leftOut: ReadonlySet<string> = new Set(),
+  /** Foods on THIS meal's own plate: a PLATE_EXTRAS food there is not offered again as an extra. */
+  plateIds: ReadonlySet<string> = new Set(),
 ): ExtraSuggestionSet | null {
   // Dinner is the last chance of the day (its bedtime snack only exists for
   // very high targets), so a smaller gap still gets a card there instead of
@@ -2625,7 +2715,7 @@ export function suggestExtras(
   // A snack leaves out the foods already on that meal's extras card, so the
   // person is not handed walnuts twice in one morning. If that would leave
   // fewer than 2 foods, the full list is used instead.
-  const allowed = EXTRA_CANDIDATES[meal].filter((c) => !leftOut.has(c.id));
+  const allowed = EXTRA_CANDIDATES[meal].filter((c) => !leftOut.has(c.id) && !plateIds.has(c.id));
   const excluded = allowed.filter((c) => !excludeIds.has(c.id));
   const source = excluded.length >= 2 ? excluded : allowed;
   const pool = source
@@ -2875,6 +2965,8 @@ export function suggestSnack(
   usedToday: ReadonlyMap<string, number> = new Map(),
   /** Foods the patient's dietitian left out (PracticeRules.avoid). */
   alsoExclude: ReadonlySet<string> = new Set(),
+  /** Foods on this meal's own plate (see suggestExtras). */
+  plateIds: ReadonlySet<string> = new Set(),
 ): ExtraSuggestionSet | null {
   const snack = SNACK_AFTER[meal];
   const covered = extras ? extras.variants[0].totalCalories : 0;
@@ -2897,5 +2989,5 @@ export function suggestSnack(
     for (const [id, g] of most) used.set(id, (used.get(id) ?? 0) + g);
   }
   // Her left-out foods never come back as the snack either.
-  return suggestExtras(left, dayKey, meal, conditions, personalKey, weekCounts, snack, onCard, used, alsoExclude);
+  return suggestExtras(left, dayKey, meal, conditions, personalKey, weekCounts, snack, onCard, used, alsoExclude, plateIds);
 }

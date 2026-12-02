@@ -271,14 +271,16 @@ export function useTodaysCalories(show: boolean): TodaysCalories {
       const grams = idea.scaledSide?.food.id === plateNut.id ? idea.scaledSide.grams : gramsEatenToday([{ foodIds: [plateNut.id], sizes: ["normal"] }]).get(plateNut.id) ?? 0;
       usedToday.set(plateNut.id, (usedToday.get(plateNut.id) ?? 0) + grams);
     }
-    const extras = suggestExtras(extrasGap, dayKey, meal, p.conditions, personalKey, weekCounts, undefined, undefined, usedToday, leftOut);
+    // A yogurt, avocado or groundnut already on this plate is not offered again as an extra.
+    const plateIds = new Set(idea.foods.map((f) => f.id));
+    const extras = suggestExtras(extrasGap, dayKey, meal, p.conditions, personalKey, weekCounts, undefined, undefined, usedToday, leftOut, plateIds);
     // The best any variant reaches — usually variants[0] (sized closest to
     // the gap), but take the max in case a later variant ever does better,
     // so this never overstates a shortfall that a variant already covers.
     const bestVariantKcal = extras
       ? Math.max(...extras.variants.map((v) => v.totalCalories))
       : 0;
-    const snackSet = suggestSnack(meal, extrasGap, extras, dayKey, p.conditions, personalKey, weekCounts, usedToday, leftOut);
+    const snackSet = suggestSnack(meal, extrasGap, extras, dayKey, p.conditions, personalKey, weekCounts, usedToday, leftOut, plateIds);
     const snackKcal = snackSet ? snackSet.variants[0].totalCalories : 0;
     setTarget(dailyTarget);
     setSnack(snackSet);

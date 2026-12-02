@@ -33,6 +33,7 @@ import {
   isWeeklyLimited,
   NUT_GROUP,
   NUT_DAILY_MAX_G,
+  PLATE_EXTRAS,
 } from "../lib/nextMeal";
 import type { Condition } from "../lib/personalization";
 import { getFood } from "../lib/search";
@@ -285,6 +286,17 @@ for (const meal of MEALS) {
     }
   }
 
+  // Yogurt, avocado and groundnut are extras too (2026-12-02), but never when
+  // they are already on that meal's own plate.
+  for (const day of ["2026-08-01", "2026-08-02", "2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07"]) {
+    for (const meal of MEALS) {
+      const s = suggestExtras(300, day, meal, [], "", new Map(), undefined, undefined, new Map(), new Set(), PLATE_EXTRAS);
+      for (const v of s?.variants ?? []) for (const o of v.items) {
+        if (PLATE_EXTRAS.has(o.food.id)) fail(`suggestExtras: ${o.food.id} offered although it is on the meal's own plate`);
+      }
+    }
+  }
+
   // Which pair leads rotates by day, so a returning person does not always
   // see the same one first.
   const days = ["2026-08-01", "2026-08-02", "2026-08-03", "2026-08-04", "2026-08-05"];
@@ -318,7 +330,7 @@ for (const meal of MEALS) {
     if (s) {
       for (const variant of s.variants) {
         for (const o of variant.items) {
-          if (blueCardIds.has(o.food.id)) {
+          if (blueCardIds.has(o.food.id) && !PLATE_EXTRAS.has(o.food.id)) {
             fail(`suggestExtras: ${o.food.id} is offered as an extra but also appears in a meal-idea plate`);
           }
         }

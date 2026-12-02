@@ -707,6 +707,16 @@ met with safe food. Targets are now worked out the clinic way
 (`clinicalTarget`, `lib/tdee.ts`: adjusted weight at BMI 30+, no gain or muscle
 surplus unless BMI is under 18.5 or 25), which keeps most people under it.
 
+**Widened 2026-12-02 (founder: "more options than just nuts").** Groundnut,
+plain yogurt and avocado, kept out until now because they sit on breakfast
+plates, are now extras too, but never at a meal whose own plate already has
+them. Same base and ceiling as the blue card's bigger serving (§11): groundnut
+30g to 60g inside the shared daily nut total, yogurt 150g to 300g (4 a week,
+its card), avocado half to whole (3 a week, its card). Kidney disease keeps
+groundnut and yogurt at the base serving. The day's leading food now comes
+first, alone or with one second food, within the same calorie margin as
+before; the calorie tests, including the full-day walks, pass unchanged.
+
 ## 10. Main-plate protein scaling: how far a serving may safely grow
 
 **Not a research finding on its own — a house bound, same footing as §9,
