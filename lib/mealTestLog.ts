@@ -3,7 +3,7 @@
 import type { ParsedReading, Reading } from "./glucose";
 import { checkedMeals, saveCheck, type CheckKind, type CheckedMeal } from "./history";
 import { linkReadingToMeal, recentReadings, saveReading } from "./glucoseLog";
-import { beforeToLink, mealTestFor, type MealTest } from "./mealResponse";
+import { beforeToLink, lastTimeSameMeal, mealTestFor, type MealTest } from "./mealResponse";
 import { trackUsage } from "./usage";
 import type { Verdict } from "./types";
 
@@ -116,6 +116,25 @@ export async function saveAfterTest(mealId: number, parsed: ParsedReading): Prom
   const saved = await saveReading(parsed.valueRaw, parsed.unit, parsed.mgdl, mealId, "after_meal");
   if (saved) void trackUsage("meal_test_completed");
   return saved;
+}
+
+/** The last earlier time this same meal was eaten and tested after, if any. */
+export async function lastTestOfSameMeal(meal: CheckedMeal, mealTime: string): Promise<MealTest | null> {
+  const started = new Map(readList<Started>(STARTED_KEY).map((s) => [s.id, s.startedAt]));
+  const meals = await checkedMeals(90);
+  return lastTimeSameMeal(
+    { id: meal.id, foodIds: meal.foodIds, label: meal.label, mealTime },
+    meals.map((m) => ({
+      id: m.id,
+      kind: m.kind,
+      label: m.label,
+      checkedAt: m.checkedAt,
+      startedAt: m.startedAt ?? started.get(m.id) ?? null,
+      before: m.beforeReadings,
+      after: m.readings,
+      foodIds: m.foodIds,
+    })),
+  );
 }
 
 export interface ActiveMealTest {

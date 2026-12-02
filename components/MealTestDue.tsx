@@ -15,9 +15,17 @@ import {
   mealTestNumber,
   minutesLabel,
   minutesToDue,
+  dayLabel,
   timeLabel,
+  type MealTest,
 } from "@/lib/mealResponse";
-import { activeMealTest, closeMealTest, saveAfterTest, type ActiveMealTest } from "@/lib/mealTestLog";
+import {
+  activeMealTest,
+  closeMealTest,
+  lastTestOfSameMeal,
+  saveAfterTest,
+  type ActiveMealTest,
+} from "@/lib/mealTestLog";
 import { trackUsage } from "@/lib/usage";
 import { showToast } from "./Toast";
 
@@ -172,6 +180,7 @@ export default function MealTestDue({ onOpenReport }: { onOpenReport: () => void
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const [lastTime, setLastTime] = useState<MealTest | null>(null);
 
   const load = useCallback(() => {
     void activeMealTest().then(setActive);
@@ -190,6 +199,25 @@ export default function MealTestDue({ onOpenReport }: { onOpenReport: () => void
       clearInterval(t);
     };
   }, [load]);
+
+  // The last time this same meal was tested, shown under today's result.
+  const activeId = active?.meal.id;
+  const activeTime = active?.test.mealTime;
+  const hasResult = !!active?.test.after;
+  useEffect(() => {
+    if (!active || !hasResult || !activeTime) {
+      setLastTime(null);
+      return;
+    }
+    let live = true;
+    void lastTestOfSameMeal(active.meal, activeTime).then((t) => {
+      if (live) setLastTime(t);
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, activeTime, hasResult]);
 
   if (!active) return null;
   const { meal, test } = active;
@@ -259,6 +287,36 @@ export default function MealTestDue({ onOpenReport }: { onOpenReport: () => void
               </div>
             )}
           </dl>
+
+          {lastTime && lastTime.after && (
+            <div className="mt-3 rounded-2xl border border-line px-4 py-3">
+              <p className="text-xs font-semibold text-ink-soft">
+                Last time you ate this meal, {dayLabel(lastTime.mealTime)}
+              </p>
+              <dl className="mt-2 grid grid-cols-3 gap-2 text-center">
+                <div>
+                  <dt className="text-[11px] text-ink-soft">Before eating</dt>
+                  <dd className="mt-0.5">
+                    {lastTime.before ? <Num mgdl={lastTime.before.mgdl} /> : <span className="text-sm font-bold text-ink">No test</span>}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-ink-soft">
+                    {lastTime.minutesAfter !== null ? `${minutesLabel(lastTime.minutesAfter)} after` : "After eating"}
+                  </dt>
+                  <dd className="mt-0.5">
+                    <Num mgdl={lastTime.after.mgdl} />
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] text-ink-soft">Change</dt>
+                  <dd className="mt-0.5 font-display text-sm font-bold text-ink">
+                    {lastTime.change !== null ? formatChange(lastTime.change) : "-"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          )}
 
           <p className="mt-4 text-sm text-ink-soft">
             {test.before

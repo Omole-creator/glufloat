@@ -129,6 +129,42 @@ export function mealTestFor(m: MealTestInput): MealTest {
   };
 }
 
+/** A past meal, with the foods it held, for "last time you ate this meal". */
+export interface PastMeal extends MealTestInput {
+  foodIds: string[] | null;
+}
+
+function sameMeal(a: { foodIds: string[] | null; label: string }, b: { foodIds: string[] | null; label: string }): boolean {
+  if (a.foodIds?.length && b.foodIds?.length) {
+    const x = [...new Set(a.foodIds)].sort().join("|");
+    const y = [...new Set(b.foodIds)].sort().join("|");
+    return x === y;
+  }
+  return a.label.trim().toLowerCase() === b.label.trim().toLowerCase();
+}
+
+/**
+ * The last time the person ate this SAME meal and tested after it (founder,
+ * 2026-12-02): shown under a meal test's result so a number is not left alone.
+ * Same meal = the same foods in any order (the clinician meal-pattern rule), or
+ * the same label for an older row with no food ids. Only an earlier meal with
+ * an after-test counts. It shows the person's own numbers back, never a grade.
+ */
+export function lastTimeSameMeal(
+  current: { id: number; foodIds: string[] | null; label: string; mealTime: string },
+  past: PastMeal[],
+): MealTest | null {
+  const now = ms(current.mealTime);
+  let best: MealTest | null = null;
+  for (const m of past) {
+    if (m.id === current.id || !sameMeal(current, m)) continue;
+    const t = mealTestFor(m);
+    if (!t.after || !(ms(t.mealTime) < now)) continue;
+    if (!best || ms(t.mealTime) > ms(best.mealTime)) best = t;
+  }
+  return best;
+}
+
 /** Did this meal get any test at all, before or after? */
 export function hasAnyTest(t: MealTest): boolean {
   return t.before !== null || t.after !== null;

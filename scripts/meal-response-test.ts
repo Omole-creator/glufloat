@@ -14,6 +14,7 @@ import {
   dueState,
   firstSentence,
   formatChange,
+  lastTimeSameMeal,
   mealTestFor,
   mealTestNumber,
   mealTestStats,
@@ -208,6 +209,31 @@ ok("no meal tests, no observations (and no lonely note)", observations([]).lengt
 {
   const top = mostLogged(["B", "A", "B", "C", "B", "A"], 2);
   ok("most logged first", top[0].label === "B" && top[0].count === 3 && top[1].label === "A" && top.length === 2);
+}
+
+// ---- last time you ate this meal ---------------------------------------------
+{
+  const rd = (mgdl: number, min: number, context: "before_meal" | "after_meal"): Reading =>
+    ({ id: Math.round(min), mealCheckId: null, valueRaw: String(mgdl), unit: "mgdl", mgdl, takenAt: at(min), context }) as unknown as Reading;
+  const past = (id: number, startMin: number, foodIds: string[] | null, label: string, before: number | null, after: number | null) => ({
+    id, kind: "meal" as const, label, checkedAt: at(startMin), startedAt: at(startMin),
+    before: before === null ? [] : [rd(before, startMin - 5, "before_meal")],
+    after: after === null ? [] : [rd(after, startMin + 120, "after_meal")],
+    foodIds,
+  });
+  const now = { id: 99, foodIds: ["eba", "egusi-soup", "fish"], label: "Eba, Egusi, Fish", mealTime: at(0) };
+  const list = [
+    past(1, -20000, ["fish", "eba", "egusi-soup"], "x", 110, 220),
+    past(2, -10000, ["egusi-soup", "eba", "fish"], "x", 120, 200),
+    past(3, -5000, ["eba", "egusi-soup", "fish"], "x", 115, null),
+    past(4, -3000, ["eba", "okra-soup", "fish"], "x", 100, 150),
+    past(5, 3000, ["eba", "egusi-soup", "fish"], "x", 100, 150),
+  ];
+  const t = lastTimeSameMeal(now, list);
+  ok("last time = newest earlier same plate with an after-test", t?.id === 2 && t.change === 80, JSON.stringify(t));
+  ok("no match gives nothing", lastTimeSameMeal({ ...now, foodIds: ["oats"] }, list) === null);
+  ok("old row matches by label", lastTimeSameMeal({ ...now, foodIds: null, label: "eba, egusi, fish " }, [past(7, -100, null, "Eba, Egusi, Fish", null, 190)])?.id === 7);
+  ok("never itself", lastTimeSameMeal(now, [past(99, -400, now.foodIds, "x", 100, 200)]) === null);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
