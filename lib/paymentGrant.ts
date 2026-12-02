@@ -124,7 +124,7 @@ export async function grantPayment(
     updated_at: new Date().toISOString(),
   });
 
-  await rewardInviter(admin, uid, p.reference);
+  await rewardInviter(admin, uid, p.reference, p.amount);
   // A patient of a Glufloat doctor: the doctor's care fee, and the field agent
   // and advisor who brought that doctor (lib/careFeesServer.ts). Here, after
   // the lock above, so it runs once per payment. It never throws.

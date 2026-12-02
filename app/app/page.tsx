@@ -4,9 +4,14 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import {
+  Bell,
   ClipboardList,
+  CreditCard,
+  Gift,
+  KeyRound,
   ListChecks,
   Clock,
+  Menu,
   Search,
   Stethoscope,
   UserRound,
@@ -28,8 +33,11 @@ import FirstStepsChecklist from "@/components/FirstStepsChecklist";
 import TodaysExtras from "@/components/TodaysExtras";
 import LogReading from "@/components/LogReading";
 import MealTestDue from "@/components/MealTestDue";
-import PushOptIn from "@/components/PushOptIn";
 import InviteFriends from "@/components/InviteFriends";
+import MoreSheet from "@/components/more/MoreSheet";
+import MealReminders from "@/components/more/MealReminders";
+import ChangePassword from "@/components/more/ChangePassword";
+import { useInviteAttach } from "@/lib/useInviteAttach";
 import CreatorCodeToday from "@/components/creator/CreatorCodeToday";
 import CodeBox from "@/components/creator/CodeBox";
 import UpgradeNudge from "@/components/UpgradeNudge";
@@ -56,6 +64,7 @@ import { TIER_LABEL } from "@/lib/pricing";
 import {
   canUseGoalPersonalization,
   canUseDietitianChat,
+  signOut as signOutOfAccount,
   type Access,
   type DoctorLink,
   type Tier,
@@ -73,7 +82,18 @@ type DashboardTabId =
   | "search"
   | "meal"
   | "report"
-  | "dietitian";
+  | "dietitian"
+  | "invite"
+  | "reminders"
+  | "plan"
+  | "password";
+
+/**
+ * Where each section lives on a phone (founder, 2026-12-02): the bottom bar
+ * holds what is used every day (Today, My details, Search, Chat) and "More"
+ * holds the rest. A computer's left menu shows every section.
+ */
+const IN_MORE: ReadonlySet<DashboardTabId> = new Set(["meal", "report", "invite", "reminders", "plan", "password"]);
 
 /**
  * How many separate visits this device has made to /app. The "My details"
@@ -140,6 +160,30 @@ const ALL_DASHBOARD_TABS: (DashboardTabDef & { id: DashboardTabId })[] = [
     shortLabel: "Chat",
     icon: <Stethoscope className="h-4.5 w-4.5" strokeWidth={2.2} />,
   },
+  {
+    id: "invite",
+    label: "Invite friends",
+    shortLabel: "Invite",
+    icon: <Gift className="h-4.5 w-4.5" strokeWidth={2.2} />,
+  },
+  {
+    id: "reminders",
+    label: "Meal reminders",
+    shortLabel: "Reminders",
+    icon: <Bell className="h-4.5 w-4.5" strokeWidth={2.2} />,
+  },
+  {
+    id: "plan",
+    label: "My plan",
+    shortLabel: "Plan",
+    icon: <CreditCard className="h-4.5 w-4.5" strokeWidth={2.2} />,
+  },
+  {
+    id: "password",
+    label: "Change password",
+    shortLabel: "Password",
+    icon: <KeyRound className="h-4.5 w-4.5" strokeWidth={2.2} />,
+  },
 ];
 
 /**
@@ -177,6 +221,10 @@ export default function AppPage() {
   const [activeTab, setActiveTabState] = useState<DashboardTabId>(DEFAULT_TAB);
   // A reply in the in-app chat they have not opened yet: the red dot on Chat.
   const chatUnread = useChatUnread(!!access && canUseDietitianChat(access));
+  // Ties a newly invited account to its inviter on first open (lib/useInviteAttach.ts).
+  useInviteAttach(!!access && (access.status === "trial" || access.status === "subscribed"));
+  // The "More" list on a phone.
+  const [moreOpen, setMoreOpen] = useState(false);
   // A creator's code (glufloat.com/faith): ties the account on first open,
   // and says whether the next payment is 20% off (lib/creatorClient.ts).
   const creator = useCreator(!!access && (access.status === "trial" || access.status === "subscribed" || access.status === "expired"));
@@ -221,6 +269,11 @@ export default function AppPage() {
     }, 60);
   };
   const selectTab = (id: string) => {
+    if (id === "more") {
+      setMoreOpen(true);
+      return;
+    }
+    setMoreOpen(false);
     const tab = id as DashboardTabId;
     setActiveTab(tab);
     scrollToPanel();
@@ -587,6 +640,27 @@ export default function AppPage() {
         }
       : t,
   );
+  // A phone's bottom bar: the daily sections, then "More" (lit while one of
+  // its sections is open).
+  const bottomTabs: DashboardTabDef[] = [
+    ...dashboardTabs.filter((t) => !IN_MORE.has(t.id as DashboardTabId)),
+    { id: "more", label: "More", shortLabel: "More", icon: <Menu className="h-4.5 w-4.5" strokeWidth={2.2} /> },
+  ];
+  const bottomActive = IN_MORE.has(activeTab) || moreOpen ? "more" : activeTab;
+  const moreItems = dashboardTabs
+    .filter((t) => IN_MORE.has(t.id as DashboardTabId))
+    .map((t) => ({
+      id: t.id,
+      label: t.label,
+      icon: t.icon,
+      sub: t.id === "invite" ? "Earn money when a friend pays" : undefined,
+    }));
+  const signOut = async () => {
+    setMoreOpen(false);
+    await signOutOfAccount();
+    clearAccessCache();
+    router.replace("/");
+  };
   // Notes on top of the blue card: a practice's one note (hers), or each
   // hospital doctor's and dietitian's own note.
   const careNotes =
@@ -906,18 +980,10 @@ export default function AppPage() {
                   (founder instruction, 2026-08-30). */}
               <TodaysExtras show={canUseGoalPersonalization(access)} />
 
-              {/* Meal reminders, offered only once a meal has been saved, and
-                  at most 3 times (components/PushOptIn.tsx). */}
-              <PushOptIn />
-
-              {/* Once a month: a fresh weight keeps the calorie target right
-                  (components/WeighInReminder.tsx). */}
-              <WeighInReminder />
-
-              {/* "I don't know the name" of their medicine: ask calmly to add it
-                  (co-founder dietitian, 2026-10-23). */}
-              <NutAllergyPrompt onOpenDetails={() => selectTab("personalize")} />
-              <MedicineNamePrompt onOpenDetails={() => selectTab("personalize")} />
+              {/* Meal reminders, the weigh-in, the medicine-name and nut-allergy
+                  questions and the invite card moved off Today (founder,
+                  2026-12-02: Today showed too much). Reminders and invites are
+                  in "More"; the three questions are on My details. */}
 
               <DashboardSnapshot show={canUseGoalPersonalization(access)} />
 
@@ -953,10 +1019,6 @@ export default function AppPage() {
                 </div>
               </section>
 
-              {/* Invite a friend: 5 free days when they pay (lib/referral.ts).
-                  Also ties a newly invited account to its inviter. At the
-                  bottom of Today, under the HbA1c button (founder, 2026-10-15). */}
-              <InviteFriends />
               {/* A creator's code, during the free week only. */}
               <CreatorCodeToday creator={creator} trial={access.status === "trial"} />
             </div>
@@ -964,7 +1026,12 @@ export default function AppPage() {
             {/* Saving sends the person down to today's meal (`onSaved`) so a
                 save is never left ambiguous — the toast confirms it, landing
                 on the meal card confirms it a second, unmissable way. */}
-            <div className={activeTab === "personalize" ? "" : "hidden"}>
+            <div className={activeTab === "personalize" ? "space-y-4" : "hidden"}>
+              {/* Moved here from Today (2026-12-02): each shows only when it
+                  has something to ask. */}
+              <WeighInReminder />
+              <NutAllergyPrompt onOpenDetails={() => selectTab("personalize")} />
+              <MedicineNamePrompt onOpenDetails={() => selectTab("personalize")} />
               <PersonalizationSettings
                 showGoals={canUseGoalPersonalization(access)}
                 onSaved={scrollToMeal}
@@ -1036,6 +1103,42 @@ export default function AppPage() {
                 `dashboardTabs` for anyone not entitled, so this can never be
                 the active tab for them, but the access check stays here too
                 (same belt-and-suspenders pattern as the rest of the app). */}
+            {/* "More" sections (2026-12-02). */}
+            <div className={activeTab === "invite" ? "" : "hidden"}>
+              <InviteFriends active={activeTab === "invite"} />
+            </div>
+            <div className={activeTab === "reminders" ? "" : "hidden"}>
+              {activeTab === "reminders" && <MealReminders />}
+            </div>
+            <div className={activeTab === "password" ? "" : "hidden"}>
+              {activeTab === "password" && <ChangePassword />}
+            </div>
+            {/* Rendered only while open: its badge would otherwise repeat the
+                one under the greeting, and two copies confuse a screen reader. */}
+            {activeTab === "plan" && (
+            <div>
+              <section aria-label="My plan" className="rounded-[28px] bg-white p-5 text-center ring-1 ring-line sm:p-6">
+                <h2 className="font-display text-lg font-bold text-ink">My plan</h2>
+                <p className={`mx-auto mt-3 inline-block rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}>{badge.label}</p>
+                {hospital ? (
+                  <p className="mt-4 text-sm text-ink-soft">Your diabetes care on Glufloat comes from {hospital.name}.</p>
+                ) : (
+                  <>
+                    <p className="mt-4 text-sm leading-relaxed text-ink-soft">
+                      {access.status === "trial"
+                        ? "Want to pay now? Your free days stay."
+                        : "To renew or change your plan, pick one below. The days you have left are kept."}
+                    </p>
+                    {planPicker(
+                      access.status === "subscribed" ? (premiumOnly ? "dietitian" : access.tier) : premiumOnly ? null : "plus",
+                      access.status === "subscribed" ? "Your plan" : "Recommended",
+                    )}
+                  </>
+                )}
+              </section>
+            </div>
+            )}
+
             {canUseDietitianChat(access) && (
               <div className={activeTab === "dietitian" ? "" : "hidden"}>
                 {/* The in-app chat (2026-10-15). */}
@@ -1049,8 +1152,15 @@ export default function AppPage() {
       </main>
 
       <div className="md:hidden">
-        <DashboardBottomNav tabs={dashboardTabs} active={activeTab} onSelect={selectTab} />
+        <DashboardBottomNav tabs={bottomTabs} active={bottomActive} onSelect={selectTab} />
       </div>
+      <MoreSheet
+        open={moreOpen}
+        items={moreItems}
+        onSelect={selectTab}
+        onSignOut={() => void signOut()}
+        onClose={() => setMoreOpen(false)}
+      />
     </>
   );
 }

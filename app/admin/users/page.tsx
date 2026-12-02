@@ -10,6 +10,8 @@ import UsersPanel, { type UserRow } from "./UsersPanel";
 import { isUserType } from "@/lib/userType";
 import { normalizePhone, repeatedPhones } from "@/lib/phone";
 import { isInternalEmail } from "@/lib/internalAccounts";
+import InvitePayouts, { type InvitePayoutRow } from "./InvitePayouts";
+import { inviteTotals, type InviteEarningRow } from "@/lib/inviteEarnings";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +32,7 @@ export default async function UsersPage() {
 
   const admin = createAdminClient();
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const [{ data: profiles }, { data: subs }, { data: recentCheckRows }] =
+  const [{ data: profiles }, { data: subs }, { data: recentCheckRows }, inviteRes, bankRes] =
     await Promise.all([
       admin
         .from("profiles")
@@ -40,6 +42,9 @@ export default async function UsersPage() {
       // Who has actually used the app lately. This is the "did they come back?"
       // signal that raw sign-up counts cannot give.
       admin.from("meal_checks").select("user_id").gte("checked_at", weekAgo),
+      // Invite money (invite-earnings-schema.sql); both error quietly until it has run.
+      admin.from("invite_earnings").select("id,referrer_user_id,amount_kobo,created_at,paid_at"),
+      admin.from("user_bank_accounts").select("user_id,bank_name,account_number,account_name"),
     ]);
 
   const activeThisWeek = new Set(
@@ -86,6 +91,37 @@ export default async function UsersPage() {
     paying: paying.has(p.id),
     sharesPhone: repeats.get(normalizePhone(p.phone)) ?? 0,
   }));
+
+  // Members owed money for inviting friends, with their own bank details.
+  const inviteReady = !inviteRes.error;
+  const byInviter = new Map<string, InviteEarningRow[]>();
+  for (const e of (inviteRes.data ?? []) as (InviteEarningRow & { referrer_user_id: string | null })[]) {
+    if (!e.referrer_user_id) continue;
+    byInviter.set(e.referrer_user_id, [...(byInviter.get(e.referrer_user_id) ?? []), e]);
+  }
+  const banks = new Map(
+    ((bankRes.data ?? []) as { user_id: string; bank_name: string; account_number: string; account_name: string }[]).map((b) => [b.user_id, b]),
+  );
+  const profileById = new Map((profiles ?? []).map((p) => [p.id as string, p]));
+  const invitePayouts: InvitePayoutRow[] = [...byInviter.entries()]
+    .map(([userId, list]) => {
+      const p = profileById.get(userId);
+      const t = inviteTotals(list);
+      const b = banks.get(userId);
+      return {
+        userId,
+        name: (p?.name as string | null) ?? "",
+        email: (p?.email as string | null) ?? "",
+        phone: (p?.phone as string | null) ?? "",
+        bank: b ? { bankName: b.bank_name, accountNumber: b.account_number, accountName: b.account_name } : null,
+        ready: t.ready,
+        waiting: t.waiting,
+        paid: t.paid,
+        payable: t.payable,
+        readyIds: t.readyIds,
+      };
+    })
+    .sort((a, b) => Number(b.payable) - Number(a.payable) || b.ready - a.ready);
 
   const onSharedNumbers = rows.filter((r) => r.sharesPhone > 1).length;
 
@@ -135,6 +171,8 @@ export default async function UsersPage() {
             <AdminTile label="Not set" value={counts.none.toLocaleString()} sub="signed up before we asked" />
           )}
         </div>
+
+        {inviteReady && <InvitePayouts rows={invitePayouts} />}
 
         <UsersPanel rows={rows} counts={counts} />
       </>

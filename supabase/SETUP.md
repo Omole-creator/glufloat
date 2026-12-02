@@ -299,3 +299,5 @@ month; Send 500 emails a day; Mail up to 5 mailboxes.
 **#43 `patient-free-days-schema.sql`**: a dietitian chooses her patients' free days, none or 7 (`hospitals.patient_free_days`, her setting; `hospital_patients.free_days`, one invite's own choice). Run AFTER #32. Until it runs, every new patient gets 7 free days and her choice does not save (the screen says so).
 
 **#44 `patient-price-schema.sql`**: a dietitian's price for one patient (`hospital_patients.price`, null = her usual price), set when she adds them or on their page. Run AFTER #32. Until it runs, every patient pays her usual price and the per-patient price does not save (the screen says so).
+
+**#45 `invite-earnings-schema.sql`**: invite a friend pays money, not days (`invite_earnings`, `user_bank_accounts`). Run AFTER #21. Until it runs, an inviter still gets the old 5 free days. **Run by the founder 2026-12-02.**

@@ -1,87 +1,84 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, Copy, Gift } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Check, Copy, Gift, Wallet } from "lucide-react";
 import { showToast } from "./Toast";
-import { recentChecks } from "@/lib/history";
-import { localDayKey } from "@/lib/mealtime";
+import BankDetailsForm, { type BankOption, type SavedBank } from "./BankDetailsForm";
+import {
+  INVITE_MIN_PAYOUT_KOBO,
+  INVITE_WAIT_DAYS,
+  inviteExampleKobo,
+  nairaText,
+  type InviteTotals,
+} from "@/lib/inviteEarnings";
 
-type Info = { ready: true; link: string; rewarded: number; daysEarned: number; days: number };
+type Earning = { amount: number; earnedOn: string; readyOn: string; paidOn: string | null };
+type Info = {
+  ready: true;
+  link: string;
+  daysEarned: number;
+  days: number;
+  cash?: boolean;
+  friendsJoined?: number;
+  totals?: InviteTotals;
+  earnings?: Earning[];
+  bank?: SavedBank | null;
+};
 
-const ATTACH_TRIED = "gf_invite_attach_tried";
-/** The day the card last showed ("YYYY-MM-DD"), so it shows one day a week. */
-const SHOWN_DAY = "gf_invite_shown_day";
-/** Meals someone must have saved before the card shows at all. */
-const MIN_MEALS = 3;
-const EVERY_DAYS = 7;
-
-/**
- * Shown less often (founder, 2026-10-25: the Today tab is opened every meal, so
- * a card there every time becomes furniture). Only once they have saved
- * MIN_MEALS meals (Glufloat has been useful to them), and then on one day in
- * every EVERY_DAYS, all of that day.
- */
-function dueToday(): boolean {
-  const today = localDayKey();
-  try {
-    const last = localStorage.getItem(SHOWN_DAY);
-    if (last === today) return true;
-    if (last) {
-      const gap = (Date.parse(today) - Date.parse(last)) / 86_400_000;
-      if (gap < EVERY_DAYS) return false;
-    }
-    localStorage.setItem(SHOWN_DAY, today);
-  } catch {
-    /* storage blocked: show it */
-  }
-  return true;
+function day(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
 /**
- * "Invite a friend, get 5 free days" (lib/referral.ts). Green because it is an
- * extra, not the answer: blue is the meal for now.
+ * "Invite friends and earn" (lib/inviteEarnings.ts), in "More" since
+ * 2026-12-02. 30% of a friend's first month, paid to the member's own bank
+ * account once it is 14 days old and N1,000 or more is ready. Until
+ * invite-earnings-schema.sql has run, the API says cash: false and this keeps
+ * the old "5 free days" words, which is what the payment side still gives then.
  *
- * It also does the quiet half of the feature: the first time a NEW member opens
- * /app, it asks the server to tie their account to whoever invited them (the
- * inviter lives in an httpOnly cookie set by /i/<code>). Once a session.
- *
- * Shows nothing until the referral tables exist (the API answers ready: false).
+ * The account tie for a newly invited person is no longer here: see
+ * lib/useInviteAttach.ts.
  */
-export default function InviteFriends() {
+export default function InviteFriends({ active }: { active: boolean }) {
   const [info, setInfo] = useState<Info | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [banks, setBanks] = useState<BankOption[]>([]);
   const [copied, setCopied] = useState(false);
-  const [due, setDue] = useState(false);
 
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        if (!sessionStorage.getItem(ATTACH_TRIED)) {
-          sessionStorage.setItem(ATTACH_TRIED, "1");
-          await fetch("/api/referral", { method: "POST" });
-        }
-      } catch {
-        /* storage blocked or offline: try again next visit */
-      }
-      // The account tie above always runs; the card itself waits its turn.
-      const meals = await recentChecks(MIN_MEALS).catch(() => []);
-      if (!alive || meals.length < MIN_MEALS || !dueToday()) return;
-      setDue(true);
-      try {
-        const r = await fetch("/api/referral", { cache: "no-store" });
-        const j = await r.json();
-        if (alive && j?.ready) setInfo(j as Info);
-      } catch {
-        /* nothing to show */
-      }
-    })();
-    return () => {
-      alive = false;
-    };
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch("/api/referral", { cache: "no-store" });
+      const j = await r.json();
+      if (j?.ready) setInfo(j as Info);
+      else setFailed(true);
+    } catch {
+      setFailed(true);
+    }
   }, []);
 
-  if (!due || !info) return null;
+  // Read only once the page is opened, not on every visit to /app.
+  useEffect(() => {
+    if (!active || info) return;
+    void load();
+  }, [active, info, load]);
 
+  useEffect(() => {
+    if (!active || !info?.cash || banks.length) return;
+    void fetch("/api/referral/bank")
+      .then((r) => r.json())
+      .then((j) => setBanks(Array.isArray(j?.banks) ? j.banks : []))
+      .catch(() => {});
+  }, [active, info?.cash, banks.length]);
+
+  if (!info) {
+    return (
+      <section className="rounded-[28px] bg-white p-6 text-sm text-ink-soft ring-1 ring-line">
+        {failed ? "This page could not load. Please check your internet and try again." : "Loading..."}
+      </section>
+    );
+  }
+
+  const ex = inviteExampleKobo();
   const message = `I use Glufloat to know which Nigerian foods are good for my sugar. Try it free for 7 days: ${info.link}`;
   const copy = async () => {
     try {
@@ -93,54 +90,126 @@ export default function InviteFriends() {
       /* clipboard blocked: the link is on screen to copy by hand */
     }
   };
+  const t = info.totals;
 
   return (
-    /* White, not solid green (2026-10-25): it sat in a row of solid green
-       cards. Green is kept for its one action. Same words. */
-    <section
-      aria-label="Invite a friend"
-      className="relative overflow-hidden rounded-[28px] bg-white p-5 shadow-[0_14px_40px_-22px_rgba(12,42,71,0.4)] ring-1 ring-line sm:p-6"
-    >
-      <div aria-hidden className="pointer-events-none absolute -right-12 -top-14 h-40 w-40 rounded-full bg-leaf/10 blur-2xl" />
-      <div className="relative flex items-start gap-3.5">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-leaf to-leaf-deep text-white shadow-[0_10px_20px_-10px_rgba(62,155,79,0.9)]">
-          <Gift className="h-6 w-6" strokeWidth={2.2} />
-        </span>
-        <div className="min-w-0">
-          <h2 className="font-display text-lg font-bold leading-snug text-ink">
-            Invite a friend, get {info.days} free days
-          </h2>
-          <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-            Send your link to someone who needs it. When they pay for Glufloat, you get {info.days} more days free.
-          </p>
+    <div className="space-y-4">
+      <section
+        aria-label="Invite a friend"
+        className="relative overflow-hidden rounded-[28px] bg-white p-5 shadow-[0_14px_40px_-22px_rgba(12,42,71,0.4)] ring-1 ring-line sm:p-6"
+      >
+        <div aria-hidden className="pointer-events-none absolute -right-12 -top-14 h-40 w-40 rounded-full bg-leaf/10 blur-2xl" />
+        <div className="relative flex items-start gap-3.5">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-leaf to-leaf-deep text-white shadow-[0_10px_20px_-10px_rgba(62,155,79,0.9)]">
+            <Gift className="h-6 w-6" strokeWidth={2.2} />
+          </span>
+          <div className="min-w-0">
+            {info.cash ? (
+              <>
+                <h2 className="font-display text-lg font-bold leading-snug text-ink">Invite friends and earn money</h2>
+                <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                  When a friend you invite pays for Glufloat for the first time, we pay you 30% of their first month.
+                  That is {nairaText(ex.dietitian)} for Premium, {nairaText(ex.plus)} for Plus, or {nairaText(ex.basic)} for Basic.
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="font-display text-lg font-bold leading-snug text-ink">
+                  Invite a friend, get {info.days} free days
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                  Send your link to someone who needs it. When they pay for Glufloat, you get {info.days} more days free.
+                </p>
+              </>
+            )}
+          </div>
         </div>
-      </div>
 
-      {info.daysEarned > 0 && (
-        <p className="relative mt-4 rounded-2xl bg-mint px-4 py-2.5 text-sm font-semibold text-leaf-deep ring-1 ring-inset ring-leaf/20">
-          You have earned {info.daysEarned} free days so far. Thank you.
-        </p>
+        <div className="relative mt-4 grid gap-2 sm:grid-cols-2">
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-leaf to-leaf-deep px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_22px_-12px_rgba(62,155,79,0.9)] transition-transform hover:-translate-y-0.5"
+          >
+            Invite a friend on WhatsApp
+          </a>
+          <button
+            type="button"
+            onClick={copy}
+            className="flex items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3.5 text-sm font-bold text-ink ring-1 ring-inset ring-line transition-colors hover:bg-mist"
+          >
+            {copied ? <Check className="h-4 w-4 text-leaf" /> : <Copy className="h-4 w-4" />}
+            {copied ? "Copied" : "Copy my invite link"}
+          </button>
+        </div>
+        <p className="relative mt-3 break-all rounded-xl bg-mist px-3 py-2 text-center text-xs text-ink-soft">{info.link}</p>
+
+        {!info.cash && info.daysEarned > 0 && (
+          <p className="relative mt-4 rounded-2xl bg-mint px-4 py-2.5 text-sm font-semibold text-leaf-deep ring-1 ring-inset ring-leaf/20">
+            You have earned {info.daysEarned} free days so far. Thank you.
+          </p>
+        )}
+      </section>
+
+      {info.cash && t && (
+        <section aria-label="My earnings" className="rounded-[28px] bg-white p-5 ring-1 ring-line sm:p-6">
+          <div className="flex items-center gap-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10 text-brand">
+              <Wallet className="h-5 w-5" />
+            </span>
+            <h2 className="font-display text-lg font-bold text-ink">My earnings</h2>
+          </div>
+          <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-2xl bg-mist px-2 py-3">
+              <dt className="text-[11px] font-semibold text-ink-soft">Friends who joined</dt>
+              <dd className="mt-1 font-display text-lg font-bold text-ink">{info.friendsJoined ?? 0}</dd>
+            </div>
+            <div className="rounded-2xl bg-mist px-2 py-3">
+              <dt className="text-[11px] font-semibold text-ink-soft">To be paid</dt>
+              <dd className="mt-1 font-display text-lg font-bold text-ink">{nairaText(t.waiting + t.ready)}</dd>
+            </div>
+            <div className="rounded-2xl bg-mist px-2 py-3">
+              <dt className="text-[11px] font-semibold text-ink-soft">Paid to you</dt>
+              <dd className="mt-1 font-display text-lg font-bold text-ink">{nairaText(t.paid)}</dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-xs leading-relaxed text-ink-soft">
+            We pay each amount {INVITE_WAIT_DAYS} days after your friend pays, once you have {nairaText(INVITE_MIN_PAYOUT_KOBO)} or more
+            ready. It goes to the bank account below.
+          </p>
+          {(info.earnings ?? []).length > 0 && (
+            <ul className="mt-4 divide-y divide-line rounded-2xl ring-1 ring-line">
+              {(info.earnings ?? []).map((e, i) => (
+                <li key={i} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">A friend paid on {day(e.earnedOn)}</p>
+                    <p className="text-xs text-ink-soft">
+                      {e.paidOn ? `Paid to you on ${day(e.paidOn)}` : new Date(e.readyOn).getTime() > Date.now() ? `Ready on ${day(e.readyOn)}` : "Ready to be paid"}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-display font-bold text-ink">{nairaText(e.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
-      <div className="relative mt-4 grid gap-2 sm:grid-cols-2">
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(message)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-leaf to-leaf-deep px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_22px_-12px_rgba(62,155,79,0.9)] transition-transform hover:-translate-y-0.5"
-        >
-          Invite a friend on WhatsApp
-        </a>
-        <button
-          type="button"
-          onClick={copy}
-          className="flex items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3.5 text-sm font-bold text-ink ring-1 ring-inset ring-line transition-colors hover:bg-mist"
-        >
-          {copied ? <Check className="h-4 w-4 text-leaf" /> : <Copy className="h-4 w-4" />}
-          {copied ? "Copied" : "Copy my invite link"}
-        </button>
-      </div>
-      <p className="relative mt-3 break-all rounded-xl bg-mist px-3 py-2 text-center text-xs text-ink-soft">{info.link}</p>
-    </section>
+      {info.cash && banks.length === 0 && (
+        <section className="rounded-2xl border border-[#e3e9f1] bg-white p-5 text-sm text-ink-soft sm:p-6">
+          Loading the list of banks...
+        </section>
+      )}
+      {info.cash && banks.length > 0 && (
+        <BankDetailsForm
+          banks={banks}
+          endpoint="/api/referral/bank"
+          title="Where we pay you"
+          saved={info.bank ?? { bankName: null, accountShown: null, accountName: null }}
+          onSaved={() => void load()}
+        />
+      )}
+    </div>
   );
 }

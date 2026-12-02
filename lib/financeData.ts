@@ -14,7 +14,7 @@ import type { FinanceInput } from "@/lib/finance";
  */
 export async function loadFinance(): Promise<{ input: FinanceInput; ready: boolean }> {
   const admin = createAdminClient();
-  const [profiles, subs, payments, commissions, payouts, expenses, income, loans, careFees, carePayouts, creatorFees, creatorPayouts] = await Promise.all([
+  const [profiles, subs, payments, commissions, payouts, expenses, income, loans, careFees, carePayouts, creatorFees, creatorPayouts, inviteFees] = await Promise.all([
     fetchAll<{ id: string; email: string }>(() => admin.from("profiles").select("id,email")),
     fetchAll<{ user_id: string; status: string; current_period_end: string | null; amount: number | null }>(
       () => admin.from("subscriptions").select("user_id,status,current_period_end,amount"),
@@ -55,6 +55,12 @@ export async function loadFinance(): Promise<{ input: FinanceInput; ready: boole
     // like every commission. Empty until that SQL runs.
     fetchAll<{ user_id: string | null; amount: number; earned_at: string }>(() => admin.from("creator_earnings").select("user_id,amount,earned_at")),
     fetchAll<{ amount: number; created_at: string }>(() => admin.from("creator_payouts").select("amount,created_at")),
+    // Invite money to members (supabase/invite-earnings-schema.sql), in kobo
+    // like every amount here. A cost when earned; paid when paid_at is set.
+    // Empty until that SQL runs.
+    fetchAll<{ referred_user_id: string | null; amount_kobo: number; created_at: string; paid_at: string | null }>(() =>
+      admin.from("invite_earnings").select("referred_user_id,amount_kobo,created_at,paid_at"),
+    ),
   ]);
 
   const internal = new Set(profiles.rows.filter((p) => isInternalEmail(p.email)).map((p) => p.id));
@@ -79,11 +85,13 @@ export async function loadFinance(): Promise<{ input: FinanceInput; ready: boole
       ...commissions.rows.filter((c) => real(c.user_id)).map((c) => ({ at: new Date(c.earned_at).getTime(), amount: c.amount })),
       ...careFees.rows.filter((c) => real(c.patient_user_id)).map((c) => ({ at: new Date(c.earned_at).getTime(), amount: Number(c.amount) })),
       ...creatorFees.rows.filter((c) => real(c.user_id)).map((c) => ({ at: new Date(c.earned_at).getTime(), amount: Number(c.amount) })),
+      ...inviteFees.rows.filter((c) => real(c.referred_user_id)).map((c) => ({ at: new Date(c.created_at).getTime(), amount: Number(c.amount_kobo) })),
     ],
     payouts: [
       ...payouts.rows.map((p) => ({ at: new Date(p.paid_at).getTime(), amount: p.amount })),
       ...carePayouts.rows.filter((p) => p.status === "paid").map((p) => ({ at: new Date(p.created_at).getTime(), amount: Number(p.amount) })),
       ...creatorPayouts.rows.map((p) => ({ at: new Date(p.created_at).getTime(), amount: Number(p.amount) })),
+      ...inviteFees.rows.filter((p) => p.paid_at).map((p) => ({ at: new Date(p.paid_at as string).getTime(), amount: Number(p.amount_kobo) })),
     ],
     expenses: expenses.rows,
     income: income.rows,

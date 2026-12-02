@@ -12,8 +12,6 @@ import { mealFrequency, withOatFrequency } from "@/lib/frequency";
 import { useOatHighNeed } from "@/lib/useOatHighNeed";
 import { nutAllergyNote } from "@/lib/nutAllergy";
 import { useNutAllergies } from "@/lib/useNutAllergies";
-import { mealShareMessage } from "@/lib/shareMessage";
-import ShareOnWhatsApp from "./ShareOnWhatsApp";
 import IntakeWarning from "./IntakeWarning";
 import ReadingRecall from "./ReadingRecall";
 import StartMealSheet from "./StartMealSheet";
@@ -546,7 +544,6 @@ export default function MealBuilder({
                   verdict={result.verdict}
                   onLogged={onLogged}
                 />
-                <ShareOnWhatsApp text={mealShareMessage(items, result, often)} />
               </div>
             )}
           </div>

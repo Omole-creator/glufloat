@@ -20,12 +20,15 @@ export default function BankDetailsForm({
   endpoint,
   extra = {},
   title = "Where we pay you",
+  onSaved,
 }: {
   banks: BankOption[];
   saved: SavedBank;
   endpoint: string;
   extra?: Record<string, unknown>;
   title?: string;
+  /** Called after a save, for a page that reads the details itself (the member's invite page). */
+  onSaved?: () => void;
 }) {
   const router = useRouter();
   const has = !!saved.accountShown;
@@ -52,6 +55,7 @@ export default function BankDetailsForm({
     setEditing(false);
     setAccount("");
     router.refresh();
+    onSaved?.();
   };
 
   return (

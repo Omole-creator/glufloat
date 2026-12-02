@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { INVITE_COOKIE, REFERRAL_DAYS, attachInvite, inviteCodeFor } from "@/lib/referral";
 import { SITE_URL } from "@/lib/site";
+import { inviteTotals, readyOn, type InviteEarningRow } from "@/lib/inviteEarnings";
+import { maskAccount } from "@/lib/careFees";
 import { REP_PATIENT_COOKIE, attachRepPatient } from "@/lib/repPatients";
 
 export const dynamic = "force-dynamic";
@@ -28,12 +30,41 @@ export async function GET() {
     .select("referred_user_id", { count: "exact", head: true })
     .eq("referrer_user_id", user.id);
   const rewarded = count ?? 0;
+
+  // Money for invites (invite-earnings-schema.sql). `cash` is false until that
+  // SQL has been run, and the screen then keeps the old 5-free-days words.
+  const { data: rows, error: cashErr } = await admin
+    .from("invite_earnings")
+    .select("id,amount_kobo,created_at,paid_at")
+    .eq("referrer_user_id", user.id)
+    .order("created_at", { ascending: false });
+  const cash = !cashErr;
+  const earnings = (rows ?? []) as InviteEarningRow[];
+  const { data: bank } = cash
+    ? await admin.from("user_bank_accounts").select("bank_name,account_number,account_name").eq("user_id", user.id).maybeSingle()
+    : { data: null };
+  const { count: friends } = await admin
+    .from("referrals")
+    .select("referred_user_id", { count: "exact", head: true })
+    .eq("referrer_user_id", user.id);
   return NextResponse.json({
     ready: true,
     link: `${SITE_URL}/i/${code}`,
     rewarded,
     daysEarned: rewarded * REFERRAL_DAYS,
     days: REFERRAL_DAYS,
+    cash,
+    friendsJoined: friends ?? 0,
+    totals: inviteTotals(earnings),
+    earnings: earnings.map((e) => ({
+      amount: e.amount_kobo,
+      earnedOn: e.created_at,
+      readyOn: readyOn(e).toISOString(),
+      paidOn: e.paid_at,
+    })),
+    bank: bank
+      ? { bankName: bank.bank_name, accountShown: maskAccount(bank.account_number as string), accountName: bank.account_name }
+      : null,
   });
 }
 

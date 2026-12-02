@@ -6,10 +6,8 @@ import { plainFrequency } from "@/lib/frequency";
 import { blockedFoods, nutAllergyNote } from "@/lib/nutAllergy";
 import { useNutAllergies } from "@/lib/useNutAllergies";
 import { cleanFoodName } from "@/lib/foodName";
-import { foodShareMessage } from "@/lib/shareMessage";
 import { isCrossGroupSwap, kunuSweetenTips, nextSwallowSwapTurn, saferSwaps } from "@/lib/variety";
 import PortionVisual from "./PortionVisual";
-import ShareOnWhatsApp from "./ShareOnWhatsApp";
 import IntakeWarning from "./IntakeWarning";
 import ReadingRecall from "./ReadingRecall";
 import FoodIcon from "./FoodIcon";
@@ -243,10 +241,6 @@ export default function VerdictCard({
               <p className="mt-1 font-display text-base font-bold leading-snug text-brand-deep">{plainFrequency(food)}</p>
             </div>
           </div>
-        </div>
-
-        <div className="pt-1">
-          <ShareOnWhatsApp text={foodShareMessage(food)} />
         </div>
       </div>
     </div>

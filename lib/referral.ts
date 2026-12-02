@@ -18,6 +18,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { TRIAL_DAYS } from "@/lib/trial";
+import { inviteEarningKobo } from "@/lib/inviteEarnings";
 
 export const REFERRAL_DAYS = 5;
 
@@ -127,6 +128,8 @@ export async function rewardInviter(
   admin: SupabaseClient,
   payerId: string,
   paymentReference: string,
+  /** What the friend paid, in kobo. The inviter earns 30% of it (lib/inviteEarnings.ts). */
+  paidAmountKobo = 0,
 ): Promise<void> {
   try {
     const { data: ref, error } = await admin
@@ -137,6 +140,32 @@ export async function rewardInviter(
     if (error || !ref) return;
     const inviter = ref.referrer_user_id as string;
     const now = Date.now();
+
+    // Money, since 2026-12-02 (founder). Once per invited person: an older
+    // reward in days counts as that one time, and the unique columns on
+    // invite_earnings stop the webhook and the /unlock claim paying twice.
+    // Only if invite-earnings-schema.sql has not been run yet do we fall
+    // through to the old 5 free days, so an inviter never gets nothing.
+    const { data: oldReward } = await admin
+      .from("referral_rewards")
+      .select("referred_user_id")
+      .eq("referred_user_id", payerId)
+      .maybeSingle();
+    if (oldReward) return;
+    const earned = inviteEarningKobo(paidAmountKobo);
+    if (earned > 0) {
+      const { error: moneyErr } = await admin.from("invite_earnings").insert({
+        referred_user_id: payerId,
+        referrer_user_id: inviter,
+        payment_reference: paymentReference,
+        paid_amount_kobo: paidAmountKobo,
+        amount_kobo: earned,
+      });
+      if (!moneyErr) return;
+      if (moneyErr.code === "23505") return; // already earned for this person
+      const { error: tableErr } = await admin.from("invite_earnings").select("id", { head: true, count: "exact" }).limit(1);
+      if (!tableErr) return; // the table exists: some other failure, never fall back to days as well
+    }
 
     const { data: sub } = await admin
       .from("subscriptions")

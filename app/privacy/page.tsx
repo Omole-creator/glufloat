@@ -16,7 +16,7 @@ export default function PrivacyPage() {
     <LegalShell
       eyebrow="The serious part"
       title="Privacy Policy"
-      updated="Last updated: 18 November 2026. Written to follow the Nigeria Data Protection Act 2023 (NDPA). Glufloat is the data controller."
+      updated="Last updated: 2 December 2026. Written to follow the Nigeria Data Protection Act 2023 (NDPA). Glufloat is the data controller."
     >
       <h2>1. Who we are</h2>
       <p>
@@ -66,6 +66,11 @@ export default function PrivacyPage() {
           Payments: Paystack takes your payment. We receive the amount, the
           date, your email and a payment number. We never see or keep your full
           card number.
+        </li>
+        <li>
+          Bank details: if you invite friends and want to be paid, you give us
+          your bank, account number and the name on the account. Paystack reads
+          the name on the account to check it. We use it only to pay you.
         </li>
         <li>
           Meal reminders: if you turn them on, your phone gives us an address

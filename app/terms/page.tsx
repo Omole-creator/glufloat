@@ -16,7 +16,7 @@ export default function TermsPage() {
     <LegalShell
       eyebrow="The serious part"
       title="Terms of Use"
-      updated="Last updated: 18 November 2026. These terms are between you and Glufloat (&quot;we&quot;, &quot;us&quot;)."
+      updated="Last updated: 2 December 2026. These terms are between you and Glufloat (&quot;we&quot;, &quot;us&quot;)."
     >
       <p>
         By making an account or using the app, you agree to these terms. If
@@ -83,8 +83,10 @@ export default function TermsPage() {
           code, you get 20% off your first 3 monthly payments.
         </li>
         <li>
-          If you invite a friend and they pay for the first time, you get 5
-          free days, once for each friend.
+          If you invite a friend and they pay for the first time, we pay you
+          30% of their plan&apos;s monthly price, once for each friend, even if
+          they pay for a year. We pay it to the bank account you give us, 14
+          days after their payment, once you have N1,000 or more to be paid.
         </li>
       </ul>
 
