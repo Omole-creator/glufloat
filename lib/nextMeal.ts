@@ -2231,42 +2231,42 @@ export const MEAL_WORD: Record<NamedMeal, string> = {
  * bar above `READY_TO_EAT_EXTRAS`.
  */
 export function extraTimingFor(id: string, meal: NamedMeal): string {
-  if (PRE_MEAL_NUTS.has(id)) {
-    return `Eat this 30 minutes before your ${MEAL_WORD[meal]}. It slows down how fast that meal pushes your sugar up.`;
-  }
-  // Raw vegetables first, then the meal: eating vegetables before the
-  // starch is one of the plainest ways to slow the sugar from it.
-  if (RAW_VEG_EXTRAS.has(id)) {
-    return `Eat this just before your ${MEAL_WORD[meal]}. Eating vegetables first slows down how fast the meal pushes your sugar up.`;
-  }
-  // Fruit is sugar. With food, not on an empty stomach, so it goes up slower.
-  if (FRUIT_EXTRAS.has(id)) {
-    return `Eat this with your ${MEAL_WORD[meal]} or just after it, not on an empty stomach.`;
-  }
-  if (WITH_MEAL_EXTRAS.has(id)) {
-    return `Eat this with your ${MEAL_WORD[meal]}.`;
-  }
-  return "";
+  // One source of truth (2026-12-05): the same words as extraWhen.
+  const t = extraWhen(id, meal);
+  return t ? `${t.when}.${t.why ? ` ${t.why}` : ""}` : "";
 }
 
 /**
- * The same timing as extraTimingFor, split for the folded extras panel
- * (2026-12-05): `when` is a short step label ("30 minutes before your
- * dinner") and `why` the reason, when there is one. `order` puts the steps in
- * the order they are eaten (before the meal first).
+ * When to eat an extra (founder, 2026-12-05, Claude as senior dietitian).
+ * Spread through the day, not piled onto the meal: at breakfast and lunch
+ * most extras are eaten "any time before your next meal", with the old
+ * before-the-meal timing kept as a tip (nuts and raw vegetables help a little
+ * eaten first). Fruit stays with a meal, never on an empty stomach. Dinner's
+ * extras stay at dinner: nothing is eaten after dinner (no bedtime snack).
+ * `when` is the short label, `why` the tip or reason, `order` the order they
+ * are eaten in.
  */
 export function extraWhen(id: string, meal: NamedMeal): { when: string; why: string | null; order: number } | null {
   const w = MEAL_WORD[meal];
+  const last = meal === "dinner";
   if (PRE_MEAL_NUTS.has(id)) {
-    return { when: `30 minutes before your ${w}`, why: "It slows down how fast that meal pushes your sugar up.", order: 0 };
+    return last
+      ? { when: `Before or with your ${w}`, why: `Best 30 minutes before your ${w}, if you can.`, order: 0 }
+      : { when: "Any time before your next meal", why: `Best 30 minutes before your ${w}, if you can.`, order: 0 };
   }
   if (RAW_VEG_EXTRAS.has(id)) {
-    return { when: `Just before your ${w}`, why: "Eating vegetables first slows down how fast the meal pushes your sugar up.", order: 1 };
+    return last
+      ? { when: `Just before or with your ${w}`, why: "Vegetables first slow the sugar from the meal.", order: 1 }
+      : { when: "Any time before your next meal", why: `Best just before your ${w}. Vegetables first slow the sugar from the meal.`, order: 1 };
   }
   if (FRUIT_EXTRAS.has(id)) {
     return { when: `With your ${w} or just after it`, why: "Not on an empty stomach.", order: 3 };
   }
-  if (WITH_MEAL_EXTRAS.has(id)) return { when: `With your ${w}`, why: null, order: 2 };
+  if (WITH_MEAL_EXTRAS.has(id)) {
+    return last
+      ? { when: `With your ${w}`, why: null, order: 2 }
+      : { when: `With your ${w} or any time before your next meal`, why: null, order: 2 };
+  }
   return null;
 }
 
@@ -2726,9 +2726,9 @@ export function suggestExtras(
   /** Foods on THIS meal's own plate: a PLATE_EXTRAS food there is not offered again as an extra. */
   plateIds: ReadonlySet<string> = new Set(),
 ): ExtraSuggestionSet | null {
-  // Dinner is the last chance of the day (its bedtime snack only exists for
-  // very high targets), so a smaller gap still gets a card there instead of
-  // leaving the day short (2026-10-08).
+  // Dinner is the last chance of the day (there is no snack after it), so a
+  // smaller gap still gets a card there instead of leaving the day short
+  // (2026-10-08).
   const minGap = meal === "dinner" && !snack ? LAST_MEAL_MIN_GAP_KCAL : MIN_GAP_KCAL;
   if (!remainingKcal || remainingKcal < minGap) return null;
   const capProtein = conditions.includes("kidney_disease");
@@ -2777,6 +2777,22 @@ export function suggestExtras(
     for (let step = 2; step <= n - 1 && compositionKey(second) === firstIds; step++) {
       second = buildVariant(pool, (dayStart + step) % n, remainingKcal, nutLeft);
     }
+    // A bigger gap made every starting point land on the same best pair, so
+    // "Show me other snacks instead" changed nothing (founder, 2026-12-05).
+    // Then build the second choice from the OTHER foods, and use it when it
+    // comes about as close to the gap as the first (never more than one
+    // acceptable margin further away). Otherwise the identical choice stays,
+    // so the calories are never traded away for variety.
+    if (compositionKey(second) === firstIds) {
+      const firstSet = new Set(first.items.map((o) => o.food.id));
+      const others = pool.filter((p) => !firstSet.has(p.candidate.id));
+      if (others.length > 0) {
+        const alt = buildVariant(others, dayStart % others.length, remainingKcal, nutLeft);
+        const firstMiss = Math.abs(first.totalCalories - remainingKcal);
+        const altMiss = Math.abs(alt.totalCalories - remainingKcal);
+        if (altMiss <= firstMiss + acceptableDiff(remainingKcal)) second = alt;
+      }
+    }
     variants.push(second);
   }
   return snack ? { meal, snack, variants } : { meal, variants };
@@ -2799,17 +2815,19 @@ function compositionKey(variant: ExtraVariant): string {
  * `mealShareFor`), so an ordinary day is unchanged. Each snack is still 1 or 2
  * foods, from the same safe, ready-to-eat list as the extras card.
  */
-export type SnackTime = "mid-morning" | "afternoon" | "bedtime";
+export type SnackTime = "mid-morning" | "afternoon";
 
 /**
- * Which snack follows which meal. The bedtime snack (founder, 2026-10-08) is
- * for the rare very high targets three meals and two snacks cannot hold; a
- * bedtime snack is also common advice for people on insulin.
+ * Which snack follows which meal. There was a bedtime snack (2026-10-08)
+ * for the rare very high targets; it was removed on 2026-12-05 (see below).
  */
-export const SNACK_AFTER: Record<NamedMeal, SnackTime> = {
+export const SNACK_AFTER: Record<NamedMeal, SnackTime | null> = {
   breakfast: "mid-morning",
   lunch: "afternoon",
-  dinner: "bedtime",
+  // No bedtime snack (founder, 2026-12-05): nothing is eaten after dinner,
+  // because late eating raises the next morning's sugar. Its share moved to
+  // the meals and snacks before it (budgetShare).
+  dinner: null,
 };
 
 export const SNACK_COPY: Record<SnackTime, { title: string; when: string }> = {
@@ -2820,10 +2838,6 @@ export const SNACK_COPY: Record<SnackTime, { title: string; when: string }> = {
   afternoon: {
     title: "Your afternoon snack",
     when: "Eat this at about 3pm, between lunch and dinner.",
-  },
-  bedtime: {
-    title: "Your bedtime snack",
-    when: "Eat this at about 9pm, before you sleep.",
   },
 };
 
@@ -2938,7 +2952,8 @@ function budgetShare(
   }
   const weights: Partial<Record<NamedMeal, number>> = {};
   for (const m of remaining) {
-    weights[m] = MEAL_MAX_CALORIES[m] + cap * 2;
+    // Its extras card, plus a snack after it when that meal has one (dinner has none).
+    weights[m] = MEAL_MAX_CALORIES[m] + cap * (SNACK_AFTER[m] ? 2 : 1);
   }
   return remainingMealCalorieTarget(dailyTarget, eatenToday, mealPattern, meal, weights);
 }
@@ -2990,6 +3005,7 @@ export function suggestSnack(
   plateIds: ReadonlySet<string> = new Set(),
 ): ExtraSuggestionSet | null {
   const snack = SNACK_AFTER[meal];
+  if (!snack) return null;
   const covered = extras ? extras.variants[0].totalCalories : 0;
   const left = extrasGap - covered;
   if (left < MIN_GAP_KCAL) return null;

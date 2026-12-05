@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { Apple, Check, ChevronDown } from "lucide-react";
 import { useTodaysCalories } from "@/lib/useTodaysCalories";
 import { localDayKey } from "@/lib/mealtime";
+import { INTAKE_CHANGED } from "@/lib/history";
+import { READINGS_CHANGED } from "@/lib/glucoseLog";
+import { activeMealTest } from "@/lib/mealTestLog";
+import { dueAt } from "@/lib/mealResponse";
 import { MEAL_WORD, SNACK_COPY, type ExtraSuggestionSet, type SnackTime } from "@/lib/nextMeal";
 import ExtraSuggestionCard from "@/components/ExtraSuggestionCard";
 
@@ -39,7 +43,6 @@ const DONE_KEY = "gf_extras_done";
 const SNACK_WORD: Record<SnackTime, string> = {
   "mid-morning": "mid-morning",
   afternoon: "afternoon",
-  bedtime: "bedtime",
 };
 
 /**
@@ -64,6 +67,34 @@ export default function TodaysExtras({ show, mealCalories }: { show: boolean; me
   // that replaces it is not hidden.
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+
+  // While a 2-hour sugar test is running, the snack waits until the 2 hours
+  // are up (founder, 2026-12-05), so the test shows the meal, not the snack.
+  // Counted from the meal, so a test they never record changes nothing: the
+  // wait simply ends at the 2-hour mark.
+  const [waitUntil, setWaitUntil] = useState<Date | null>(null);
+  useEffect(() => {
+    if (!show) return;
+    let live = true;
+    const check = () =>
+      activeMealTest()
+        .then((a) => {
+          if (!live) return;
+          const until = a && a.test.started && !a.test.after ? dueAt(a.test.mealTime) : null;
+          setWaitUntil(until && until.getTime() > Date.now() ? until : null);
+        })
+        .catch(() => live && setWaitUntil(null));
+    void check();
+    window.addEventListener(INTAKE_CHANGED, check);
+    window.addEventListener(READINGS_CHANGED, check);
+    const id = setInterval(check, 60_000);
+    return () => {
+      live = false;
+      window.removeEventListener(INTAKE_CHANGED, check);
+      window.removeEventListener(READINGS_CHANGED, check);
+      clearInterval(id);
+    };
+  }, [show]);
 
   useEffect(() => {
     try {
@@ -107,9 +138,13 @@ export default function TodaysExtras({ show, mealCalories }: { show: boolean; me
   const label = set.snack
     ? `See your ${SNACK_WORD[set.snack]} snack`
     : `Add ${many ? "these snacks" : "this snack"} to your ${MEAL_WORD[set.meal]}`;
+  // Breakfast and lunch snacks spread through the day (founder, 2026-12-05);
+  // dinner's stay with dinner, since nothing is eaten after it.
   const sub = set.snack
     ? SNACK_COPY[set.snack].when
-    : `Enjoy ${many ? "these snacks" : "this snack"} with your ${MEAL_WORD[set.meal]}`;
+    : set.meal === "dinner"
+      ? `Enjoy ${many ? "these snacks" : "this snack"} with your ${MEAL_WORD[set.meal]}`
+      : "Eat any time before your next meal";
 
   return (
     <div className="mt-4 border-t border-white/15 pt-4">
@@ -154,9 +189,9 @@ export default function TodaysExtras({ show, mealCalories }: { show: boolean; me
               </p>
             )}
             {showExtras ? (
-              <ExtraSuggestionCard key="extras" set={set} onLogged={onExtrasEaten} embedded mealCalories={mealCalories} />
+              <ExtraSuggestionCard key="extras" set={set} onLogged={onExtrasEaten} embedded mealCalories={mealCalories} waitUntil={waitUntil} />
             ) : (
-              <ExtraSuggestionCard key="snack" set={set} embedded eatenToday={eatenToday} />
+              <ExtraSuggestionCard key="snack" set={set} embedded eatenToday={eatenToday} waitUntil={waitUntil} />
             )}
           </div>
         </div>

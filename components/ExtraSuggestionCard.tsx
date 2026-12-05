@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Apple, Clock, Plus, Pointer, RefreshCw } from "lucide-react";
+import { AlertTriangle, Apple, Clock, Droplet, Plus, Pointer, RefreshCw } from "lucide-react";
+import { timeLabel } from "@/lib/mealResponse";
 import FoodIcon from "@/components/FoodIcon";
 import { foodPhotoFor } from "@/lib/foodPhotos";
 import { extraTimingFor, extraWhen, MEAL_WORD, SNACK_COPY, type ExtraSuggestionSet, type ExtraOption } from "@/lib/nextMeal";
@@ -95,6 +96,7 @@ export default function ExtraSuggestionCard({
   embedded = false,
   mealCalories,
   eatenToday,
+  waitUntil,
 }: {
   set: ExtraSuggestionSet;
   /** Inside the blue meal card (TodaysExtras, 2026-12-05): EmbeddedExtras below. */
@@ -103,6 +105,8 @@ export default function ExtraSuggestionCard({
   mealCalories?: number;
   /** Calories logged today, for a snack card's "eaten today + this snack" line. */
   eatenToday?: number | null;
+  /** A 2-hour sugar test is running until then: the snack waits. */
+  waitUntil?: Date | null;
   /** Called after "I ate this too" saves (TodaysExtras then shows the snack). */
   onLogged?: () => void;
 }) {
@@ -150,6 +154,7 @@ export default function ExtraSuggestionCard({
         onEaten={logEaten}
         mealCalories={mealCalories}
         eatenToday={eatenToday}
+        waitUntil={waitUntil}
       />
     );
   }
@@ -248,6 +253,7 @@ function EmbeddedExtras({
   onEaten,
   mealCalories,
   eatenToday,
+  waitUntil,
 }: {
   set: ExtraSuggestionSet;
   variantIndex: number;
@@ -255,6 +261,7 @@ function EmbeddedExtras({
   onEaten: () => void;
   mealCalories?: number;
   eatenToday?: number | null;
+  waitUntil?: Date | null;
 }) {
   const variant = set.variants[variantIndex % set.variants.length];
   const meal = MEAL_WORD[set.meal];
@@ -381,6 +388,12 @@ function EmbeddedExtras({
             <span className="text-ink-soft">({variant.totalCalories} kcal)</span>
           </p>
         )}
+        {waitUntil && (
+          <p className="flex items-start gap-2 rounded-xl bg-brand/[0.07] px-3 py-2.5 text-sm font-semibold leading-snug text-brand-deep ring-1 ring-inset ring-brand/15">
+            <Droplet className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden />
+            You are doing a 2-hour sugar test. Eat your snack after {timeLabel(waitUntil.toISOString())}.
+          </p>
+        )}
         <button
           type="button"
           onClick={onEaten}
@@ -397,7 +410,7 @@ function EmbeddedExtras({
             onClick={onTryAnother}
             className="flex w-full items-center justify-center gap-1.5 py-1 text-xs font-bold text-leaf-deep underline decoration-leaf/40 underline-offset-4 hover:decoration-leaf"
           >
-            <RefreshCw className="h-3.5 w-3.5" /> {snack ? "Try another snack" : "Show me other foods instead"}
+            <RefreshCw className="h-3.5 w-3.5" /> {snack ? "Try another snack" : "Show me other snacks instead"}
           </button>
         )}
       </div>
