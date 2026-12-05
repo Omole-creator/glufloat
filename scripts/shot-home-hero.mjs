@@ -1,5 +1,5 @@
-// The home page hero (video background, 2026-12-05) and the food strip's new
-// place, on a phone and a computer. Needs a server on :3000. Writes into
+// The home page hero (video background, 2026-12-05) and the food strip under
+// it, on a phone and a computer. Needs a server on :3000. Writes into
 // qa-shots/. Fails on a page error, a sideways scroll, or a video that does
 // not play.
 import { chromium } from "playwright";
@@ -26,14 +26,13 @@ for (const [name, w, h] of [["phone", 375, 812], ["desktop", 1440, 900]]) {
   });
   ok(`${name}: hero video plays`, playing);
   ok(`${name}: hero shows the pounded yam photo`, (await page.locator('img[src*="hero-pounded-yam"]').count()) === 1);
-  const stripInHero = await page.evaluate(() => {
-    const strip = document.querySelector('[aria-label="Some of the Nigerian foods in Glufloat"]');
-    const hero = document.querySelector("section");
-    return !!strip && !!hero && hero.contains(strip);
-  });
-  ok(`${name}: food strip is not in the hero`, !stripInHero);
+  ok(`${name}: food strip is there`, (await page.locator('[aria-label="Some of the Nigerian foods in Glufloat"]').count()) === 1);
   await page.screenshot({ path: `${OUT}/home-hero-${name}.png` });
-  await page.locator("#your-foods").scrollIntoViewIfNeeded();
+  // The strip moves, so it never "settles": scroll by position.
+  await page.evaluate(() => {
+    const el = document.querySelector('[aria-label="Some of the Nigerian foods in Glufloat"]');
+    if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.6);
+  });
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${OUT}/home-foods-${name}.png` });
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);

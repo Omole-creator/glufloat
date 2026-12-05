@@ -145,9 +145,8 @@ export default function Home() {
         }
       />
 
-      {/* The food strip moved out of the hero (2026-12-05): with the video
-          behind it, the hero already moves enough. It now sits just before
-          the sign-up panel: the foods they know, then the ask. */}
+      {/* Food pictures moving right to left, under the hero picture. */}
+      <FoodStrip />
 
       {/* ============ HOW IT WORKS ============ */}
       <section id="how" className="scroll-mt-24 bg-[#F4F7FB] py-20 sm:py-28">
@@ -175,18 +174,6 @@ export default function Home() {
             </div>
           </Reveal>
         </div>
-      </section>
-
-      {/* ============ YOUR FOODS ============ */}
-      <section aria-labelledby="your-foods" className="overflow-hidden bg-white pt-20 sm:pt-24">
-        <Reveal className="mx-auto max-w-6xl px-4 text-center sm:px-6">
-          <Label>Your food</Label>
-          <h2 id="your-foods" className={H2}>The Food You Already Eat, Checked</h2>
-          <p className={LEAD}>
-            Over 1,500 Nigerian foods and dishes, each with a clear colour. No strange diet food.
-          </p>
-        </Reveal>
-        <FoodStrip />
       </section>
 
       {/* ============ TRY IT (sign-up CTA) ============

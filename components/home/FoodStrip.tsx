@@ -27,16 +27,17 @@ const DOT = { green: "bg-verdict-green", yellow: "bg-verdict-yellow", red: "bg-v
 
 export default function FoodStrip() {
   return (
-    // Its own band on the white page since 2026-12-05 (it used to hang off
-    // the bottom of the blue hero). The edges fade into the white.
-    <div className="relative mt-10 pb-6 sm:mt-12">
-      <div className="marquee overflow-hidden py-4 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+    // Same blue as the bottom of the hero, so the strip reads as part of it.
+    <div className="relative -mt-10 bg-[#1b5faa] pb-14 pt-2 sm:-mt-14">
+      {/* The fade sits on the inner row, so the edges fade into the blue,
+          not into the white page behind it. */}
+      <div className="marquee overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
       <ul className="marquee-track flex w-max gap-4" aria-label="Some of the Nigerian foods in Glufloat">
         {[...FOODS, ...FOODS].map((f, i) => (
           <li
             key={i}
             aria-hidden={i >= FOODS.length}
-            className="w-44 shrink-0 overflow-hidden rounded-2xl bg-white shadow-[0_16px_34px_-20px_rgba(6,26,50,0.45)] ring-1 ring-line sm:w-52"
+            className="w-44 shrink-0 overflow-hidden rounded-2xl bg-white shadow-[0_18px_36px_-18px_rgba(6,26,50,0.7)] sm:w-52"
           >
             <Image
               src={f.src}

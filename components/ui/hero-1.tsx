@@ -125,9 +125,11 @@ export function HeroLanding({
             loop
             playsInline
             preload="metadata"
+            // Fades out before the bottom, so the hero ends in the same solid
+            // blue as the food strip under it (no seam).
             aria-hidden
             tabIndex={-1}
-            className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover"
+            className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover [mask-image:linear-gradient(to_bottom,black_45%,transparent_85%)]"
           />
           {/* The blue wash: brand blue over the video, strongest where the
               words are, so the film is only a faint warmth behind them. */}
