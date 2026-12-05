@@ -94,12 +94,15 @@ export default function ExtraSuggestionCard({
   onLogged,
   embedded = false,
   mealCalories,
+  eatenToday,
 }: {
   set: ExtraSuggestionSet;
   /** Inside the blue meal card (TodaysExtras, 2026-12-05): EmbeddedExtras below. */
   embedded?: boolean;
   /** The blue card's own kcal, for the "meal + these = all" line (embedded only). */
   mealCalories?: number;
+  /** Calories logged today, for a snack card's "eaten today + this snack" line. */
+  eatenToday?: number | null;
   /** Called after "I ate this too" saves (TodaysExtras then shows the snack). */
   onLogged?: () => void;
 }) {
@@ -146,6 +149,7 @@ export default function ExtraSuggestionCard({
         onTryAnother={tryAnother}
         onEaten={logEaten}
         mealCalories={mealCalories}
+        eatenToday={eatenToday}
       />
     );
   }
@@ -243,12 +247,14 @@ function EmbeddedExtras({
   onTryAnother,
   onEaten,
   mealCalories,
+  eatenToday,
 }: {
   set: ExtraSuggestionSet;
   variantIndex: number;
   onTryAnother: () => void;
   onEaten: () => void;
   mealCalories?: number;
+  eatenToday?: number | null;
 }) {
   const variant = set.variants[variantIndex % set.variants.length];
   const meal = MEAL_WORD[set.meal];
@@ -267,7 +273,16 @@ function EmbeddedExtras({
     : both
       ? "These snacks help you meet your calorie needs."
       : "This snack helps you meet your calorie needs.";
-  const showSum = !snack && typeof mealCalories === "number" && mealCalories > 0;
+  // Every card adds up (founder, 2026-12-05): the meal's snacks add to the
+  // blue card's meal; a snack for later (mid-morning, afternoon, bedtime)
+  // adds to what is already eaten today.
+  const sum: { base: number; baseLabel: string; totalLabel: string } | null = snack
+    ? typeof eatenToday === "number"
+      ? { base: eatenToday, baseLabel: "Eaten today", totalLabel: "kcal today" }
+      : null
+    : typeof mealCalories === "number" && mealCalories > 0
+      ? { base: mealCalories, baseLabel: `Your ${meal}`, totalLabel: "kcal in all" }
+      : null;
 
   return (
     <div className="overflow-hidden rounded-3xl bg-white shadow-[0_14px_30px_-16px_rgba(0,0,0,0.5)]">
@@ -338,12 +353,12 @@ function EmbeddedExtras({
       {shared?.why && <p className="px-4 pt-2 text-xs leading-snug text-ink-soft/90 sm:px-5">{shared.why}</p>}
 
       <div className="mt-4 space-y-3 border-t border-line bg-mint/40 px-4 py-4 sm:px-5">
-        {showSum ? (
+        {sum ? (
           <div>
             <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1.5 text-center">
               <p className="rounded-xl bg-white px-1.5 py-2 ring-1 ring-line">
-                <span className="block font-display text-base font-bold leading-none text-ink">{mealCalories!.toLocaleString("en-GB")}</span>
-                <span className="mt-1 block text-[11px] font-semibold text-ink-soft">Your {meal}</span>
+                <span className="block font-display text-base font-bold leading-none text-ink">{sum.base.toLocaleString("en-GB")}</span>
+                <span className="mt-1 block text-[11px] font-semibold text-ink-soft">{sum.baseLabel}</span>
               </p>
               <span aria-hidden className="font-display text-lg font-bold text-ink-soft">+</span>
               <p className="rounded-xl bg-white px-1.5 py-2 ring-1 ring-line">
@@ -352,12 +367,12 @@ function EmbeddedExtras({
               </p>
               <span aria-hidden className="font-display text-lg font-bold text-ink-soft">=</span>
               <p className="rounded-xl bg-leaf px-1.5 py-2 text-white">
-                <span className="block font-display text-base font-bold leading-none">{(mealCalories! + variant.totalCalories).toLocaleString("en-GB")}</span>
-                <span className="mt-1 block text-[11px] font-semibold text-white/85">kcal in all</span>
+                <span className="block font-display text-base font-bold leading-none">{(sum.base + variant.totalCalories).toLocaleString("en-GB")}</span>
+                <span className="mt-1 block text-[11px] font-semibold text-white/85">{sum.totalLabel}</span>
               </p>
             </div>
             <p className="mt-2 text-center text-xs font-semibold text-ink-soft">
-              {both ? "These add" : "This adds"} {variant.totalCarbG}g carbs to your {meal}.
+              {both ? "These add" : "This adds"} {variant.totalCarbG}g carbs{snack ? "" : ` to your ${meal}`}.
             </p>
           </div>
         ) : (

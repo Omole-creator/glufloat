@@ -46,6 +46,9 @@ export interface TodaysCalories {
    * past its target. The tile then says so.
    */
   overPlan: boolean;
+  /** Calories logged today so far (null until known), for the snack card's
+   *  "eaten today + this snack" line (2026-12-05). */
+  eatenToday: number | null;
 }
 
 /**
@@ -174,6 +177,7 @@ export function useTodaysCalories(show: boolean): TodaysCalories {
   const [snack, setSnack] = useState<ExtraSuggestionSet | null>(null);
   const [shortByKcal, setShortByKcal] = useState(0);
   const [overPlan, setOverPlan] = useState(false);
+  const [eaten, setEaten] = useState<number | null>(null);
 
   const refresh = useCallback(async () => {
     if (!show) {
@@ -198,6 +202,7 @@ export function useTodaysCalories(show: boolean): TodaysCalories {
     const dailyTarget = clinicalTarget(p.sex, p.weightKg, p.heightCm, p.ageYears, p.activityLevel, p.goals).target;
     const eatenRows = await todaysEaten();
     const eatenToday = Math.round(eatenRows.reduce((s, r) => s + r.calories, 0));
+    setEaten(eatenToday);
     const trueLeft = Math.max(0, dailyTarget - eatenToday);
     const meal = currentMeal();
     const eatenThisMeal = eatenAtMeal(eatenRows, meal);
@@ -304,5 +309,5 @@ export function useTodaysCalories(show: boolean): TodaysCalories {
     };
   }, [refresh]);
 
-  return { target, remaining, extra, snack, shortByKcal, overPlan };
+  return { target, remaining, extra, snack, shortByKcal, overPlan, eatenToday: eaten };
 }

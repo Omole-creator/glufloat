@@ -54,7 +54,7 @@ const SNACK_WORD: Record<SnackTime, string> = {
  * held so a refresh of the numbers cannot swap it out from under them.
  */
 export default function TodaysExtras({ show, mealCalories }: { show: boolean; mealCalories?: number }) {
-  const { extra, snack } = useTodaysCalories(show);
+  const { extra, snack, eatenToday } = useTodaysCalories(show);
   const [held, setHeld] = useState<ExtraSuggestionSet | null>(null);
   const [justSwitched, setJustSwitched] = useState(false);
   const [doneKey, setDoneKey] = useState<string | null>(null);
@@ -156,7 +156,7 @@ export default function TodaysExtras({ show, mealCalories }: { show: boolean; me
             {showExtras ? (
               <ExtraSuggestionCard key="extras" set={set} onLogged={onExtrasEaten} embedded mealCalories={mealCalories} />
             ) : (
-              <ExtraSuggestionCard key="snack" set={set} embedded />
+              <ExtraSuggestionCard key="snack" set={set} embedded eatenToday={eatenToday} />
             )}
           </div>
         </div>
