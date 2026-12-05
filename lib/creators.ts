@@ -43,7 +43,7 @@ export const RESERVED_CODES = new Set(
     "disclaimer", "doctors", "forgot-password", "hospital", "hospitals", "i", "inbox", "j", "p", "privacy", "r",
     "reset-password", "robots", "signin", "signup", "sitemap", "terms", "trial", "unlock", "favicon",
     // files and folders under public/
-    "creators", "img", "llms", "logo-full", "logo-mark", "sw", "icon", "apple-touch-icon",
+    "creators", "img", "video", "llms", "logo-full", "logo-mark", "sw", "icon", "apple-touch-icon",
     // words that would read as ours
     "glufloat", "help", "support", "login", "logout", "pricing", "pay", "home", "new", "free", "test", "demo",
     "staff", "team", "partner", "partners", "dashboard", "settings", "_next",

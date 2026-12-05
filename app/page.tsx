@@ -115,6 +115,7 @@ export default function Home() {
           <TrialCta className="group inline-flex items-center gap-2 rounded-full bg-leaf px-8 py-4 text-base font-bold text-white shadow-[0_16px_34px_-12px_rgba(70,184,94,0.85)] transition-all hover:-translate-y-1 hover:bg-leaf-deep hover:shadow-[0_22px_44px_-12px_rgba(70,184,94,0.95)]" />
         }
         reassurance={["7-day free trial", "No card required", "Stop any time"]}
+        backgroundVideo={{ src: "/video/hero-family-meal.mp4", poster: "/video/hero-family-meal-poster.jpg" }}
         media={
           <>
             {/* Food, not a phone screen (founder, 2026-10-07): the day cards
@@ -123,8 +124,8 @@ export default function Home() {
                 still reads as Glufloat. */}
             <div className="overflow-hidden rounded-[28px] shadow-[0_30px_70px_-30px_rgba(6,26,50,0.8)] ring-1 ring-white/20">
               <Image
-                src="/img/hero-jollof-fish.jpg"
-                alt="Jollof rice with grilled fish, skewers and fresh vegetables"
+                src="/img/hero-pounded-yam-vegetable-soup.jpg"
+                alt="A bowl of vegetable soup with meat, and pounded yam on a plate beside it"
                 width={1600}
                 height={1067}
                 priority
@@ -144,8 +145,9 @@ export default function Home() {
         }
       />
 
-      {/* Food pictures moving right to left, under the hero picture. */}
-      <FoodStrip />
+      {/* The food strip moved out of the hero (2026-12-05): with the video
+          behind it, the hero already moves enough. It now sits just before
+          the sign-up panel: the foods they know, then the ask. */}
 
       {/* ============ HOW IT WORKS ============ */}
       <section id="how" className="scroll-mt-24 bg-[#F4F7FB] py-20 sm:py-28">
@@ -173,6 +175,18 @@ export default function Home() {
             </div>
           </Reveal>
         </div>
+      </section>
+
+      {/* ============ YOUR FOODS ============ */}
+      <section aria-labelledby="your-foods" className="overflow-hidden bg-white pt-20 sm:pt-24">
+        <Reveal className="mx-auto max-w-6xl px-4 text-center sm:px-6">
+          <Label>Your food</Label>
+          <h2 id="your-foods" className={H2}>The Food You Already Eat, Checked</h2>
+          <p className={LEAD}>
+            Over 1,500 Nigerian foods and dishes, each with a clear colour. No strange diet food.
+          </p>
+        </Reveal>
+        <FoodStrip />
       </section>
 
       {/* ============ TRY IT (sign-up CTA) ============

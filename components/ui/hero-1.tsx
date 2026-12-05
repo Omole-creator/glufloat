@@ -2,7 +2,7 @@
 
 import { motion, type Variants } from "framer-motion";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowRight, Check } from "lucide-react";
 
 /**
@@ -50,6 +50,14 @@ export interface HeroLandingProps {
   media?: ReactNode;
   titleSize?: "small" | "medium" | "large";
   className?: string;
+  /**
+   * A quiet looping video behind everything (founder, 2026-12-05). It sits
+   * under a strong blue wash, so it reads as movement and warmth, never as
+   * something to watch, and the white text stays easy to read. Muted, no
+   * sound track at all. Paused for anyone who asks their phone for less
+   * motion or to save data; the still frame (`poster`) shows instead.
+   */
+  backgroundVideo?: { src: string; poster: string };
 }
 
 const TITLE_SIZE = {
@@ -82,13 +90,53 @@ export function HeroLanding({
   media,
   titleSize = "large",
   className,
+  backgroundVideo,
 }: HeroLandingProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (reduce || saveData) {
+      v.pause();
+      v.removeAttribute("autoplay");
+    } else {
+      void v.play().catch(() => {
+        /* autoplay refused: the still frame stays */
+      });
+    }
+  }, []);
+
   return (
     <section
       className={`relative isolate overflow-hidden bg-gradient-to-b from-[#0d3568] via-[#14538f] to-[#1b5faa] pb-20 pt-28 sm:pt-32 ${
         className || ""
       }`}
     >
+      {backgroundVideo && (
+        <>
+          <video
+            ref={videoRef}
+            src={backgroundVideo.src}
+            poster={backgroundVideo.poster}
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            aria-hidden
+            tabIndex={-1}
+            className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover"
+          />
+          {/* The blue wash: brand blue over the video, strongest where the
+              words are, so the film is only a faint warmth behind them. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#0d3568]/[0.93] via-[#14538f]/[0.88] to-[#1b5faa]/[0.96]"
+          />
+        </>
+      )}
       {/* Light, not colour: two soft white glows and a fine dot grid, so the
           blue has depth without a second hue muddying it. */}
       <div
