@@ -1270,3 +1270,27 @@ dudu, native rice, boiled water yam, star fruit, garden egg, garden egg sauce,
 egg sauce, nkwobi, ugba and native soup; these carry more than 5g of starch or
 sugar a serving, so a GI does apply and they keep their bands.
 `evidence-gi.mjs` refuses "not applicable" on any food over 5g a serving.
+
+## 24. When the extras are eaten, and no bedtime snack (2026-12-05, co-founder dietitian approved)
+
+Founder asked whether the extras must be eaten with the meal; Claude answered
+as senior dietitian, the founder accepted, and Favour approved it the same day.
+This also signs off the old "30 minutes before the meal" nut timing, which had
+never been reviewed.
+
+- **Nuts, garden egg, cucumber:** any time before the next meal. They barely
+  raise sugar on their own. Eaten before a meal they soften its rise a little
+  (nut preload and vegetables-first studies, modest effect), so that stays as
+  a tip, not a rule.
+- **Apple, guava:** with the meal or just after it, never on an empty stomach.
+  Fruit is sugar and raises it faster alone. Not relaxed.
+- **Plain yogurt, avocado:** with the meal or between meals.
+- **Dinner's extras stay with dinner, and there is no bedtime snack.** Late
+  eating raises the next morning's fasting sugar. People on insulin or
+  glibenclamide who may need a bedtime snack to avoid a night-time low are
+  left to their doctor; the app does not suggest one.
+- **A running 2-hour sugar test holds the snack** until the 2-hour mark, so
+  the second test shows the meal, not the snack.
+- Calorie cost of dropping the bedtime snack: none up to 3,200kcal; about
+  20kcal more short at 3,500kcal; about 90kcal more for kidney disease at
+  3,000kcal.
