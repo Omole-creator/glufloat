@@ -265,8 +265,8 @@ function EmbeddedExtras({
   const heading = snack
     ? SNACK_COPY[set.snack!].title
     : both
-      ? `Eat both of these as well as your ${meal}`
-      : `Eat this as well as your ${meal}`;
+      ? "These snacks help you meet your calorie needs."
+      : "This snack helps you meet your calorie needs.";
   const showSum = !snack && typeof mealCalories === "number" && mealCalories > 0;
 
   return (

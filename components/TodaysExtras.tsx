@@ -101,8 +101,15 @@ export default function TodaysExtras({ show, mealCalories }: { show: boolean; me
 
   // "Too", "on top of": nobody may read the extras as the meal OR these
   // (founder, 2026-12-05).
-  const label = set.snack ? `See your ${SNACK_WORD[set.snack]} snack` : `Your ${MEAL_WORD[set.meal]} is not enough today`;
-  const sub = set.snack ? SNACK_COPY[set.snack].when : `Eat this too, on top of your ${MEAL_WORD[set.meal]}`;
+  // Founder's words (2026-12-05), with the meal of the moment and one or
+  // more foods ("this snack" / "these snacks").
+  const many = (set.variants[0]?.items.length ?? 1) > 1;
+  const label = set.snack
+    ? `See your ${SNACK_WORD[set.snack]} snack`
+    : `Add ${many ? "these snacks" : "this snack"} to your ${MEAL_WORD[set.meal]}`;
+  const sub = set.snack
+    ? SNACK_COPY[set.snack].when
+    : `Enjoy ${many ? "these snacks" : "this snack"} with your ${MEAL_WORD[set.meal]}`;
 
   return (
     <div className="mt-4 border-t border-white/15 pt-4">
