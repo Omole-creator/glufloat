@@ -106,9 +106,9 @@ export default function InviteFriends({ active }: { active: boolean }) {
           <div className="min-w-0">
             {info.cash ? (
               <>
-                <h2 className="font-display text-lg font-bold leading-snug text-ink">Invite friends and earn money</h2>
+                <h2 className="font-display text-lg font-bold leading-snug text-ink">Invite friends and earn rewards</h2>
                 <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-                  When a friend you invite pays for Glufloat for the first time, we pay you 30% of their first month.
+                  When a friend you invite subscribes to Glufloat for the first time, you get a reward of 30% of their first month.
                   That is {nairaText(ex.dietitian)} for Premium, {nairaText(ex.plus)} for Plus, or {nairaText(ex.basic)} for Basic.
                 </p>
               </>
@@ -118,7 +118,7 @@ export default function InviteFriends({ active }: { active: boolean }) {
                   Invite a friend, get {info.days} free days
                 </h2>
                 <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-                  Send your link to someone who needs it. When they pay for Glufloat, you get {info.days} more days free.
+                  Send your link to someone who needs it. When they subscribe to Glufloat, you get {info.days} more days free.
                 </p>
               </>
             )}
@@ -153,12 +153,12 @@ export default function InviteFriends({ active }: { active: boolean }) {
       </section>
 
       {info.cash && t && (
-        <section aria-label="My earnings" className="rounded-[28px] bg-white p-5 ring-1 ring-line sm:p-6">
+        <section aria-label="My rewards" className="rounded-[28px] bg-white p-5 ring-1 ring-line sm:p-6">
           <div className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10 text-brand">
               <Wallet className="h-5 w-5" />
             </span>
-            <h2 className="font-display text-lg font-bold text-ink">My earnings</h2>
+            <h2 className="font-display text-lg font-bold text-ink">My rewards</h2>
           </div>
           <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-2xl bg-mist px-2 py-3">
@@ -166,26 +166,26 @@ export default function InviteFriends({ active }: { active: boolean }) {
               <dd className="mt-1 font-display text-lg font-bold text-ink">{info.friendsJoined ?? 0}</dd>
             </div>
             <div className="rounded-2xl bg-mist px-2 py-3">
-              <dt className="text-[11px] font-semibold text-ink-soft">To be paid</dt>
+              <dt className="text-[11px] font-semibold text-ink-soft">Coming to you</dt>
               <dd className="mt-1 font-display text-lg font-bold text-ink">{nairaText(t.waiting + t.ready)}</dd>
             </div>
             <div className="rounded-2xl bg-mist px-2 py-3">
-              <dt className="text-[11px] font-semibold text-ink-soft">Paid to you</dt>
+              <dt className="text-[11px] font-semibold text-ink-soft">Sent to you</dt>
               <dd className="mt-1 font-display text-lg font-bold text-ink">{nairaText(t.paid)}</dd>
             </div>
           </dl>
           <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-            We pay each amount {INVITE_WAIT_DAYS} days after your friend pays, once you have {nairaText(INVITE_MIN_PAYOUT_KOBO)} or more
-            ready. It goes to the bank account below.
+            You get each reward {INVITE_WAIT_DAYS} days after your friend subscribes, once you have {nairaText(INVITE_MIN_PAYOUT_KOBO)} or more
+            ready. We send it to the bank account below.
           </p>
           {(info.earnings ?? []).length > 0 && (
             <ul className="mt-4 divide-y divide-line rounded-2xl ring-1 ring-line">
               {(info.earnings ?? []).map((e, i) => (
                 <li key={i} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                   <div className="min-w-0">
-                    <p className="font-semibold text-ink">A friend paid on {day(e.earnedOn)}</p>
+                    <p className="font-semibold text-ink">A friend subscribed on {day(e.earnedOn)}</p>
                     <p className="text-xs text-ink-soft">
-                      {e.paidOn ? `Paid to you on ${day(e.paidOn)}` : new Date(e.readyOn).getTime() > Date.now() ? `Ready on ${day(e.readyOn)}` : "Ready to be paid"}
+                      {e.paidOn ? `Sent to you on ${day(e.paidOn)}` : new Date(e.readyOn).getTime() > Date.now() ? `Ready on ${day(e.readyOn)}` : "Ready to send"}
                     </p>
                   </div>
                   <span className="shrink-0 font-display font-bold text-ink">{nairaText(e.amount)}</span>
@@ -205,7 +205,7 @@ export default function InviteFriends({ active }: { active: boolean }) {
         <BankDetailsForm
           banks={banks}
           endpoint="/api/referral/bank"
-          title="Where we pay you"
+          title="Where we send your rewards"
           saved={info.bank ?? { bankName: null, accountShown: null, accountName: null }}
           onSaved={() => void load()}
         />

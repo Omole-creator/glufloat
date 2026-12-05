@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { RefreshCw, ArrowRight, ArrowLeftRight, Sunrise, Sun, Moon, Check, Pill, Flame, Scale, Route, UserRound, Wheat } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { RefreshCw, ArrowRight, ArrowLeftRight, Sunrise, Sun, Moon, Check, Flame, Route, UserRound, Wheat } from "lucide-react";
 import FoodIcon from "./FoodIcon";
 import {
   currentMeal,
@@ -24,14 +24,11 @@ import {
   personalRotationKey,
   PERSONALIZATION_CHANGED,
   type PersonalizationProfile,
-  type MedTime,
 } from "@/lib/personalizationProfile";
 import { biasVector, type PlateAxes } from "@/lib/personalization";
 import { clinicalTarget } from "@/lib/tdee";
-import { medicationAppliesToMeal, medicationTimingCopy } from "@/lib/medicationTiming";
 import { markOatSkipped, oatSkipFor, toAvoid, writeOatShown, writeShown, writeSkipped, shownToday } from "@/lib/mealRotationMemory";
 import { logImpression, rememberSuggested, type ImpressionPlate } from "@/lib/mealImpressions";
-import { MeasureChips, ServingPhotoButton } from "./MeasurePhoto";
 
 const NO_PROFILE: PersonalizationProfile = {
   nutAllergies: null,
@@ -132,12 +129,15 @@ export default function TodaysMeal({
   onBuild,
   onOpenDetails,
   personalize = false,
+  extras,
 }: {
   onBuild: (foods: Food[]) => void;
   /** Opens the "My details" tab. */
   onOpenDetails?: () => void;
   /** canUseGoalPersonalization(access) — trial previews it, Basic never sees it. */
   personalize?: boolean;
+  /** The extras, shown inside the card under its buttons (TodaysExtras embedded). */
+  extras?: ReactNode;
 }) {
   const [meal, setMeal] = useState<NamedMeal | null>(null);
   const [idea, setIdea] = useState<MealIdea | null>(null);
@@ -157,11 +157,6 @@ export default function TodaysMeal({
     meal: null,
     day: "",
   });
-  // Medication timing is free on every tier, mirrors what profileRef already
-  // holds, kept as its own bit of render state since the pill/note below
-  // needs to re-render when it changes (profileRef alone does not).
-  const [medTimes, setMedTimes] = useState<MedTime[]>([]);
-  const [medRelationToFood, setMedRelationToFood] = useState<"before" | "after" | null>(null);
   // "Fill in My details" line, until they do (null while the profile loads,
   // so it never flashes for someone who already has).
   const [needsDetails, setNeedsDetails] = useState<boolean | null>(null);
@@ -297,8 +292,6 @@ export default function TodaysMeal({
         profileRef.current = profile;
         setCounts(c);
         setLiked(l);
-        setMedTimes(profile.medTimes);
-        setMedRelationToFood(profile.medRelationToFood);
         setNeedsDetails(detailsMissing(profile, personalize));
         const resolved = nextEatenMeal(profile.mealPattern, currentMeal());
         const dk2 = localDayKey();
@@ -337,8 +330,6 @@ export default function TodaysMeal({
     function onChanged() {
       readPersonalizationProfile().then((profile) => {
         profileRef.current = profile;
-        setMedTimes(profile.medTimes);
-        setMedRelationToFood(profile.medRelationToFood);
         setNeedsDetails(detailsMissing(profile, personalize));
         const cur = nowRef.current;
         if (cur.meal === null) return;
@@ -626,56 +617,10 @@ export default function TodaysMeal({
           )}
         </div>
 
-        {/* The lines that keep this plate safe. */}
-        {(idea.sizeNote ||
-          (idea.scaledProtein && idea.scaledProtein.extraCalories < 0) ||
-          (medicationAppliesToMeal(medTimes, meal) && medicationTimingCopy(medRelationToFood))) && (
-          <div className="mt-3 space-y-2.5">
-            {idea.sizeNote && (
-              <div className="flex items-start gap-3 rounded-2xl bg-white/[0.08] p-3.5 ring-1 ring-inset ring-white/15">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-verdict-yellow text-ink">
-                  <Scale className="h-4 w-4" strokeWidth={2.4} aria-hidden />
-                </span>
-                <div className="min-w-0 pt-1">
-                  <p className="text-sm font-semibold leading-relaxed text-white">{idea.sizeNote}</p>
-                  <MeasureChips text={idea.sizeNote} forFood={idea.names[0]} tone="dark" className="mt-2" />
-                </div>
-              </div>
-            )}
-
-            {/* Bigger servings only top up calories, so they live in "View
-                details" (founder, 2026-10-24). The 50g beef or goat meat line
-                stays: it is a health limit, not a top-up. */}
-            {idea.scaledProtein && idea.scaledProtein.extraCalories < 0 && (
-              <div className="flex items-start gap-3 rounded-2xl bg-white/[0.08] p-3.5 ring-1 ring-inset ring-white/15">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white">
-                  <Flame className="h-4 w-4" strokeWidth={2.2} aria-hidden />
-                </span>
-                <div className="min-w-0 pt-1">
-                  <p className="text-sm leading-relaxed text-white/90">{idea.scaledProtein.instruction}</p>
-                  {/* The one-chunk photo, never the palm-size "Chunks of meat"
-                      button, which is the card's 90g. */}
-                  <div className="mt-2 empty:hidden">
-                    <ServingPhotoButton
-                      food={{ ...idea.scaledProtein.food, portionGuidance: idea.scaledProtein.instruction }}
-                      grams={idea.scaledProtein.grams}
-                      size="md"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {medicationAppliesToMeal(medTimes, meal) && medicationTimingCopy(medRelationToFood) && (
-              <div className="flex items-start gap-3 rounded-2xl bg-white/[0.08] p-3.5 ring-1 ring-inset ring-white/15">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white">
-                  <Pill className="h-4 w-4" strokeWidth={2.2} aria-hidden />
-                </span>
-                <p className="min-w-0 pt-1 text-sm leading-relaxed text-white/90">{medicationTimingCopy(medRelationToFood)}</p>
-              </div>
-            )}
-          </div>
-        )}
+        {/* The size line, the 50g meat line and the medicine note used to
+            sit here. They moved to "View details" only (founder, 2026-12-05:
+            the card should be easy on the eye; every one of them is shown
+            there, beside the amounts). */}
 
         {/* One big white button that plainly opens the rest; "Try another
             meal" is the quiet second choice under it. */}
@@ -703,6 +648,11 @@ export default function TodaysMeal({
             <RefreshCw className="h-5 w-5 transition-transform duration-500 group-hover:rotate-180" strokeWidth={2.4} /> Try another meal
           </button>
         </div>
+
+        {/* The extra food for today, folded behind one button (founder,
+            2026-12-05: the green card under the blue one made Today hard to
+            follow). TodaysExtras renders nothing when there is nothing extra. */}
+        {extras}
       </div>
     </section>
   );

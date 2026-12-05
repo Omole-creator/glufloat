@@ -92,8 +92,11 @@ function ExtraRow({ item, meal, snack, hideTiming }: { item: ExtraOption; meal: 
 export default function ExtraSuggestionCard({
   set,
   onLogged,
+  embedded = false,
 }: {
   set: ExtraSuggestionSet;
+  /** Inside the blue meal card (TodaysExtras, 2026-12-05): a plain white panel, no green head. */
+  embedded?: boolean;
   /** Called after "I ate this too" saves (TodaysExtras then shows the snack). */
   onLogged?: () => void;
 }) {
@@ -136,7 +139,35 @@ export default function ExtraSuggestionCard({
     /* Redesigned 2026-10-25 with the same words: a white card with a green
        head (green = an extra on top of the blue meal card), one row per food,
        the total as large numbers and one full-width button. */
-    <div className="overflow-hidden rounded-[28px] bg-white shadow-[0_20px_50px_-26px_rgba(30,90,45,0.55)] ring-1 ring-leaf/20">
+    <div
+      className={
+        embedded
+          ? "overflow-hidden rounded-3xl bg-white shadow-[0_14px_30px_-16px_rgba(0,0,0,0.5)]"
+          : "overflow-hidden rounded-[28px] bg-white shadow-[0_20px_50px_-26px_rgba(30,90,45,0.55)] ring-1 ring-leaf/20"
+      }
+    >
+      {embedded ? (
+        <div className="border-b border-line px-4 py-3.5 sm:px-5">
+          <p className="font-display text-base font-bold leading-snug text-ink">
+            {set.snack ? SNACK_COPY[set.snack].title : "Eat this to make up your calorie intake today"}
+          </p>
+          {sharedTiming && (
+            <p className="mt-1.5 flex items-start gap-1.5 text-xs font-semibold leading-snug text-leaf-deep">
+              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2.4} />
+              {sharedTiming}
+            </p>
+          )}
+          {set.variants.length > 1 && (
+            <button
+              type="button"
+              onClick={tryAnother}
+              className="mt-2.5 flex items-center gap-1.5 rounded-full bg-mint px-3 py-1.5 text-xs font-bold text-leaf-deep ring-1 ring-inset ring-leaf/25 transition-colors hover:bg-leaf hover:text-white"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> {set.snack ? "Try another snack" : "Try a different snack"}
+            </button>
+          )}
+        </div>
+      ) : (
       <div className="relative overflow-hidden bg-gradient-to-br from-leaf to-leaf-deep px-4 py-4 text-white sm:px-5">
         <span aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-36 w-36 rounded-full bg-white/15 blur-2xl" />
         <div className="relative flex items-start gap-3">
@@ -171,6 +202,7 @@ export default function ExtraSuggestionCard({
           </button>
         )}
       </div>
+      )}
 
       <ul className="divide-y divide-line">
         {variant.items.slice(0, variant.coreCount).map((item) => (

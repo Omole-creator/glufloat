@@ -653,7 +653,7 @@ export default function AppPage() {
       id: t.id,
       label: t.label,
       icon: t.icon,
-      sub: t.id === "invite" ? "Earn money when a friend pays" : undefined,
+      sub: t.id === "invite" ? "Earn a reward when a friend subscribes" : undefined,
     }));
   const signOut = async () => {
     setMoreOpen(false);
@@ -966,6 +966,7 @@ export default function AppPage() {
                   onBuild={buildMeal}
                   onOpenDetails={() => selectTab("personalize")}
                   personalize={canUseGoalPersonalization(access)}
+                  extras={<TodaysExtras show={canUseGoalPersonalization(access)} />}
                 />
               </div>
 
@@ -976,9 +977,8 @@ export default function AppPage() {
                 <UpgradeNudge tier={access.tier} creator={creator} withEmail={withEmail} urls={PAYSTACK_URLS} />
               )}
 
-              {/* The green extras card, directly under the blue meal card
-                  (founder instruction, 2026-08-30). */}
-              <TodaysExtras show={canUseGoalPersonalization(access)} />
+              {/* The extras live INSIDE the blue meal card now, behind one
+                  button (founder, 2026-12-05), passed as its `extras` prop. */}
 
               {/* Meal reminders, the weigh-in, the medicine-name and nut-allergy
                   questions and the invite card moved off Today (founder,
@@ -1157,6 +1157,7 @@ export default function AppPage() {
       <MoreSheet
         open={moreOpen}
         items={moreItems}
+        activeId={activeTab}
         onSelect={selectTab}
         onSignOut={() => void signOut()}
         onClose={() => setMoreOpen(false)}

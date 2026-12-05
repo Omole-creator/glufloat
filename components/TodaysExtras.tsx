@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Apple, Check, ChevronDown } from "lucide-react";
 import { useTodaysCalories } from "@/lib/useTodaysCalories";
 import { localDayKey } from "@/lib/mealtime";
-import type { ExtraSuggestionSet, SnackTime } from "@/lib/nextMeal";
+import { SNACK_COPY, type ExtraSuggestionSet, type SnackTime } from "@/lib/nextMeal";
 import ExtraSuggestionCard from "@/components/ExtraSuggestionCard";
 
 /**
@@ -58,7 +58,12 @@ export default function TodaysExtras({ show }: { show: boolean }) {
   const [held, setHeld] = useState<ExtraSuggestionSet | null>(null);
   const [justSwitched, setJustSwitched] = useState(false);
   const [doneKey, setDoneKey] = useState<string | null>(null);
-  const snackRef = useRef<HTMLDivElement>(null);
+  // Folded inside the blue meal card until they ask for it (founder,
+  // 2026-12-05: the separate green card under the blue one made Today hard to
+  // follow). Opens on its own once they have eaten the extras, so the snack
+  // that replaces it is not hidden.
+  const [open, setOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -69,7 +74,7 @@ export default function TodaysExtras({ show }: { show: boolean }) {
   }, []);
 
   useEffect(() => {
-    if (justSwitched) snackRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (justSwitched) panelRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [justSwitched]);
 
   const meal = extra?.meal ?? snack?.meal ?? null;
@@ -86,22 +91,67 @@ export default function TodaysExtras({ show }: { show: boolean }) {
     setHeld(snack);
     setDoneKey(key);
     setJustSwitched(true);
+    setOpen(true);
   };
 
   const snackToShow = held ?? snack;
-  if (!extrasEaten && extra) {
-    return <ExtraSuggestionCard key="extras" set={extra} onLogged={onExtrasEaten} />;
-  }
-  if (!snackToShow) return null;
+  const showExtras = !extrasEaten && !!extra;
+  const set = showExtras ? extra : snackToShow;
+  if (!set) return null;
+
+  const label = set.snack ? `See your ${SNACK_WORD[set.snack]} snack` : "See extra food for today";
+  const sub = set.snack ? SNACK_COPY[set.snack].when : "To meet your calorie target today";
+
   return (
-    <div ref={snackRef} className="scroll-mt-24 space-y-2">
-      {justSwitched && snackToShow.snack && (
-        <p className="fade-in flex items-center gap-2 rounded-2xl bg-leaf px-4 py-3 text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgba(62,155,79,0.7)]">
-          <Check className="h-4 w-4 shrink-0" strokeWidth={3} />
-          Saved. Here is what to eat at {SNACK_WORD[snackToShow.snack]}.
-        </p>
-      )}
-      <ExtraSuggestionCard key="snack" set={snackToShow} />
+    <div className="mt-4 border-t border-white/15 pt-4">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls="todays-extras-panel"
+        className="flex w-full items-center gap-3 rounded-2xl bg-white/[0.08] p-3 text-left ring-1 ring-inset ring-white/20 transition-colors hover:bg-white/[0.14]"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-leaf text-white shadow-[0_8px_18px_-8px_rgba(62,155,79,0.9)]">
+          <Apple className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-base font-bold leading-snug text-white">{label}</span>
+          <span className="mt-0.5 block text-xs font-semibold text-white/70">{sub}</span>
+        </span>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10">
+          <ChevronDown
+            className={`h-4.5 w-4.5 text-white transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+            strokeWidth={2.6}
+            aria-hidden
+          />
+        </span>
+      </button>
+
+      <div
+        id="todays-extras-panel"
+        ref={panelRef}
+        inert={!open}
+        aria-hidden={!open}
+        className={`grid scroll-mt-24 transition-[grid-template-rows,opacity] duration-300 ease-out ${
+          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="space-y-2 pt-3">
+            {justSwitched && set.snack && (
+              <p className="fade-in flex items-center gap-2 rounded-2xl bg-leaf px-4 py-3 text-sm font-semibold text-white">
+                <Check className="h-4 w-4 shrink-0" strokeWidth={3} />
+                Saved. Here is what to eat at {SNACK_WORD[set.snack]}.
+              </p>
+            )}
+            {showExtras ? (
+              <ExtraSuggestionCard key="extras" set={set} onLogged={onExtrasEaten} embedded />
+            ) : (
+              <ExtraSuggestionCard key="snack" set={set} embedded />
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

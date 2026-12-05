@@ -57,7 +57,7 @@ async function session(width, height) {
   await sheet.waitFor({ state: "hidden" });
   ok("Escape closes the More list", true);
   for (const [row, heading, shot] of [
-    ["Invite friends", "Invite friends and earn money", "invite"],
+    ["Invite friends", "Invite friends and earn rewards", "invite"],
     ["Meal reminders", "Meal reminders", "reminders"],
     ["My plan", "My plan", "plan"],
     ["Change password", "Change password", "password"],
