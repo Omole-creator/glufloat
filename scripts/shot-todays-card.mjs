@@ -46,7 +46,7 @@ async function session(width, height) {
   await page.waitForTimeout(2500);
   ok("blue card has no size line", (await card.getByText("Eat only this much", { exact: false }).count()) === 0);
   await card.screenshot({ path: `${OUT}/today-card-closed.png` });
-  const toggle = card.getByRole("button", { name: /^See (extra food for today|your .* snack)/ });
+  const toggle = card.getByRole("button", { name: /^(Your (breakfast|lunch|dinner) is not enough today|See your .* snack)/ });
   const has = (await toggle.count()) > 0;
   ok("extras button inside the blue card", has);
   if (has) {

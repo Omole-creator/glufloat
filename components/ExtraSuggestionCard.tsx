@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AlertTriangle, Apple, Clock, Plus, Pointer, RefreshCw } from "lucide-react";
 import FoodIcon from "@/components/FoodIcon";
 import { foodPhotoFor } from "@/lib/foodPhotos";
-import { extraTimingFor, SNACK_COPY, type ExtraSuggestionSet, type ExtraOption } from "@/lib/nextMeal";
+import { extraTimingFor, extraWhen, MEAL_WORD, SNACK_COPY, type ExtraSuggestionSet, type ExtraOption } from "@/lib/nextMeal";
 import type { NamedMeal } from "@/lib/mealtime";
 import { saveCheck } from "@/lib/history";
 import { trackUsage } from "@/lib/usage";
@@ -93,10 +93,13 @@ export default function ExtraSuggestionCard({
   set,
   onLogged,
   embedded = false,
+  mealCalories,
 }: {
   set: ExtraSuggestionSet;
-  /** Inside the blue meal card (TodaysExtras, 2026-12-05): a plain white panel, no green head. */
+  /** Inside the blue meal card (TodaysExtras, 2026-12-05): EmbeddedExtras below. */
   embedded?: boolean;
+  /** The blue card's own kcal, for the "meal + these = all" line (embedded only). */
+  mealCalories?: number;
   /** Called after "I ate this too" saves (TodaysExtras then shows the snack). */
   onLogged?: () => void;
 }) {
@@ -135,39 +138,23 @@ export default function ExtraSuggestionCard({
     onLogged?.();
   };
 
+  if (embedded) {
+    return (
+      <EmbeddedExtras
+        set={set}
+        variantIndex={index}
+        onTryAnother={tryAnother}
+        onEaten={logEaten}
+        mealCalories={mealCalories}
+      />
+    );
+  }
+
   return (
     /* Redesigned 2026-10-25 with the same words: a white card with a green
        head (green = an extra on top of the blue meal card), one row per food,
        the total as large numbers and one full-width button. */
-    <div
-      className={
-        embedded
-          ? "overflow-hidden rounded-3xl bg-white shadow-[0_14px_30px_-16px_rgba(0,0,0,0.5)]"
-          : "overflow-hidden rounded-[28px] bg-white shadow-[0_20px_50px_-26px_rgba(30,90,45,0.55)] ring-1 ring-leaf/20"
-      }
-    >
-      {embedded ? (
-        <div className="border-b border-line px-4 py-3.5 sm:px-5">
-          <p className="font-display text-base font-bold leading-snug text-ink">
-            {set.snack ? SNACK_COPY[set.snack].title : "Eat this to make up your calorie intake today"}
-          </p>
-          {sharedTiming && (
-            <p className="mt-1.5 flex items-start gap-1.5 text-xs font-semibold leading-snug text-leaf-deep">
-              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2.4} />
-              {sharedTiming}
-            </p>
-          )}
-          {set.variants.length > 1 && (
-            <button
-              type="button"
-              onClick={tryAnother}
-              className="mt-2.5 flex items-center gap-1.5 rounded-full bg-mint px-3 py-1.5 text-xs font-bold text-leaf-deep ring-1 ring-inset ring-leaf/25 transition-colors hover:bg-leaf hover:text-white"
-            >
-              <RefreshCw className="h-3.5 w-3.5" /> {set.snack ? "Try another snack" : "Try a different snack"}
-            </button>
-          )}
-        </div>
-      ) : (
+    <div className="overflow-hidden rounded-[28px] bg-white shadow-[0_20px_50px_-26px_rgba(30,90,45,0.55)] ring-1 ring-leaf/20">
       <div className="relative overflow-hidden bg-gradient-to-br from-leaf to-leaf-deep px-4 py-4 text-white sm:px-5">
         <span aria-hidden className="pointer-events-none absolute -right-10 -top-14 h-36 w-36 rounded-full bg-white/15 blur-2xl" />
         <div className="relative flex items-start gap-3">
@@ -202,7 +189,6 @@ export default function ExtraSuggestionCard({
           </button>
         )}
       </div>
-      )}
 
       <ul className="divide-y divide-line">
         {variant.items.slice(0, variant.coreCount).map((item) => (
@@ -238,6 +224,167 @@ export default function ExtraSuggestionCard({
             <Pointer className="h-4 w-4" strokeWidth={2.4} />
           </span>
         </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The extras inside the blue meal card (2026-12-05). Built so nobody reads it
+ * as "the meal OR these": the button above already says "Eat this too, on top
+ * of your <meal>", the heading says "as well as", the foods are joined by a
+ * plus sign, each food carries one short "when" label instead of a green box,
+ * and the foot adds the meal and the extras into one number. Fewer boxes than
+ * the old card, not more.
+ */
+function EmbeddedExtras({
+  set,
+  variantIndex,
+  onTryAnother,
+  onEaten,
+  mealCalories,
+}: {
+  set: ExtraSuggestionSet;
+  variantIndex: number;
+  onTryAnother: () => void;
+  onEaten: () => void;
+  mealCalories?: number;
+}) {
+  const variant = set.variants[variantIndex % set.variants.length];
+  const meal = MEAL_WORD[set.meal];
+  const snack = !!set.snack;
+  // In the order they are eaten: before the meal first.
+  const items = snack
+    ? variant.items
+    : [...variant.items].sort(
+        (a, b) => (extraWhen(a.food.id, set.meal)?.order ?? 9) - (extraWhen(b.food.id, set.meal)?.order ?? 9),
+      );
+  const whens = snack ? [] : items.map((o) => extraWhen(o.food.id, set.meal));
+  const shared = whens.length > 1 && whens[0] && whens.every((w) => w?.when === whens[0]!.when) ? whens[0] : null;
+  const both = items.length > 1;
+  const heading = snack
+    ? SNACK_COPY[set.snack!].title
+    : both
+      ? `Eat both of these as well as your ${meal}`
+      : `Eat this as well as your ${meal}`;
+  const showSum = !snack && typeof mealCalories === "number" && mealCalories > 0;
+
+  return (
+    <div className="overflow-hidden rounded-3xl bg-white shadow-[0_14px_30px_-16px_rgba(0,0,0,0.5)]">
+      <div className="px-4 pb-1 pt-4 sm:px-5">
+        <p className="font-display text-base font-bold leading-snug text-ink">{heading}</p>
+        {snack && (
+          <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-leaf-deep">
+            <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} />
+            {SNACK_COPY[set.snack!].when}
+          </p>
+        )}
+        {shared && (
+          <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-leaf-deep">
+            <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} />
+            {shared.when}
+          </p>
+        )}
+      </div>
+
+      <ul className="px-4 sm:px-5">
+        {items.map((item, i) => {
+          const w = whens[i];
+          return (
+            <li key={item.food.id} className={i > 0 ? "relative mt-3 border-t border-line pt-4" : "pt-3"}>
+              {i > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute -top-3 left-1/2 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full bg-leaf text-white ring-4 ring-white"
+                >
+                  <Plus className="h-3.5 w-3.5" strokeWidth={3} />
+                </span>
+              )}
+              {w && !shared && (
+                <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-leaf/10 px-2.5 py-1 text-[11px] font-bold text-leaf-deep">
+                  <Clock className="h-3 w-3 shrink-0" strokeWidth={2.6} />
+                  {w.when}
+                </p>
+              )}
+              <div className="flex items-start gap-3">
+                {foodPhotoFor(item.food.id) ? (
+                  <FoodPhotoButton food={{ ...item.food, portionGuidance: item.instruction }} size="sm" />
+                ) : (
+                  <FoodIcon food={item.food} tone="green" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-display text-base font-bold leading-snug text-ink">{item.name}</p>
+                    <p className="shrink-0 text-right font-display text-sm font-bold leading-tight text-leaf-deep">
+                      {item.carbG}g carbs
+                      <span className="block text-xs font-semibold text-ink-soft">{item.calories} kcal</span>
+                    </p>
+                  </div>
+                  {item.food.healthNote && (
+                    <p className="mt-2 flex gap-1.5 rounded-lg bg-verdict-red/[0.07] px-2.5 py-1.5 text-xs leading-snug text-ink ring-1 ring-inset ring-verdict-red/15">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-verdict-red" strokeWidth={2.4} aria-hidden />
+                      {item.food.healthNote}
+                    </p>
+                  )}
+                  <p className="mt-1 text-sm leading-snug text-ink-soft">{item.instruction}</p>
+                  <MeasureChips text={item.instruction} forFood={item.name} className="mt-2" />
+                  {w?.why && !shared && <p className="mt-1.5 text-xs leading-snug text-ink-soft/90">{w.why}</p>}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {shared?.why && <p className="px-4 pt-2 text-xs leading-snug text-ink-soft/90 sm:px-5">{shared.why}</p>}
+
+      <div className="mt-4 space-y-3 border-t border-line bg-mint/40 px-4 py-4 sm:px-5">
+        {showSum ? (
+          <div>
+            <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1.5 text-center">
+              <p className="rounded-xl bg-white px-1.5 py-2 ring-1 ring-line">
+                <span className="block font-display text-base font-bold leading-none text-ink">{mealCalories!.toLocaleString("en-GB")}</span>
+                <span className="mt-1 block text-[11px] font-semibold text-ink-soft">Your {meal}</span>
+              </p>
+              <span aria-hidden className="font-display text-lg font-bold text-ink-soft">+</span>
+              <p className="rounded-xl bg-white px-1.5 py-2 ring-1 ring-line">
+                <span className="block font-display text-base font-bold leading-none text-ink">{variant.totalCalories.toLocaleString("en-GB")}</span>
+                <span className="mt-1 block text-[11px] font-semibold text-ink-soft">{both ? "These" : "This"}</span>
+              </p>
+              <span aria-hidden className="font-display text-lg font-bold text-ink-soft">=</span>
+              <p className="rounded-xl bg-leaf px-1.5 py-2 text-white">
+                <span className="block font-display text-base font-bold leading-none">{(mealCalories! + variant.totalCalories).toLocaleString("en-GB")}</span>
+                <span className="mt-1 block text-[11px] font-semibold text-white/85">kcal in all</span>
+              </p>
+            </div>
+            <p className="mt-2 text-center text-xs font-semibold text-ink-soft">
+              {both ? "These add" : "This adds"} {variant.totalCarbG}g carbs to your {meal}.
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm font-semibold text-ink-soft">
+            Total: <span className="font-display text-xl font-bold text-ink">{variant.totalCarbG}g carbs</span>{" "}
+            <span className="text-ink-soft">({variant.totalCalories} kcal)</span>
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={onEaten}
+          className="cta-pulse flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-leaf to-leaf-deep px-4 py-3.5 text-sm font-bold text-white transition-transform hover:-translate-y-0.5 active:translate-y-0"
+        >
+          <Plus className="h-4 w-4" strokeWidth={3} /> {snack ? "I ate my snack" : "I ate this too"}
+          <span aria-hidden className="tap-bob">
+            <Pointer className="h-4 w-4" strokeWidth={2.4} />
+          </span>
+        </button>
+        {set.variants.length > 1 && (
+          <button
+            type="button"
+            onClick={onTryAnother}
+            className="flex w-full items-center justify-center gap-1.5 py-1 text-xs font-bold text-leaf-deep underline decoration-leaf/40 underline-offset-4 hover:decoration-leaf"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> {snack ? "Try another snack" : "Show me other foods instead"}
+          </button>
+        )}
       </div>
     </div>
   );

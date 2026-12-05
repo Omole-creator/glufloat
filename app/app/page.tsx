@@ -966,7 +966,7 @@ export default function AppPage() {
                   onBuild={buildMeal}
                   onOpenDetails={() => selectTab("personalize")}
                   personalize={canUseGoalPersonalization(access)}
-                  extras={<TodaysExtras show={canUseGoalPersonalization(access)} />}
+                  extras={(mealCalories) => <TodaysExtras show={canUseGoalPersonalization(access)} mealCalories={mealCalories} />}
                 />
               </div>
 

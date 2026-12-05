@@ -2199,7 +2199,7 @@ const RAW_VEG_EXTRAS = new Set(["garden-egg", "cucumber"]);
 const FRUIT_EXTRAS = new Set(["apple", "guava"]);
 const WITH_MEAL_EXTRAS = new Set(["plain-yogurt", "avocado"]);
 
-const MEAL_WORD: Record<NamedMeal, string> = {
+export const MEAL_WORD: Record<NamedMeal, string> = {
   breakfast: "breakfast",
   lunch: "lunch",
   dinner: "dinner",
@@ -2247,6 +2247,27 @@ export function extraTimingFor(id: string, meal: NamedMeal): string {
     return `Eat this with your ${MEAL_WORD[meal]}.`;
   }
   return "";
+}
+
+/**
+ * The same timing as extraTimingFor, split for the folded extras panel
+ * (2026-12-05): `when` is a short step label ("30 minutes before your
+ * dinner") and `why` the reason, when there is one. `order` puts the steps in
+ * the order they are eaten (before the meal first).
+ */
+export function extraWhen(id: string, meal: NamedMeal): { when: string; why: string | null; order: number } | null {
+  const w = MEAL_WORD[meal];
+  if (PRE_MEAL_NUTS.has(id)) {
+    return { when: `30 minutes before your ${w}`, why: "It slows down how fast that meal pushes your sugar up.", order: 0 };
+  }
+  if (RAW_VEG_EXTRAS.has(id)) {
+    return { when: `Just before your ${w}`, why: "Eating vegetables first slows down how fast the meal pushes your sugar up.", order: 1 };
+  }
+  if (FRUIT_EXTRAS.has(id)) {
+    return { when: `With your ${w} or just after it`, why: "Not on an empty stomach.", order: 3 };
+  }
+  if (WITH_MEAL_EXTRAS.has(id)) return { when: `With your ${w}`, why: null, order: 2 };
+  return null;
 }
 
 /** One real, exactly-sized serving of one food. */

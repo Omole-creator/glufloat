@@ -136,8 +136,9 @@ export default function TodaysMeal({
   onOpenDetails?: () => void;
   /** canUseGoalPersonalization(access) — trial previews it, Basic never sees it. */
   personalize?: boolean;
-  /** The extras, shown inside the card under its buttons (TodaysExtras embedded). */
-  extras?: ReactNode;
+  /** The extras, shown inside the card under its buttons (TodaysExtras
+   *  embedded). Handed this plate's kcal so the panel can add them up. */
+  extras?: (mealCalories: number) => ReactNode;
 }) {
   const [meal, setMeal] = useState<NamedMeal | null>(null);
   const [idea, setIdea] = useState<MealIdea | null>(null);
@@ -652,7 +653,7 @@ export default function TodaysMeal({
         {/* The extra food for today, folded behind one button (founder,
             2026-12-05: the green card under the blue one made Today hard to
             follow). TodaysExtras renders nothing when there is nothing extra. */}
-        {extras}
+        {extras?.(mealCalories)}
       </div>
     </section>
   );

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Apple, Check, ChevronDown } from "lucide-react";
 import { useTodaysCalories } from "@/lib/useTodaysCalories";
 import { localDayKey } from "@/lib/mealtime";
-import { SNACK_COPY, type ExtraSuggestionSet, type SnackTime } from "@/lib/nextMeal";
+import { MEAL_WORD, SNACK_COPY, type ExtraSuggestionSet, type SnackTime } from "@/lib/nextMeal";
 import ExtraSuggestionCard from "@/components/ExtraSuggestionCard";
 
 /**
@@ -53,7 +53,7 @@ const SNACK_WORD: Record<SnackTime, string> = {
  * shown is the one worked out at that moment (what is left after the extras),
  * held so a refresh of the numbers cannot swap it out from under them.
  */
-export default function TodaysExtras({ show }: { show: boolean }) {
+export default function TodaysExtras({ show, mealCalories }: { show: boolean; mealCalories?: number }) {
   const { extra, snack } = useTodaysCalories(show);
   const [held, setHeld] = useState<ExtraSuggestionSet | null>(null);
   const [justSwitched, setJustSwitched] = useState(false);
@@ -99,8 +99,10 @@ export default function TodaysExtras({ show }: { show: boolean }) {
   const set = showExtras ? extra : snackToShow;
   if (!set) return null;
 
-  const label = set.snack ? `See your ${SNACK_WORD[set.snack]} snack` : "See extra food for today";
-  const sub = set.snack ? SNACK_COPY[set.snack].when : "To meet your calorie target today";
+  // "Too", "on top of": nobody may read the extras as the meal OR these
+  // (founder, 2026-12-05).
+  const label = set.snack ? `See your ${SNACK_WORD[set.snack]} snack` : `Your ${MEAL_WORD[set.meal]} is not enough today`;
+  const sub = set.snack ? SNACK_COPY[set.snack].when : `Eat this too, on top of your ${MEAL_WORD[set.meal]}`;
 
   return (
     <div className="mt-4 border-t border-white/15 pt-4">
@@ -145,7 +147,7 @@ export default function TodaysExtras({ show }: { show: boolean }) {
               </p>
             )}
             {showExtras ? (
-              <ExtraSuggestionCard key="extras" set={set} onLogged={onExtrasEaten} embedded />
+              <ExtraSuggestionCard key="extras" set={set} onLogged={onExtrasEaten} embedded mealCalories={mealCalories} />
             ) : (
               <ExtraSuggestionCard key="snack" set={set} embedded />
             )}
