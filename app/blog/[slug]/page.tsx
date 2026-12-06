@@ -272,12 +272,13 @@ export default async function PostPage({ params }: Props) {
               />
               <div className="relative">
                 <h2 className="font-display text-2xl font-bold sm:text-3xl">
-                  Check your food before you eat it.
+                  Let Glufloat Pick Your Next Meal
                 </h2>
                 <p className="mt-3 max-w-xl text-white/85">
-                  Search from 1,500+ Nigerian foods and meals to instantly see
-                  whether it&apos;s green, yellow, or red for your diabetes and
-                  discover simple changes that can turn it into a better choice.
+                  Not sure what to eat with diabetes? Glufloat tells you, every
+                  meal: how much to eat, what to eat it with, and how often it
+                  fits into your week. You still eat the food you love. You just
+                  eat it the right way.
                 </p>
                 <CtaTracker slug={post.slug}>
                   <TrialCta
