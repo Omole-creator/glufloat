@@ -1294,3 +1294,35 @@ never been reviewed.
 - Calorie cost of dropping the bedtime snack: none up to 3,200kcal; about
   20kcal more short at 3,500kcal; about 90kcal more for kidney disease at
   3,000kcal.
+
+## 24. Carb check for insulin users, 2026-12-08 (founder: "check yourself")
+
+Founder's worry: some patients take insulin, and not every doctor or hospital can count
+carbs, so the card's number may be all they have. The Nigeria table (2016) had already
+been checked row by row on 2026-11-06 (§18). This pass took the foods the blue card
+serves most, plus the everyday staples, against the **FAO/INFOODS West Africa table
+(WAFCT 2019)**, downloaded from FAO on 2026-12-08. Same rule as §18: change only with
+the same food in the same state and a real gap. A scan of all 345 foods also looked for
+a dry-food figure used on a cooked serving.
+
+**Corrected:**
+- **Indomie**: the serving is half a cup of COOKED noodles (130g), but it used the
+  dry-noodle row (60g carbs/100g), so the card said 78g carbs and 567kcal. Now WAFCT
+  01_103 (boiled): 32.9g carbs, 260kcal. About 2.4 times too high before.
+- **Ewedu**: 7g carbs/100g was about double. Now 3.4 (WAFCT 04_107, jute mallow leaves
+  boiled): 8.5g a serving, was 17.5g.
+
+**Agree (within a few grams):** tuwo masara (WAFCT Nigerian stiff maize porridge
+25.4-27.7), white and brown rice, ofada (red native rice 29.4), boiled plantain ripe and
+unripe, eggs, bambara/okpa, soy milk, the swallows already grounded in §18.
+
+**Left, on purpose (small gaps or no matching row):** plain yogurt (4.7 against WAFCT's
+7.1: two good sources disagree, 2.4g/100g); jollof rice (no Nigerian jollof row; WAFCT's
+jollof dishes are other grains); tomato stew and pepper sauces (about 3g a serving
+higher than WAFCT's Burkina tomato sauces); oat swallow, custard, eko, akara, semovita
+(no row).
+
+**Open, for the founder:** glucose/Lucozade is stored at 70g carbs/100g (glucose
+powder), while the card says to drink 100ml to treat a low. A drink is far less: the
+number shown is wrong for the drink. Not changed without a source for the Nigerian
+product and the founder's word, because it is the hypo-treatment line.

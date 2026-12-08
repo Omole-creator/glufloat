@@ -258,7 +258,9 @@ const PER_100G = {
   "okra-soup": [90, 5, 6, 5, 2.5, 320, 300],
   "vegetable-soup": [100, 5, 7, 4, 2.5, 360, 310],
   "banga-soup": [190, 6, 17, 5, 2, 300, 350],
-  ewedu: [55, 3, 1.5, 7, 3, 280, 250],
+  // Carbs from WAFCT 2019 04_107 (jute mallow leaves, boiled): 3.4g/100g.
+  // Was 7, about double, found 2026-12-08 (carb check for insulin users).
+  ewedu: [45, 3, 1.5, 3.4, 3, 280, 250],
   gbegiri: [130, 7, 7, 12, 5, 300, 250],
   "groundnut-soup": [210, 9, 17, 7, 2.5, 380, 330],
   "white-soup": [150, 10, 10, 4, 1, 330, 300],
@@ -487,7 +489,11 @@ const PER_100G = {
   mustard: [66, 4.4, 3.3, 5, 3.3, 138, 1135],
 
   // pasta
-  indomie: [436, 9, 17, 60, 2, 250, 1700],
+  // COOKED noodles (WAFCT 2019 01_103, Indomie boiled): the serving is half a
+  // cup of cooked noodles (130g). It used the dry-noodle row (436kcal, 60g
+  // carbs per 100g), so the card said 78g carbs, about 2.4 times too high
+  // (fixed 2026-12-08). Sodium/potassium: half a pack with its seasoning.
+  indomie: [200, 5.6, 8.3, 25.3, 1.3, 70, 580],
   spaghetti: [131, 5, 1.1, 25, 1.8, 45, 1],
   macaroni: [131, 5, 1.1, 25, 1.8, 45, 1],
   // Added 2026-10-10 (scripts/add-foods-2026-10.mjs). Sources in
