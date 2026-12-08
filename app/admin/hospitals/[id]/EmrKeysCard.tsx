@@ -158,19 +158,9 @@ export default function EmrKeysCard({ hospitalId, hospitalName }: { hospitalId: 
           )}
 
           {log.length > 0 && (
-            <>
-              <h3 className="mt-5 text-xs font-bold uppercase tracking-[0.08em] text-ink/50">Last reads</h3>
-              <ul className="mt-2 space-y-1 text-xs text-ink-soft">
-                {log.map((l, i) => (
-                  <li key={i} className="flex justify-between gap-3">
-                    <span className="truncate font-mono">{l.resource}</span>
-                    <span className={l.status < 300 ? "" : "text-verdict-red"}>
-                      {l.status} · {nice(l.at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </>
+            <p className="mt-4 text-sm text-ink">
+              <span className="font-semibold">Last collected data:</span> {nice(log[0].at)}
+            </p>
           )}
         </>
       )}
