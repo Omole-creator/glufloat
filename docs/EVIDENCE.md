@@ -1322,7 +1322,8 @@ jollof dishes are other grains); tomato stew and pepper sauces (about 3g a servi
 higher than WAFCT's Burkina tomato sauces); oat swallow, custard, eko, akara, semovita
 (no row).
 
-**Open, for the founder:** glucose/Lucozade is stored at 70g carbs/100g (glucose
-powder), while the card says to drink 100ml to treat a low. A drink is far less: the
-number shown is wrong for the drink. Not changed without a source for the Nigerian
-product and the founder's word, because it is the hypo-treatment line.
+**Glucose/Lucozade, corrected the same day on the founder's figure** (Lucozade Energy,
+8.9g carbs and 37kcal per 100ml): it was stored as glucose powder (70g/100g) on a card
+that says to drink 100ml, so the card said 70g. Now 8.9g. **Open:** 100ml gives about
+9g, below the usual 15g to treat a low sugar (about 170ml of this drink). The card's
+amount is the dietitian's to decide.

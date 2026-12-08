@@ -472,7 +472,9 @@ const PER_100G = {
   // sugar
   "table-sugar": [387, 0, 0, 100, 0, 2, 1],
   honey: [304, 0.3, 0, 82, 0.2, 52, 4],
-  "glucose-lucozade": [280, 0, 0, 70, 0, 3, 30],
+  // Lucozade Energy, per 100ml (founder, 2026-12-08): 8.9g carbs, 37kcal. It was
+  // glucose POWDER (70g/100g), shown on a card that says to drink 100ml.
+  "glucose-lucozade": [37, 0, 0, 8.9, 0, 3, 30],
   "chocolate-spread": [540, 6, 31, 58, 3.5, 350, 40],
   jam: [250, 0.4, 0.1, 65, 0.7, 40, 15],
 
