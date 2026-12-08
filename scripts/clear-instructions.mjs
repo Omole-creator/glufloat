@@ -173,7 +173,7 @@ const COOKED = {
   "scotch-egg": "One scotch egg. Eat it as a snack. Do not eat it as a meal.",
   cornflakes: "Best to skip this. If you do have it, four tablespoons of the dry flakes (30g).",
   "egg-sauce": "Two eggs. Cook them with tomato, pepper, and onion.",
-  "glucose-lucozade": "None, unless you are treating a low sugar. Then take half a glass (100ml).",
+  "glucose-lucozade": "None, unless you are treating a low sugar. Then take about three-quarters of a cup (170ml).", // 15g of sugar at 8.9g/100ml (founder, 2026-12-08)
 };
 
 /**
@@ -215,7 +215,7 @@ const EXACT = {
   "coconut-water": `${ALMOST_FULL} Drink it fresh and plain.`,
   "soaked-garri": "Best to skip this. If you do have it, one cup, almost full (200ml). Add no sugar.",
   "palm-wine": "Less than half a cup (100ml).",
-  "glucose-lucozade": "None, unless you are treating a low sugar. Then take less than half a cup (100ml).",
+  "glucose-lucozade": "None, unless you are treating a low sugar. Then take about three-quarters of a cup (170ml).", // 15g of sugar at 8.9g/100ml (founder, 2026-12-08)
   "yoghurt-drink": "Best to skip this. If you do have it, only half a cup (125ml).",
   "plain-yogurt": "A little over half a cup (150g). Add no sugar.",
   "cooked-beans": "Half a cup of cooked beans. Fill the cup halfway (130g).",

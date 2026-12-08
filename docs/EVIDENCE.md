@@ -1324,6 +1324,7 @@ higher than WAFCT's Burkina tomato sauces); oat swallow, custard, eko, akara, se
 
 **Glucose/Lucozade, corrected the same day on the founder's figure** (Lucozade Energy,
 8.9g carbs and 37kcal per 100ml): it was stored as glucose powder (70g/100g) on a card
-that says to drink 100ml, so the card said 70g. Now 8.9g. **Open:** 100ml gives about
-9g, below the usual 15g to treat a low sugar (about 170ml of this drink). The card's
-amount is the dietitian's to decide.
+that says to drink 100ml, so the card said 70g. Now 8.9g. 100ml gave about 9g, below
+the usual 15g to treat a low sugar, so the card now says **about three-quarters of a
+cup (170ml)**, 15.1g (founder, 2026-12-08). Written in clear-instructions.mjs (owner)
+and specifics.mjs so a pipeline run keeps it.

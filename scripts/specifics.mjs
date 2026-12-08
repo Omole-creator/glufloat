@@ -103,7 +103,7 @@ const portionGuidance = {
   "puff-puff": "Avoid. A rare treat only. One ball the size of a golf ball (about 40g).",
   buns: "Avoid. A rare treat only. One piece the size of a golf ball (about 50g).",
   "soaked-garri": "Avoid. If at all, one small cup (200ml) with no sugar.",
-  "glucose-lucozade": "None, unless you are treating a low sugar. Then half a glass (100ml).",
+  "glucose-lucozade": "None, unless you are treating a low sugar. Then take about three-quarters of a cup (170ml).", // 15g of sugar at 8.9g/100ml (founder, 2026-12-08)
   smoothie: "One small cup (200ml), made from whole fruit with no added sugar.",
   // Was "One to two eggs, fried in one teaspoon of oil." — a vague range, and
   // the calorie figure (196kcal, food-composition.mjs) already assumes two
