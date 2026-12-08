@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { PHARMACY_WHATSAPP_URL } from "@/lib/pharmacyJoin";
 
-/** X, Instagram, TikTok and LinkedIn, drawn here: this lucide build ships none of them. */
+/** X, Instagram, Facebook, TikTok and LinkedIn, drawn here: this lucide build ships none of them. */
 function XMark() {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden>
@@ -29,6 +29,14 @@ function InstagramMark() {
   );
 }
 
+function FacebookMark() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden>
+      <path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.5c0-.9.3-1.6 1.6-1.6h1.7V4.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.3v3.2h2.8V22h3.4Z" />
+    </svg>
+  );
+}
+
 function TikTokMark() {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden>
@@ -49,9 +57,15 @@ const socials = [
   { name: "X", handle: "@glufloat", href: "https://x.com/glufloat", icon: <XMark /> },
   {
     name: "Instagram",
-    handle: "@glufloat_",
-    href: "https://www.instagram.com/glufloat_/",
+    handle: "@glu_float",
+    href: "https://www.instagram.com/glu_float/",
     icon: <InstagramMark />,
+  },
+  {
+    name: "Facebook",
+    handle: "Glufloat",
+    href: "https://www.facebook.com/share/1EQRmgDNnp/",
+    icon: <FacebookMark />,
   },
   {
     name: "TikTok",
