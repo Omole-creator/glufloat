@@ -13,6 +13,7 @@ import { readInvoiceSettings } from "@/lib/invoiceSettings";
 import type { DocumentForPdf } from "@/lib/hospitalPdf";
 import HospitalAdminPanel from "./HospitalAdminPanel";
 import HospitalEditCard from "./HospitalEditCard";
+import EmrKeysCard from "./EmrKeysCard";
 import RequestActions from "../RequestActions";
 
 export const dynamic = "force-dynamic";
@@ -111,6 +112,11 @@ export default async function HospitalAdminDetail({ params }: { params: Promise<
       <div className="mt-6">
         <HospitalEditCard hospital={h} />
       </div>
+      {(h.kind ?? "hospital") === "hospital" && (
+        <div className="mt-6">
+          <EmrKeysCard hospitalId={h.id} hospitalName={h.name} />
+        </div>
+      )}
     </AdminShell>
   );
 }

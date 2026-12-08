@@ -170,6 +170,32 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ ok: true, ...update });
   }
 
+  // The hospital's own number for this patient (emr-schema.sql, #46), so its
+  // records system can find them through /api/fhir. Any doctor, dietitian or
+  // admin at a HOSPITAL may set it; empty removes it.
+  if (action === "hospital_number") {
+    if (isPractice(ctx.hospital) || isDoctorPractice(ctx.hospital))
+      return NextResponse.json({ error: "This is only for hospitals." }, { status: 403 });
+    const raw = String(body.hospitalNumber ?? "").trim().replace(/\s+/g, " ");
+    if (raw.length > 40) return NextResponse.json({ error: "Keep the number to 40 letters or fewer." }, { status: 400 });
+    const value = raw || null;
+    if (value) {
+      const { data: other } = await ctx.admin
+        .from("hospital_patients")
+        .select("id,name")
+        .eq("hospital_id", ctx.hospital.id)
+        .eq("hospital_number", value)
+        .neq("id", p.id)
+        .neq("status", "removed")
+        .limit(1);
+      if (other && other.length)
+        return NextResponse.json({ error: `${(other[0].name as string) || "Another patient"} already has this number.` }, { status: 409 });
+    }
+    const { error } = await ctx.admin.from("hospital_patients").update({ hospital_number: value }).eq("id", p.id);
+    if (error) return NextResponse.json({ error: "This is not ready yet. Please try again later." }, { status: 503 });
+    return NextResponse.json({ ok: true, hospital_number: value });
+  }
+
   // A Glufloat doctor marks a patient as reviewed: N1,000 once a month. Only
   // for a patient on a paid plan; an unpaid one has no button and no record
   // for the doctor (founder, 2026-10-20).

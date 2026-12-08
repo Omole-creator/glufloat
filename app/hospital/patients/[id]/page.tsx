@@ -34,6 +34,8 @@ import PatientTermsEditor from "./PatientTermsEditor";
 import { freeDaysFor, freeWeekLeft, isPatientPays, patientPrice } from "@/lib/patientPays";
 import CareNoteEditor from "./CareNoteEditor";
 import ReviewButton from "./ReviewButton";
+import EmrCard from "./EmrCard";
+import { SITE_URL } from "@/lib/site";
 import { doctorCanSeeRecord, payingNow, reviewFeeThisMonth } from "@/lib/careFeesServer";
 import StaffChat from "@/components/chat/StaffChat";
 import { canAnswer, chatReady } from "@/lib/chatServer";
@@ -192,6 +194,12 @@ export default async function PatientPage({
         .select("author_id,author_name,author_role,note,updated_at")
         .eq("patient_row_id", row.id)
         .order("updated_at", { ascending: false });
+  // The hospital records-system link (emr-schema.sql, #46): hospitals only.
+  // Its own read, so a database without #46 still shows the copy-link button.
+  const emrRead = !isPractice(ctx.hospital) && !doctorPractice
+    ? await ctx.admin.from("hospital_patients").select("hospital_number,emr_share,emr_share_at").eq("id", row.id).maybeSingle()
+    : null;
+  const hidParam = ctx.all.length > 1 ? `?h=${ctx.hospital.id}` : "";
   const chatOn = await chatReady(ctx.admin);
   const [profile, hba1cs, weights, readings, { data: staffRows }] = await Promise.all([
     patientProfile(ctx.admin, uid),
@@ -295,6 +303,18 @@ export default async function PatientPage({
         amber={amber}
         target={{ mgdl: targetMgdl, mmol: formatMmol(targetMgdl).replace(/\s*mmol\/L$/, ""), set: targetSet !== null, ready: !!flagCols }}
       />
+      {emrRead && (
+        <EmrCard
+          patientId={id}
+          hid={ctx.all.length > 1 ? ctx.hospital.id : null}
+          firstName={firstName}
+          link={`${SITE_URL}/hospital/patients/${id}${hidParam}`}
+          ready={!emrRead.error}
+          hospitalNumber={emrRead.error ? null : ((emrRead.data?.hospital_number as string | null) ?? null)}
+          share={emrRead.error ? null : ((emrRead.data?.emr_share as "yes" | "no" | null) ?? null)}
+          shareAt={emrRead.error ? null : ((emrRead.data?.emr_share_at as string | null) ?? null)}
+        />
+      )}
       {chatOn && (
         <div className="mt-6">
           <StaffChat

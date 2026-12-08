@@ -52,6 +52,7 @@ import CollapsibleCard from "@/components/CollapsibleCard";
 import DashboardBottomNav, { type DashboardTabDef } from "@/components/DashboardBottomNav";
 import DashboardLeftNav from "@/components/DashboardLeftNav";
 import DietitianNote from "@/components/DietitianNote";
+import EmrSharePrompt from "@/components/EmrSharePrompt";
 import PatientChat from "@/components/chat/PatientChat";
 import { useChatUnread } from "@/lib/useChatUnread";
 import PersonalizationSettings from "@/components/PersonalizationSettings";
@@ -956,6 +957,9 @@ export default function AppPage() {
                   2026-10-07): the answer a person opened the app for. The
                   calorie tile, the first-steps card and the extras now sit
                   under it instead of in front of it. */}
+              {/* A hospital patient whose hospital links its own records
+                  system: asked once (emr-schema.sql, #46). */}
+              <EmrSharePrompt mode="ask" />
               {/* Notes from their dietitian or hospital care team, right above the meal. */}
               <DietitianNote
                 notes={careNotes}
@@ -1032,6 +1036,7 @@ export default function AppPage() {
               <WeighInReminder />
               <NutAllergyPrompt onOpenDetails={() => selectTab("personalize")} />
               <MedicineNamePrompt onOpenDetails={() => selectTab("personalize")} />
+              <EmrSharePrompt mode="setting" />
               <PersonalizationSettings
                 showGoals={canUseGoalPersonalization(access)}
                 onSaved={scrollToMeal}

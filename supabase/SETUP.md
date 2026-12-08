@@ -301,3 +301,5 @@ month; Send 500 emails a day; Mail up to 5 mailboxes.
 **#44 `patient-price-schema.sql`**: a dietitian's price for one patient (`hospital_patients.price`, null = her usual price), set when she adds them or on their page. Run AFTER #32. Until it runs, every patient pays her usual price and the per-patient price does not save (the screen says so).
 
 **#45 `invite-earnings-schema.sql`**: invite a friend pays money, not days (`invite_earnings`, `user_bank_accounts`). Run AFTER #21. Until it runs, an inviter still gets the old 5 free days. **Run by the founder 2026-12-02.**
+
+**#46 `emr-schema.sql`**: the hospital records-system (EMR) link: `hospital_patients.hospital_number / emr_share / emr_share_at`, `emr_keys`, `emr_access_log` (server only). Run AFTER #22. Until it runs, the copy-link button still works and nothing else shows. **Run by the founder 2026-12-08.**
