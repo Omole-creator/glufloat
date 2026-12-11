@@ -77,6 +77,14 @@ keys are in Vercel, the app code (which I'm building) takes over.
 
 ## 2. Paystack
 
+**Moved to Glufloat's own Paystack account on 2026-12-11.** New pages, all
+fixed amount, redirect `https://www.glufloat.com/unlock`: `glufloatbasic`
+₦1,500, `glufloatplus` ₦2,500, `glufloatpremium` ₦4,500, `basicyearly`
+₦14,400, `plusyearly` ₦24,000, `premiumyearly` ₦43,200. Webhook
+`https://www.glufloat.com/api/paystack/webhook`, Transactions events only.
+The slugs below are the OLD account's, kept as history. Refunds of payments
+made before 2026-12-11 are done from the old account.
+
 1. **Settings → API Keys & Webhooks**: copy your **Secret key** (starts `sk_`).
 2. Set the **Webhook URL** to:
    `https://glufloat.vercel.app/api/paystack/webhook`

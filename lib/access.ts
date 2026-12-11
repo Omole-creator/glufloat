@@ -26,9 +26,9 @@ import type { Tier } from "@/lib/pricing";
  * are created there (see the plan's Paystack checkpoint).
  */
 export const PAYSTACK_URLS: Record<Tier, string> = {
-  basic: "https://paystack.shop/pay/glufloat-monthly",
-  plus: "https://paystack.shop/pay/glufloat-plus",
-  dietitian: "https://paystack.shop/pay/glufloat-dietitian",
+  basic: "https://paystack.shop/pay/glufloatbasic",
+  plus: "https://paystack.shop/pay/glufloatplus",
+  dietitian: "https://paystack.shop/pay/glufloatpremium",
 };
 
 /**
@@ -42,9 +42,9 @@ export const PAYSTACK_URLS: Record<Tier, string> = {
 export const YEARLY_ENABLED = true;
 
 export const PAYSTACK_YEARLY_URLS: Record<Tier, string> = {
-  basic: "https://paystack.shop/pay/glufloat-yearly",
-  plus: "https://paystack.shop/pay/glufloat-plus-yearly",
-  dietitian: "https://paystack.shop/pay/glufloat-premium-yearly",
+  basic: "https://paystack.shop/pay/basicyearly",
+  plus: "https://paystack.shop/pay/plusyearly",
+  dietitian: "https://paystack.shop/pay/premiumyearly",
 };
 
 /** Kept for any code that has not moved to PAYSTACK_URLS yet. Same value as basic. */
