@@ -386,7 +386,7 @@ export async function buildPosterPdf(
   const what = nurse
     ? "the meals you save on Glufloat and your sugar tests before and after them"
     : "every meal and every sugar test you save on Glufloat";
-  const body = `${who} can see ${what}, and will rely on them at your next clinic visits. So record every meal you eat and every sugar test you do.`;
+  const body = `${who} can see ${what}, and will use them at your next clinic visits. So record every meal you eat and every sugar test you do.`;
   const cardX = M;
   const cardW = W - 2 * M;
   const textX = cardX + 17;
