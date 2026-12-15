@@ -52,7 +52,7 @@ export default function QrCodeCard({
         onClick={async () => {
           setBusy(true);
           try {
-            (await buildPosterPdf({ name, code })).save(`glufloat-qr-code-${code}.pdf`);
+            (await buildPosterPdf({ name, code }, { practice })).save(`glufloat-qr-code-${code}.pdf`);
           } finally {
             setBusy(false);
           }

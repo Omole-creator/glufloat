@@ -282,13 +282,25 @@ export async function buildDocumentPdf(
   return pdf;
 }
 
-/** The A4 poster for the clinic wall: scan, or type the short address. */
-export async function buildPosterPdf(hospital: { name: string; code: string }): Promise<jsPDF> {
+/**
+ * The A4 QR code flyer for the clinic wall: scan, or type the short address.
+ * Blog tone and "right portion size" (founder, 2026-12-15). Shared by
+ * hospitals (admin and the hospital's own QR code tab), dietitians, doctors
+ * and nurses; `practice` says it is not a hospital, so the "sees everything
+ * you record" line names the practice instead of "your doctor at X".
+ * Help is WhatsApp only, never a call.
+ */
+export async function buildPosterPdf(
+  hospital: { name: string; code: string },
+  opts: { practice?: boolean; logo?: string | null } = {},
+): Promise<jsPDF> {
   const pdf = new jsPDF({ compress: true });
   const W = 210;
   const H = 297;
-  const logo = await logoDataUrl();
+  const M = 18;
+  const logo = opts.logo !== undefined ? opts.logo : await logoDataUrl();
   const url = joinUrl(hospital.code);
+  const nurse = isNurseCode(hospital.code);
   const qr = await QRCode.toDataURL(url, {
     errorCorrectionLevel: "M",
     margin: 1,
@@ -296,9 +308,25 @@ export async function buildPosterPdf(hospital: { name: string; code: string }): 
     color: { dark: "#0b2e59", light: "#ffffff" },
   });
 
-  // Deep blue top.
+  // Measure the blue top first, so a long hospital name never runs out of it.
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(34);
+  const title = pdf.splitTextToSize("Living With Diabetes? You Can Still Enjoy Nigerian Food.", W - 2 * M);
+  const titleLine = 13.2;
+  const titleY = 56;
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(13);
+  // Never "free": the hospital may charge its patients for the programme.
+  const sub = pdf.splitTextToSize(
+    `You may be wondering what you can still eat. ${hospital.name}, in partnership with Glufloat, helps you eat the food you love at the right portion size, every meal.`,
+    W - 2 * M,
+  );
+  const subLine = 6;
+  const subY = titleY + (title.length - 1) * titleLine + 11;
+  const bandH = subY + (sub.length - 1) * subLine + 10;
+
   pdf.setFillColor(...BRAND_DEEP);
-  pdf.rect(0, 0, W, 112, "F");
+  pdf.rect(0, 0, W, bandH, "F");
   pdf.setFillColor(...BRAND);
   pdf.circle(W - 10, 10, 60, "F");
   pdf.setFillColor(...BRAND_DEEP);
@@ -306,63 +334,93 @@ export async function buildPosterPdf(hospital: { name: string; code: string }): 
 
   if (logo) {
     pdf.setFillColor(255, 255, 255);
-    pdf.roundedRect(18, 18, 18, 18, 4, 4, "F");
-    pdf.addImage(logo, "PNG", 20.5, 20.5, 13, 13);
+    pdf.roundedRect(M, 18, 18, 18, 4, 4, "F");
+    pdf.addImage(logo, "PNG", M + 2.5, 20.5, 13, 13);
   }
   pdf.setTextColor(255, 255, 255);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(18);
-  pdf.text("Glufloat", 41, 30);
+  pdf.text("Glufloat", logo ? 41 : M, 30);
 
-  pdf.setFontSize(30);
-  const title = pdf.splitTextToSize("Know what to eat for your diabetes", W - 36);
-  pdf.text(title, 18, 56);
+  pdf.setFontSize(34);
+  pdf.text(title, M, titleY, { lineHeightFactor: titleLine / (34 * 0.3528) });
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(13);
-  const sub = pdf.splitTextToSize(
-    // Never "free": the hospital may charge its patients for the programme.
-    isNurseCode(hospital.code)
-      ? `${hospital.name} uses Glufloat to help you with your diabetes. It tells you what to eat and how much.`
-      : `${hospital.name} gives you Glufloat. It tells you what to eat and how much, and keeps a report for your doctor and dietitian.`,
-    W - 36,
-  );
-  pdf.text(sub, 18, 56 + title.length * 12 + 4);
+  pdf.setTextColor(227, 237, 249);
+  pdf.text(sub, M, subY, { lineHeightFactor: subLine / (13 * 0.3528) });
 
   // The QR code card.
-  const size = 82;
+  const size = 64;
   const qx = (W - size) / 2;
-  const qy = 122;
+  const qy = bandH + 13;
   pdf.setFillColor(255, 255, 255);
   pdf.setDrawColor(217, 230, 242);
   pdf.setLineWidth(0.8);
-  pdf.roundedRect(qx - 8, qy - 8, size + 16, size + 16, 6, 6, "FD");
+  pdf.roundedRect(qx - 7, qy - 7, size + 14, size + 14, 6, 6, "FD");
   pdf.addImage(qr, "PNG", qx, qy, size, size);
 
+  let y = qy + size + 16;
   pdf.setTextColor(...INK);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(14);
-  pdf.text("Point your phone camera at this code", W / 2, qy + size + 19, { align: "center" });
+  pdf.text("Point your phone camera at this code", W / 2, y, { align: "center" });
 
   // The no-camera route, big enough to read across a waiting room.
+  y += 8;
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(11);
   pdf.setTextColor(...SOFT);
-  pdf.text("No camera? Type this in your phone's browser:", W / 2, qy + size + 29, { align: "center" });
+  pdf.text("No camera? Type this in your phone's browser:", W / 2, y, { align: "center" });
+  y += 4;
   pdf.setFillColor(...MIST);
-  pdf.roundedRect(30, qy + size + 34, W - 60, 17, 4, 4, "F");
+  pdf.roundedRect(30, y, W - 60, 15, 4, 4, "F");
   pdf.setTextColor(...BRAND);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(20);
-  pdf.text(joinShort(hospital.code), W / 2, qy + size + 45.5, { align: "center" });
+  pdf.text(joinShort(hospital.code), W / 2, y + 10.3, { align: "center" });
+
+  // Why keep recording: placed after the way in and before the steps, so the
+  // last thing read before starting is that their care team uses it.
+  const who = opts.practice ? hospital.name : `Your doctor at ${hospital.name}`;
+  const head = opts.practice ? `${hospital.name} sees what you record.` : "Your doctor sees everything you record.";
+  const what = nurse
+    ? "the meals you save on Glufloat and your sugar tests before and after them"
+    : "every meal and every sugar test you save on Glufloat";
+  const body = `${who} can see ${what}, and will rely on them at your next clinic visits. So record every meal you eat and every sugar test you do.`;
+  const cardX = M;
+  const cardW = W - 2 * M;
+  const textX = cardX + 17;
+  pdf.setFontSize(11);
+  pdf.setFont("helvetica", "bold");
+  const headLines = pdf.splitTextToSize(head, cardW - 23);
+  pdf.setFont("helvetica", "normal");
+  const bodyLines = pdf.splitTextToSize(body, cardW - 23);
+  const line = 5.2;
+  const cardY = y + 23;
+  const cardH = 10 + (headLines.length + bodyLines.length) * line;
+  pdf.setFillColor(234, 247, 238);
+  pdf.setDrawColor(194, 230, 204);
+  pdf.setLineWidth(0.5);
+  pdf.roundedRect(cardX, cardY, cardW, cardH, 5, 5, "FD");
+  pdf.setFillColor(...LEAF);
+  pdf.circle(cardX + 9, cardY + 8.5, 4.2, "F");
+  pdf.setDrawColor(255, 255, 255);
+  pdf.setLineWidth(1);
+  pdf.lines([[1.6, 1.6], [3, -3.4]], cardX + 6.9, cardY + 8.6);
+  pdf.setTextColor(...INK);
+  pdf.setFont("helvetica", "bold");
+  pdf.text(headLines, textX, cardY + 8, { lineHeightFactor: line / (11 * 0.3528) });
+  pdf.setFont("helvetica", "normal");
+  pdf.setTextColor(...SOFT);
+  pdf.text(bodyLines, textX, cardY + 8 + headLines.length * line, { lineHeightFactor: line / (11 * 0.3528) });
 
   // Steps.
   const steps = ["Open the link", "Put your name, phone number and a password", "Start using Glufloat"];
-  // Below the address box (which ends at qy + size + 51 = 255).
-  const sy = H - 27;
-  const colW = (W - 36) / 3;
+  const sy = cardY + cardH + 12;
+  const colW = (W - 2 * M) / 3;
   steps.forEach((s, i) => {
-    const x = 18 + i * colW;
-    pdf.setFillColor(...LEAF);
+    const x = M + i * colW;
+    pdf.setFillColor(...BRAND);
     pdf.circle(x + 5, sy - 1.5, 5, "F");
     pdf.setTextColor(255, 255, 255);
     pdf.setFont("helvetica", "bold");
@@ -373,9 +431,10 @@ export async function buildPosterPdf(hospital: { name: string; code: string }): 
     pdf.setFontSize(10);
     pdf.text(pdf.splitTextToSize(s, colW - 16), x + 13, sy);
   });
-  pdf.setTextColor(...SOFT);
-  pdf.setFontSize(9.5);
-  pdf.text("Need help? Call customer care on 08132097317.", W / 2, H - 10, { align: "center" });
+  pdf.setTextColor(...INK);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(10.5);
+  pdf.text("Need help? WhatsApp 0813 209 7317 or 0904 244 5171.", W / 2, H - 10, { align: "center" });
   return pdf;
 }
 
