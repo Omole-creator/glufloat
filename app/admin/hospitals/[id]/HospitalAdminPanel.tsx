@@ -236,7 +236,7 @@ export default function HospitalAdminPanel({
             onClick={async () => (await buildPosterPdf(hospital)).save(`glufloat-qr-code-${hospital.code}.pdf`)}
             className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-bold text-ink hover:border-brand"
           >
-            <QrCode className="h-4 w-4" /> Download QR code
+            <QrCode className="h-4 w-4" /> Download QR code flyer
           </button>
           <button
             disabled={busy}

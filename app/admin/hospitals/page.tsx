@@ -13,6 +13,7 @@ import RequestActions from "./RequestActions";
 import InvoiceSettingsForm from "./InvoiceSettingsForm";
 import AddHospital from "./AddHospital";
 import TestEmail from "./TestEmail";
+import HospitalPosterButton from "@/components/HospitalPosterButton";
 
 export const dynamic = "force-dynamic";
 
@@ -125,7 +126,7 @@ export default async function HospitalsAdminPage() {
       )}
 
       <div className="mt-6">
-        <AdminCard title="All hospitals" sub="Open a hospital to make its quote or invoice, get its QR code, or edit it." flush>
+        <AdminCard title="All hospitals" sub="Open a hospital to make its quote or invoice, download its QR code flyer, or edit it." flush>
           {rest.length === 0 ? (
             <p className="px-6 pb-6 text-sm text-ink-soft">
               No hospitals yet. Use &ldquo;Add a hospital&rdquo; at the top, or approve a request. Then open it to make its
@@ -133,7 +134,7 @@ export default async function HospitalsAdminPage() {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-sm">
+              <table className="w-full min-w-[760px] text-sm">
                 <thead>
                   <tr className="border-y border-[#e3e9f1] bg-[#f7f9fc] text-left text-[11px] font-bold uppercase tracking-[0.06em] text-ink/50">
                     <th className="px-5 py-2.5">Hospital</th>
@@ -141,7 +142,8 @@ export default async function HospitalsAdminPage() {
                     <th className="px-3 py-2.5">Plan</th>
                     <th className="px-3 py-2.5">Places used</th>
                     <th className="px-3 py-2.5">Waiting</th>
-                    <th className="px-5 py-2.5">Open until</th>
+                    <th className="px-3 py-2.5">Open until</th>
+                    <th className="px-5 py-2.5">Flyer</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -166,7 +168,10 @@ export default async function HospitalsAdminPage() {
                           {c.active} of {h.seats}
                         </td>
                         <td className="px-3 py-3 text-ink">{c.waiting || "-"}</td>
-                        <td className="px-5 py-3 text-ink">{shortDate(h.access_until)}</td>
+                        <td className="px-3 py-3 text-ink">{shortDate(h.access_until)}</td>
+                        <td className="px-5 py-3">
+                          <HospitalPosterButton name={h.name} code={h.code} />
+                        </td>
                       </tr>
                     );
                   })}
