@@ -7,7 +7,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BlogTracker, { CtaTracker } from "@/components/BlogTracker";
 import BlogMealsBox from "@/components/blog/BlogMealsBox";
-import { BLOG_MEALS, splitAtMiddle } from "@/lib/blogMeals";
+import { BLOG_MEALS, splitForMealsBox, stripMealsMarker } from "@/lib/blogMeals";
 import PostToc from "@/components/PostToc";
 import ReadingProgress from "@/components/ReadingProgress";
 import ShareButtons from "@/components/ShareButtons";
@@ -73,10 +73,12 @@ export default async function PostPage({ params }: Props) {
   const all = await getPublishedPosts();
   const related = relatedTo(post, all);
   const url = abs(`/blog/${post.slug}`);
-  const html = renderMarkdown(post.body_md);
-  // The meals box sits between two sections near the middle (lib/blogMeals.ts).
+  // The meals box sits at the post's marker, else between two sections near
+  // the middle (lib/blogMeals.ts). The marker never shows as text.
   const mealsTarget = BLOG_MEALS[post.slug];
-  const halves = mealsTarget ? splitAtMiddle(html) : null;
+  const rendered = renderMarkdown(post.body_md);
+  const halves = mealsTarget ? splitForMealsBox(rendered) : null;
+  const html = stripMealsMarker(rendered);
   const headings = extractHeadings(post.body_md);
   const minutes = readingMinutes(post.body_md);
   const initial = post.author.trim().charAt(0).toUpperCase() || "G";

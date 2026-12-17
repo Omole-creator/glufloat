@@ -29,7 +29,6 @@ import VarietyNudge from "@/components/VarietyNudge";
 import MonthReport from "@/components/MonthReport";
 import TodaysMeal from "@/components/TodaysMeal";
 import DashboardSnapshot from "@/components/DashboardSnapshot";
-import FirstStepsChecklist from "@/components/FirstStepsChecklist";
 import TodaysExtras from "@/components/TodaysExtras";
 import LogReading from "@/components/LogReading";
 import MealTestDue from "@/components/MealTestDue";
@@ -1009,11 +1008,9 @@ export default function AppPage() {
 
               <DashboardSnapshot show={canUseGoalPersonalization(access)} />
 
-              <FirstStepsChecklist
-                showFitMe={canUseGoalPersonalization(access)}
-                onGoToFitMe={() => selectTab("personalize")}
-                onGoToMeal={scrollToMeal}
-              />
+              {/* "Two quick things to start with" (FirstStepsChecklist) was taken off
+                  Today on 2026-12-17 (founder): the meal card now asks for My details
+                  itself, and its other step, "Eat today's meal", repeated the card. */}
 
               <VarietyNudge onOpenFood={openInSearch} />
 
