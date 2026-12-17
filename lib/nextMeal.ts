@@ -1246,6 +1246,7 @@ export function planForDay(
   swallows: string[] = [],
   rules: PracticeRules | null = null,
   oat: OatRules = {},
+  day: SameDayRules = {},
 ): MealIdea {
   const list = IDEAS[meal];
   const n = list.length;
@@ -1320,6 +1321,20 @@ export function planForDay(
   }
   // The patient's dietitian (Glufloat for dietitians, applyPracticeRules).
   base = applyPracticeRules(base, list, rules, `${dayKey}#${meal}#${personalKey}`);
+
+  // The whole day planned at once (2026-12-18): the plate already shown for
+  // this meal today is kept, as long as every safety rule above still allows
+  // it. Only its sizes follow the calorie share.
+  if (day.pin != null) {
+    const kept = base.find((s) => s.idea.index === day.pin);
+    if (kept) return finishPlate(kept.idea, kept.planCalories, calorieTargetForMeal, conditions);
+  }
+  // A starch already on another of today's plates is not offered again
+  // (eba at lunch and eba at dinner, side by side on one card).
+  if (day.avoidStarches && day.avoidStarches.size > 0) {
+    const fresh = base.filter((s) => !list[s.idea.index].some((id) => day.avoidStarches!.has(id)));
+    if (fresh.length > 0) base = fresh;
+  }
 
   // A calorie target (Plus/Dietitian tier) is NOT a minor tiebreak added on
   // top of the full list — a tiebreak this small was getting lost entirely,
@@ -1554,7 +1569,23 @@ export function planForDay(
       guard += 1;
     }
   }
-  const picked = pool[pos].idea;
+  return finishPlate(pool[pos].idea, pool[pos].planCalories, calorieTargetForMeal, conditions);
+}
+
+/**
+ * Same-day rules for `planForDay` (the day's three meals shown together).
+ * `pin`: the plate index already shown for this meal today. `avoidStarches`:
+ * starches on today's other plates.
+ */
+export type SameDayRules = { pin?: number | null; avoidStarches?: ReadonlySet<string> };
+
+/** The bigger servings and the lean-meat size, on a chosen plate. */
+function finishPlate(
+  picked: MealIdea,
+  planCalories: number,
+  calorieTargetForMeal: number | null,
+  conditions: Condition[],
+): MealIdea {
   // Try to close part of this meal's own calorie gap directly within the
   // plate (a bigger, still-safe protein serving, then a bigger breakfast
   // side for whatever is still left) BEFORE extras — see scaleMainProtein's
@@ -1569,7 +1600,7 @@ export function planForDay(
   // but the residual composition is correct either way, and safe if that
   // ever changes.
   if (calorieTargetForMeal && calorieTargetForMeal > 0) {
-    const gap = Math.max(0, calorieTargetForMeal - pool[pos].planCalories);
+    const gap = Math.max(0, calorieTargetForMeal - planCalories);
     picked.scaledProtein = scaleMainProtein(picked.foods, gap, conditions);
     const residualGap = Math.max(0, gap - (picked.scaledProtein?.extraCalories ?? 0));
     picked.scaledSide = scaleMainSide(picked.foods, residualGap, conditions);

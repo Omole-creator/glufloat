@@ -131,3 +131,18 @@ export function oatSkipFor(meal: string, day: string): boolean {
   const c = readOat();
   return !!c && c.day === day && (c.meal !== meal || !!c.skipped);
 }
+
+/**
+ * Forget today's plate for these meals (My details changed, so the meals still
+ * to come are planned again for the new numbers). Earlier meals keep theirs:
+ * "back on track" compares what was eaten with them.
+ */
+export function clearShownToday(meals: string[], day: string): void {
+  try {
+    const all = JSON.parse(localStorage.getItem(SHOWN_KEY) || "{}") as ShownMap;
+    for (const m of meals) all[m] = readShown(m).filter((s) => s.day !== day);
+    localStorage.setItem(SHOWN_KEY, JSON.stringify(all));
+  } catch {
+    /* ignore */
+  }
+}

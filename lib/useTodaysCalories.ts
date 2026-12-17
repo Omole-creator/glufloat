@@ -9,8 +9,6 @@ import {
   suggestSnack,
   mealShareFor,
   stillPlannedToday,
-  planForDay,
-  OAT_HIGH_NEED_TARGET,
   mealIdeaCalories,
   gramsEatenToday,
   NUT_GROUP,
@@ -19,9 +17,10 @@ import {
 import { practiceRules } from "@/lib/practiceRules";
 import { currentMeal, localDayKey } from "@/lib/mealtime";
 import { biasVector } from "@/lib/personalization";
-import { oatSkipFor, toAvoid } from "@/lib/mealRotationMemory";
+import { planMealToday, DAY_PLAN_CHANGED } from "@/lib/dayPlan";
+import { nextEatenMeal } from "@/lib/mealPattern";
 import { withNutAllergies } from "@/lib/nutAllergy";
-import { withStoredSwap, SWAP_CHANGED } from "@/lib/mealSwapMemory";
+import { SWAP_CHANGED } from "@/lib/mealSwapMemory";
 
 export interface TodaysCalories {
   target: number | null;
@@ -204,7 +203,7 @@ export function useTodaysCalories(show: boolean): TodaysCalories {
     const eatenToday = Math.round(eatenRows.reduce((s, r) => s + r.calories, 0));
     setEaten(eatenToday);
     const trueLeft = Math.max(0, dailyTarget - eatenToday);
-    const meal = currentMeal();
+    const meal = nextEatenMeal(p.mealPattern, currentMeal());
     const eatenThisMeal = eatenAtMeal(eatenRows, meal);
     // After a bigger meal earlier today, the meals left keep their normal
     // size, so what is still planned can be more than target minus eaten.
@@ -231,34 +230,13 @@ export function useTodaysCalories(show: boolean): TodaysCalories {
     const leftOut = new Set(rules?.avoid ?? []);
     const bias = biasVector({ goals: p.goals, activityLevel: p.activityLevel, conditions: p.conditions });
     const personalKey = personalRotationKey(p);
-    // The same oat swallow rules TodaysMeal passes, so both land on one plate.
-    const oat = { skip: oatSkipFor(meal, dayKey), highNeed: dailyTarget >= OAT_HIGH_NEED_TARGET };
-    const planned0 = planForDay(
+    // The day plan (lib/dayPlan.ts): the SAME call TodaysMeal makes for this
+    // meal, kept plate and swap included, so the extras are sized against the
+    // plate on the card.
+    const { idea } = planMealToday(
+      { dayKey, clockMeal: meal, counts, liked, bias, profile: p, dailyTarget, rows: eatenRows, week: weekCounts, rules },
       meal,
-      dayKey,
-      counts,
-      0,
-      toAvoid(meal, dayKey),
-      liked,
-      bias,
-      mealShare,
-      p.conditions,
-      personalKey,
-      weekCounts,
-      p.swallows,
-      rules,
-      oat,
     );
-    // A food swapped on the blue card ("I don't have this") is the plate
-    // really being eaten, so the extras are sized against it too.
-    const idea = withStoredSwap(meal, dayKey, planned0, {
-      conditions: p.conditions,
-      weekCounts,
-      swallows: p.swallows,
-      rules,
-      calorieTargetForMeal: mealShare,
-      oat,
-    });
     // mealIdeaCalories() already folds in scaledProtein/scaledSide's own
     // contribution (a bigger, still-safe serving closes part of the gap
     // directly within the plate, before extras — see scaleMainProtein's and
@@ -300,11 +278,13 @@ export function useTodaysCalories(show: boolean): TodaysCalories {
     window.addEventListener(INTAKE_CHANGED, refresh);
     window.addEventListener(PERSONALIZATION_CHANGED, refresh);
     window.addEventListener(SWAP_CHANGED, refresh);
+    window.addEventListener(DAY_PLAN_CHANGED, refresh);
     const id = setInterval(refresh, 60_000);
     return () => {
       window.removeEventListener(INTAKE_CHANGED, refresh);
       window.removeEventListener(PERSONALIZATION_CHANGED, refresh);
       window.removeEventListener(SWAP_CHANGED, refresh);
+      window.removeEventListener(DAY_PLAN_CHANGED, refresh);
       clearInterval(id);
     };
   }, [refresh]);

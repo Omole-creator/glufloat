@@ -74,6 +74,7 @@ export default function StartMealSheet({
   label,
   verdict,
   onLogged,
+  plannedMeal,
 }: {
   open: boolean;
   onClose: () => void;
@@ -84,6 +85,9 @@ export default function StartMealSheet({
   verdict: Verdict;
   /** Called once the meal is saved, either way. */
   onLogged: (sizes: string[]) => void;
+  /** The blue-card meal this plate was planned for, if any: picked first in
+   *  "Which meal was this?" when it is one of today's meals so far. */
+  plannedMeal?: NamedMeal;
 }) {
   const [step, setStep] = useState<Step>("when");
   const [eatingNow, setEatingNow] = useState(true);
@@ -107,7 +111,8 @@ export default function StartMealSheet({
     if (!open) return;
     setStep("when");
     setEatingNow(true);
-    setWhichMeal(currentMeal());
+    const now = currentMeal();
+    setWhichMeal(plannedMeal && MEAL_ORDER.indexOf(plannedMeal) <= MEAL_ORDER.indexOf(now) ? plannedMeal : now);
     setAmounts(items.map((i) => i.portion));
     setHowMuch(items.map(() => null));
     setTyped("");

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, AlertTriangle, X, Plus, Utensils, Sparkles, Scale, CalendarDays, Wheat, Flame, Pointer } from "lucide-react";
+import { Check, AlertTriangle, X, Plus, Utensils, Sparkles, Scale, CalendarDays, Wheat, Flame, Pointer, Clock } from "lucide-react";
 import { matchedAlias, searchFoods } from "@/lib/search";
 import { scoreMeal } from "@/lib/verdictEngine";
 import { rightSizeNote, rightSizePortion } from "@/lib/nextMeal";
@@ -19,7 +19,9 @@ import { events } from "@/lib/analytics";
 import { logImpression, suggestedFor } from "@/lib/mealImpressions";
 import { trackUsage } from "@/lib/usage";
 import { cleanFoodName } from "@/lib/foodName";
-import { currentMeal } from "@/lib/mealtime";
+import { currentMeal, type NamedMeal } from "@/lib/mealtime";
+
+const MEAL_ORDER_B: NamedMeal[] = ["breakfast", "lunch", "dinner"];
 import {
   readPersonalizationProfile,
   PERSONALIZATION_CHANGED,
@@ -153,6 +155,9 @@ export default function MealBuilder({
   const [sheetOpen, setSheetOpen] = useState(false);
   const mealLabel = items.map((i) => i.food.name).join(", ");
   const suggested = suggestedFor(items.map((i) => i.food.id));
+  // A plate from a later meal of today's plan cannot be saved as eaten yet.
+  const laterMeal =
+    suggested && MEAL_ORDER_B.indexOf(suggested.meal) > MEAL_ORDER_B.indexOf(currentMeal()) ? suggested.meal : null;
   const logEaten = () => {
     if (items.length === 0) return;
     setSheetOpen(true);
@@ -511,7 +516,14 @@ export default function MealBuilder({
 
             {showVerdict && (
               <div className="space-y-2.5 border-t border-line pt-5">
-                {ate ? (
+                {laterMeal ? (
+                  /* A meal planned for later today (the day's plan on the blue
+                     card): it is saved, with its sugar test, when it is eaten. */
+                  <p className="flex items-start gap-2.5 rounded-2xl bg-brand/[0.06] px-4 py-3.5 text-sm font-semibold leading-relaxed text-brand-deep ring-1 ring-inset ring-brand/15">
+                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+                    This is your {laterMeal} for later today. When it is time to eat it, open it again from Today&apos;s meals to save it and test your sugar.
+                  </p>
+                ) : ate ? (
                   <span className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-verdict-green/50 bg-verdict-green/10 px-5 py-4 text-sm font-bold text-leaf-deep">
                     <Check className="h-4 w-4" strokeWidth={3} /> Added to your food
                   </span>
@@ -543,6 +555,7 @@ export default function MealBuilder({
                   label={mealLabel}
                   verdict={result.verdict}
                   onLogged={onLogged}
+                  plannedMeal={suggested?.meal}
                 />
               </div>
             )}

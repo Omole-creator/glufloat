@@ -14,19 +14,34 @@ export const SWAP_CHANGED = "gf-meal-swap-changed";
 /** `oat` is set instead of from/to when the soup or protein of an oat swallow plate was changed. */
 type Stored = { day: string; meal: NamedMeal; plate: number; from: string; to: string; turn: number; oat?: OatChange };
 
-function read(): Stored | null {
+type StoredMap = Partial<Record<NamedMeal, Stored>>;
+
+/** Every meal's swap. An older version kept one swap for the whole app. */
+function readAll(): StoredMap {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || "null") as Stored | null;
+    const v = JSON.parse(localStorage.getItem(KEY) || "null") as StoredMap | Stored | null;
+    if (!v) return {};
+    if ("day" in v && typeof (v as Stored).meal === "string") return { [(v as Stored).meal]: v as Stored };
+    return v as StoredMap;
   } catch {
-    return null;
+    return {};
   }
 }
 
-/** Remember a swap (or forget it with null) and tell the page. */
-export function writeSwap(s: Stored | null): void {
+function read(meal: NamedMeal): Stored | null {
+  return readAll()[meal] ?? null;
+}
+
+/**
+ * Remember a swap for one meal (or forget it with null) and tell the page.
+ * Each meal keeps its own, since the day's three meals show together.
+ */
+export function writeSwap(meal: NamedMeal, s: Stored | null): void {
   try {
-    if (s) localStorage.setItem(KEY, JSON.stringify(s));
-    else localStorage.removeItem(KEY);
+    const all = readAll();
+    if (s) all[meal] = s;
+    else delete all[meal];
+    localStorage.setItem(KEY, JSON.stringify(all));
   } catch {
     /* storage blocked: the swap lasts until the page is closed */
   }
@@ -35,7 +50,7 @@ export function writeSwap(s: Stored | null): void {
 
 /** `idea` with today's remembered swap applied, when it was made on this same plate. */
 export function withStoredSwap(meal: NamedMeal, day: string, idea: MealIdea, ctx: SwapContext): MealIdea {
-  const s = read();
+  const s = read(meal);
   if (!s || s.day !== day || s.meal !== meal || s.plate !== idea.index) return idea;
   if (s.oat) return oatPlateWith(idea, s.oat, ctx);
   return swapInPlate(meal, idea, s.from, ctx, s.turn) ?? idea;
@@ -43,7 +58,7 @@ export function withStoredSwap(meal: NamedMeal, day: string, idea: MealIdea, ctx
 
 /** The food ids of the plate shown for `meal` today, with today's swap applied. */
 export function shownPlateWithSwap(meal: NamedMeal, day: string, index: number, plate: string[]): string[] {
-  const s = read();
+  const s = read(meal);
   if (!s || s.day !== day || s.meal !== meal || s.plate !== index) return plate;
   if (s.oat) return oatPlateIds(plate, s.oat);
   return plate.map((id) => (id === s.from ? s.to : id));
