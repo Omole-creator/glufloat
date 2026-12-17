@@ -36,6 +36,7 @@ export const BLOG_MEALS: Record<string, BlogMealsTarget> = {
   "is-plantain-good-for-diabetes": { foodId: "boiled-plantain-unripe", label: "boiled unripe plantain" },
   "can-a-diabetic-eat-beans-every-day": { foodId: "cooked-beans", label: "beans" },
   "best-swallow-for-diabetics-in-nigeria": { foodId: "amala-plantain", label: "plantain amala" },
+  "is-moi-moi-good-for-diabetes": { foodId: "moi-moi", label: "moi moi" },
 };
 
 /** Where the food waits between the post and /app (one device, read once). */
