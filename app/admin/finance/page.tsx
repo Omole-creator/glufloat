@@ -13,6 +13,7 @@ import FinanceStat from "./FinanceStat";
 import MoneyBars from "./MoneyBars";
 import GrowthTables, { type GrowthLine } from "./GrowthTables";
 import FinanceExport, { type FinanceExportData } from "./FinanceExport";
+import SalesRecordButton from "./SalesRecordButton";
 import LedgerForm from "./LedgerForm";
 import LedgerList from "./LedgerList";
 import SetupNotice from "./SetupNotice";
@@ -201,7 +202,12 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
     <AdminShell
       title="Finance"
       subtitle={`${period.label}. Test and demo accounts are left out.`}
-      actions={<FinanceExport data={exportData} csvHref={`/api/admin/finance/export?${periodQuery}`} />}
+      actions={
+        <>
+          <SalesRecordButton />
+          <FinanceExport data={exportData} csvHref={`/api/admin/finance/export?${periodQuery}`} />
+        </>
+      }
     >
       <PeriodPicker period={period} basePath="/admin/finance" />
       {!ready && <SetupNotice />}
