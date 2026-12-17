@@ -76,6 +76,8 @@ import { personalGreeting, checkBackMessage } from "@/lib/mealtime";
 import { ADD_READING_FOR } from "@/lib/glucoseLog";
 import { readPersonalizationProfile } from "@/lib/personalizationProfile";
 import type { Food } from "@/lib/types";
+import { getFood } from "@/lib/search";
+import { BLOG_FOOD_KEY } from "@/lib/blogMeals";
 
 type DashboardTabId =
   | "todaysmeal"
@@ -331,6 +333,22 @@ export default function AppPage() {
       }
       url.searchParams.delete("chat");
       window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch {
+      /* nothing to do */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [access]);
+
+  // A reader who tapped "Show me the meals" in a blog post (lib/blogMeals.ts)
+  // lands on Search with that food open, once, as soon as they can use the app.
+  useEffect(() => {
+    if (!access || (access.status !== "trial" && access.status !== "subscribed")) return;
+    try {
+      const id = localStorage.getItem(BLOG_FOOD_KEY);
+      if (!id) return;
+      localStorage.removeItem(BLOG_FOOD_KEY);
+      const food = getFood(id);
+      if (food) openInSearch(food);
     } catch {
       /* nothing to do */
     }

@@ -55,7 +55,7 @@ export default async function BlogStats({ posts }: { posts: Post[] }) {
             <tbody>
               {rows.map(({ post, s }) => {
                 const v = s ?? {
-                  opened: 0, read: 0, clicked: 0, signedUp: 0, trials: 0, paid: 0,
+                  opened: 0, read: 0, clicked: 0, clickedMid: 0, signedUp: 0, trials: 0, paid: 0,
                 };
                 return (
                   <tr key={post.id} className="border-b border-line last:border-0">
@@ -81,6 +81,9 @@ export default async function BlogStats({ posts }: { posts: Post[] }) {
                       <span className="ml-1 text-xs text-ink-soft">
                         {rate(v.clicked, v.opened)}
                       </span>
+                      {v.clickedMid > 0 && (
+                        <span className="block text-xs text-ink-soft">{v.clickedMid.toLocaleString()} from the meals box</span>
+                      )}
                     </td>
                     <td className={td}>
                       {v.signedUp.toLocaleString()}

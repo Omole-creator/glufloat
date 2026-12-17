@@ -6,6 +6,8 @@ import { CalendarDays, Clock } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BlogTracker, { CtaTracker } from "@/components/BlogTracker";
+import BlogMealsBox from "@/components/blog/BlogMealsBox";
+import { BLOG_MEALS, splitAtMiddle } from "@/lib/blogMeals";
 import PostToc from "@/components/PostToc";
 import ReadingProgress from "@/components/ReadingProgress";
 import ShareButtons from "@/components/ShareButtons";
@@ -72,6 +74,9 @@ export default async function PostPage({ params }: Props) {
   const related = relatedTo(post, all);
   const url = abs(`/blog/${post.slug}`);
   const html = renderMarkdown(post.body_md);
+  // The meals box sits between two sections near the middle (lib/blogMeals.ts).
+  const mealsTarget = BLOG_MEALS[post.slug];
+  const halves = mealsTarget ? splitAtMiddle(html) : null;
   const headings = extractHeadings(post.body_md);
   const minutes = readingMinutes(post.body_md);
   const initial = post.author.trim().charAt(0).toUpperCase() || "G";
@@ -223,7 +228,15 @@ export default async function PostPage({ params }: Props) {
         {/* ---- the article, with the contents list beside it on a big screen ---- */}
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] justify-center gap-10 px-5 pb-20 pt-8 lg:grid-cols-[minmax(0,44rem)_15rem] lg:gap-14">
           <article id="post-body">
-            <div dangerouslySetInnerHTML={{ __html: html }} />
+            {halves && mealsTarget ? (
+              <>
+                <div dangerouslySetInnerHTML={{ __html: halves[0] }} />
+                <BlogMealsBox slug={post.slug} target={mealsTarget} />
+                <div dangerouslySetInnerHTML={{ __html: halves[1] }} />
+              </>
+            ) : (
+              <div dangerouslySetInnerHTML={{ __html: html }} />
+            )}
 
             {post.tags.length > 0 && (
               <div className="mt-12 flex flex-wrap gap-2">

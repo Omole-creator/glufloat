@@ -2,14 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { currentUser } from "@/lib/authUser";
 
 // Where feedback is sent. Change this to a dedicated inbox if you prefer.
 const FEEDBACK_EMAIL = "glufloat@gmail.com";
 const KEY = "glufloat_feedback_v1";
 const DELAY_MS = 2 * 60 * 1000; // show once, two minutes into the visit
+// Founder, 2026-12-17: not in the first days. Ask only once somebody has had
+// Glufloat for two weeks, so they have something real to tell us.
+const MIN_ACCOUNT_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
 /**
- * A gentle one-time feedback ask. It appears two minutes after the app opens.
+ * A gentle one-time feedback ask. It appears two minutes into a visit, and only
+ * once the account is at least 14 days old (counted from sign-up).
  * There is no backend: "Send" opens the visitor's own email app with the note
  * pre-filled to our address, so no extra software or service is needed.
  */
@@ -23,8 +28,17 @@ export default function FeedbackPopup() {
     } catch {
       return;
     }
-    const t = setTimeout(() => setOpen(true), DELAY_MS);
-    return () => clearTimeout(t);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    let gone = false;
+    currentUser().then((u) => {
+      const since = u?.created_at ? new Date(u.created_at).getTime() : NaN;
+      if (gone || !Number.isFinite(since) || Date.now() - since < MIN_ACCOUNT_AGE_MS) return;
+      t = setTimeout(() => setOpen(true), DELAY_MS);
+    });
+    return () => {
+      gone = true;
+      if (t) clearTimeout(t);
+    };
   }, []);
 
   if (!open) return null;

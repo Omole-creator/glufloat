@@ -16,7 +16,8 @@ export const dynamic = "force-dynamic";
  * It always answers 204, even when it refuses. A tracker must never tell a
  * caller anything, and must never break the page it sits on.
  */
-const EVENTS = new Set(["view", "read", "cta"]);
+// cta_mid: the "See Glufloat meals with X" box in the middle of a post (2026-12-17).
+const EVENTS = new Set(["view", "read", "cta", "cta_mid"]);
 const SLUG = /^[a-z0-9-]{1,80}$/;
 const VISITOR = /^[a-z0-9-]{8,40}$/;
 

@@ -352,10 +352,12 @@ export default function TodaysMeal({
    */
   useEffect(() => {
     if (!meal || !idea || idea.foods.length === 0 || !dayKey) return;
+    // Not on screen while "My details" is still to fill in (see below).
+    if (onOpenDetails && needsDetails !== false) return;
     const plate = impressionPlate(meal, dayKey, idea, calTargetRef.current);
     const t = setTimeout(() => logImpression(plate, "shown"), 3000);
     return () => clearTimeout(t);
-  }, [meal, idea, dayKey]);
+  }, [meal, idea, dayKey, needsDetails, onOpenDetails]);
 
   // Back on track (co-founder dietitian, 2026-10-23): when the meal before
   // this one today was not its blue-card plate, say so calmly at the top.
@@ -393,6 +395,44 @@ export default function TodaysMeal({
   }, [meal, dayKey]);
 
   if (!meal || !idea || idea.foods.length === 0) return null;
+
+  // Founder, 2026-12-17: no meal until "My details" is filled in. The card's
+  // place holds one clear step instead, so a new person's first meal is
+  // already sized for them. The meal is still planned underneath exactly as
+  // before (same rotation); only what shows changes. While the profile is
+  // still loading (null), the same blue shell shows with nothing in it, so a
+  // meal never flashes up and then disappears.
+  if (onOpenDetails && needsDetails !== false) {
+    return (
+      <section className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-b from-[#0d3568] via-[#134b85] to-[#1b5faa] shadow-[0_24px_60px_-22px_rgba(12,42,71,0.65)]">
+        <div className="dots-light pointer-events-none absolute inset-x-0 top-0 h-48 opacity-30" aria-hidden />
+        <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-white/10 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-leaf/20 blur-3xl" aria-hidden />
+        <div className="relative flex min-h-[22rem] flex-col items-center justify-center px-6 py-10 text-center">
+          {needsDetails && (
+            <>
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-inset ring-white/25">
+                <UserRound className="h-7 w-7" strokeWidth={2.2} aria-hidden />
+              </span>
+              <p className="mt-5 font-display text-2xl font-bold leading-tight text-white sm:text-[1.7rem]">
+                Your meals will show here
+              </p>
+              <p className="mt-3 max-w-sm text-base leading-relaxed text-white/85">
+                First, fill in &quot;My details&quot;. Then Glufloat picks meals that suit you.
+              </p>
+              <button
+                type="button"
+                onClick={onOpenDetails}
+                className="cta-pulse mt-6 flex items-center justify-center gap-2 rounded-full bg-leaf px-6 py-3.5 text-base font-bold text-white shadow-sm transition-transform hover:-translate-y-0.5"
+              >
+                Fill in My details <ArrowRight className="h-5 w-5" aria-hidden />
+              </button>
+            </>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   const Icon = MEAL_ICON[meal];
   const mealCalories = mealIdeaCalories(idea);
@@ -495,26 +535,6 @@ export default function TodaysMeal({
             </span>
           </div>
         </div>
-
-        {needsDetails && onOpenDetails && (
-          <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-white p-3.5 shadow-[0_10px_30px_-16px_rgba(0,0,0,0.6)] sm:flex-row sm:items-center">
-            <div className="flex min-w-0 flex-1 items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
-                <UserRound className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />
-              </span>
-              <p className="pt-0.5 text-sm font-semibold leading-snug text-ink">
-                Fill in the &quot;My details&quot; section and start getting meals tailored to you.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenDetails}
-              className="flex shrink-0 items-center justify-center gap-2 rounded-full bg-brand px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-deep"
-            >
-              Go to My details <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-        )}
 
         {(earlier || followUp) && (
           <div className="mt-4 flex items-start gap-3 rounded-2xl bg-white/[0.08] p-3.5 ring-1 ring-inset ring-white/15">

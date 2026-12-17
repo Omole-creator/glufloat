@@ -23,7 +23,15 @@ export type NotifyResult = { ok: boolean; status: number | null; detail: string 
  * sender as the founder alert below). Never throws; the caller decides what
  * to show when it did not go.
  */
-export async function sendEmail(to: string, subject: string, html: string, text: string, tag: string): Promise<NotifyResult> {
+export async function sendEmail(
+  to: string,
+  subject: string,
+  html: string,
+  text: string,
+  tag: string,
+  /** A ULID-shaped key: Mailyte then sends one email for it, however often it is asked. */
+  idempotencyKey?: string,
+): Promise<NotifyResult> {
   const key = process.env.MAILYTE_SEND_KEY || process.env.MAILYTE_API_KEY;
   if (!key) return { ok: false, status: null, detail: "No Mailyte key is set on the server." };
   try {
@@ -31,7 +39,12 @@ export async function sendEmail(to: string, subject: string, html: string, text:
     const t = setTimeout(() => ctrl.abort(), 8000);
     const res = await fetch(`${API}/messages`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": `glufloat-${idempotencyKey}` } : {}),
+      },
       body: JSON.stringify({ to: [to], from: FROM, subject, html, text, tags: [tag] }),
       signal: ctrl.signal,
     });

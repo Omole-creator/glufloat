@@ -27,7 +27,8 @@ export type PostStats = {
   slug: string;
   opened: number;     // unique people
   read: number;       // unique people who reached the bottom
-  clicked: number;    // unique people who clicked the trial button
+  clicked: number;    // unique people who clicked the trial button (either one)
+  clickedMid: number; // of those clicks, people who used the meals box in the middle of the post
   signedUp: number;
   trials: number;
   paid: number;
@@ -45,6 +46,7 @@ const empty = (slug: string): PostStats => ({
   opened: 0,
   read: 0,
   clicked: 0,
+  clickedMid: 0,
   signedUp: 0,
   trials: 0,
   paid: 0,
@@ -81,7 +83,14 @@ export async function getBlogStats(): Promise<BlogStats> {
     const s = get(slug);
     if (event === "view") s.opened = set.size;
     if (event === "read") s.read = set.size;
-    if (event === "cta") s.clicked = set.size;
+  }
+  // A click is the foot button OR the meals box in the middle; one person who
+  // used both is one click.
+  for (const s of byPost.values()) {
+    const foot = uniq.get(`${s.slug}|cta`) ?? new Set<string>();
+    const mid = uniq.get(`${s.slug}|cta_mid`) ?? new Set<string>();
+    s.clicked = new Set([...foot, ...mid]).size;
+    s.clickedMid = mid.size;
   }
 
   // Who is paying right now.
@@ -114,6 +123,7 @@ export async function getBlogStats(): Promise<BlogStats> {
     totals.opened += s.opened;   // people can appear under two posts; close enough
     totals.read += s.read;
     totals.clicked += s.clicked;
+    totals.clickedMid += s.clickedMid;
     totals.signedUp += s.signedUp;
     totals.trials += s.trials;
     totals.paid += s.paid;

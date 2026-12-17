@@ -79,7 +79,7 @@ export function partnerCode(): string {
  * reader is closing the tab (which is exactly when the "read to the end" event
  * fires).
  */
-export function trackPost(slug: string, event: "view" | "read" | "cta"): void {
+export function trackPost(slug: string, event: "view" | "read" | "cta" | "cta_mid"): void {
   try {
     fetch("/api/track", {
       method: "POST",
