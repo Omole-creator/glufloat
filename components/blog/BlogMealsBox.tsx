@@ -32,7 +32,7 @@ export default function BlogMealsBox({ slug, target }: { slug: string; target: B
             See Glufloat meals with {target.label}
           </p>
           <p className="mt-1 text-sm leading-relaxed text-white/80">
-            What to eat it with, and how much. Free for 7 days. No card needed.
+            What to eat it with, and the right portion size. Free for 7 days. No card needed.
           </p>
         </div>
       </div>
