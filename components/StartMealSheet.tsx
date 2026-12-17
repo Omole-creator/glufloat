@@ -51,16 +51,17 @@ const MEAL_CHOICE: Record<NamedMeal, { label: string; icon: typeof Sun }> = {
  *   1b. Which meal was this?       only after "already ate" (founder,
  *                                  2026-10-23): a lunch saved at 7pm counts
  *                                  as lunch, so dinner stays its normal size
- *   2. How much is on your plate?  less / same / more than the Glufloat size
- *   3. Test your sugar first       only when about to eat; skippable
- *   4. Enjoy your meal             when to test again, and a phone reminder
+ *   2. Test your sugar first       only when about to eat; skippable
+ *   3. Enjoy your meal             when to test again, and a phone reminder
  *
- * "I already ate it" stops after step 2 and saves, like the old one-tap log.
+ * "I already ate it" asks which meal (if needed) and whether to test 2 hours
+ * after, then saves.
  *
- * Step 2 is what keeps the record honest: somebody who ate more than the size
- * Glufloat gave says so, and the meal is saved as eaten, so a sugar rise is not
- * later blamed on a food when the cause was the amount. It never offers a bigger
- * size as advice; the app still gives one size per food.
+ * "How much is on your plate?" (less / same / more) was taken out on
+ * 2026-12-17 (founder: one step fewer to save a sugar test). Every meal is
+ * now saved at the size Glufloat gave (each item's own portion, e.g. "normal"
+ * or the blue card's "163g"), so a plate eaten bigger or smaller is recorded
+ * as the given size. The "amount" step's code is kept below, unused.
  *
  * The test before eating is the main button's path, but always skippable:
  * strips cost money, and a meal without a test is still a meal.
@@ -172,8 +173,8 @@ export default function StartMealSheet({
   // only for the meal of right now: an earlier meal is already past 2 hours.
   const askLater = !eatingNow && (!askWhich || whichMeal === currentMeal());
   const steps: Step[] = eatingNow
-    ? ["when", "amount", "test"]
-    : [...(askWhich ? (["when", "which", "amount"] as Step[]) : (["when", "amount"] as Step[])), ...(askLater ? (["later"] as Step[]) : [])];
+    ? ["when", "test"]
+    : [...(askWhich ? (["when", "which"] as Step[]) : (["when"] as Step[])), ...(askLater ? (["later"] as Step[]) : [])];
   const stepNo = steps.indexOf(step) + 1;
 
   const close = () => {
@@ -181,8 +182,7 @@ export default function StartMealSheet({
   };
   const back = () => {
     setProblem("");
-    if (step === "test" || step === "later") setStep("amount");
-    else if (step === "amount" && askWhich) setStep("which");
+    if (step === "later" && askWhich) setStep("which");
     else setStep("when");
   };
 
@@ -300,14 +300,18 @@ export default function StartMealSheet({
   let footer: ReactNode = null;
   if (step === "when") {
     footer = (
-      <button type="button" onClick={() => setStep(askWhich ? "which" : "amount")} className={primary}>
+      <button type="button" onClick={() => setStep(eatingNow ? "test" : askWhich ? "which" : "later")} className={primary}>
         Next <ArrowRight className="h-4 w-4" />
       </button>
     );
   } else if (step === "which") {
-    footer = (
-      <button type="button" onClick={() => setStep("amount")} className={primary}>
+    footer = askLater ? (
+      <button type="button" onClick={() => setStep("later")} className={primary}>
         Next <ArrowRight className="h-4 w-4" />
+      </button>
+    ) : (
+      <button type="button" onClick={saveEaten} disabled={busy} className={primary}>
+        {busy ? "Saving..." : "Save"}
       </button>
     );
   } else if (step === "amount") {

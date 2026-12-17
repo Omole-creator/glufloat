@@ -193,14 +193,16 @@ type StepId =
  * people lost their place or left without saving. Now:
  * - a first-timer walks through the questions one at a time, with a progress
  *   bar, Back, and Next (which reads "Skip" while nothing is chosen);
- * - answers are saved once, by "Save my details" on the summary. Saving on
+ * - answers are saved once: by "Save my details" on the LAST question
+ *   (2026-12-17, it used to say "See my details" and save only on the
+ *   summary), or on the summary after a change. Saving on
  *   every Next was tried and was a real bug: each save makes the meal card,
  *   the calorie tile and the extras card reload, and seven of those at once
  *   left the final Save stuck behind them on a slow connection. The tab stays
  *   mounted while hidden, so moving between tabs loses nothing, and the
  *   summary says plainly when there are changes not saved yet;
- * - the last screen is a summary of every answer, with the calorie target at
- *   the top. Tapping any answer goes straight back to that question;
+ * - after saving, the summary of every answer opens at its top, on the
+ *   calorie target, with "See my meal for today". Tapping any answer goes straight back to that question;
  * - somebody who has answered before opens straight onto that summary.
  *
  * Conditions and medicine are free on every tier (safety, not a perk); the goal
@@ -237,6 +239,9 @@ export default function PersonalizationSettings({
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  /** Saved from the last question just now: the summary shows the calorie
+   *  target at the top, with a way on to today's meal (founder, 2026-12-17). */
+  const [justSaved, setJustSaved] = useState(false);
   /** The question on screen, or null for the summary. */
   const [step, setStep] = useState<StepId | null>("conditions");
   /** The answers as last saved, to tell "changes not saved yet". */
@@ -350,6 +355,29 @@ export default function PersonalizationSettings({
   const goTo = (s: StepId | null) => {
     setStep(s);
     setSaveFailed(false);
+    if (s) setJustSaved(false);
+  };
+  /**
+   * The last question saves straight away (founder, 2026-12-17). It used to
+   * say "See my details" and open the summary, where "Save my details" sat
+   * below the fold, so people missed the save. Now one tap saves, and the
+   * summary opens at its top, on the calorie target. It does not jump to
+   * today's meal here, so the new number is seen; the summary offers that.
+   */
+  const saveFromLast = async () => {
+    setSaveFailed(false);
+    const ok = await persist();
+    if (!ok) {
+      setSaveFailed(true);
+      return;
+    }
+    setSavedSnap(snapshot);
+    showToast("Saved");
+    setJustSaved(true);
+    setStep(null);
+    requestAnimationFrame(() =>
+      document.getElementById("my-details-card")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
   };
   const next = () => goTo(index + 1 < steps.length ? steps[index + 1] : null);
   const back = () => goTo(index > 0 ? steps[index - 1] : null);
@@ -590,7 +618,7 @@ export default function PersonalizationSettings({
     const last = index === steps.length - 1;
     return (
       // Solid brand blue, white text (founder instruction, 2026-08-30).
-      <div className="rounded-3xl bg-brand p-5 shadow-[0_18px_44px_-20px_rgba(12,42,71,0.6)] sm:p-6">
+      <div id="my-details-card" className="scroll-mt-28 rounded-3xl bg-brand p-5 shadow-[0_18px_44px_-20px_rgba(12,42,71,0.6)] sm:p-6">
         {header}
         <div
           className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/20"
@@ -624,25 +652,47 @@ export default function PersonalizationSettings({
           ) : null}
           <button
             type="button"
-            onClick={next}
+            onClick={last ? saveFromLast : next}
             className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-5 py-3 text-sm font-bold transition-all ${
-              q.answered
+              q.answered || last
                 ? "bg-leaf text-white shadow-[0_12px_26px_-12px_rgba(46,204,113,0.95)] hover:bg-leaf-deep"
                 : "bg-white/15 text-white ring-1 ring-inset ring-white/30 hover:bg-white/25"
             }`}
           >
-            {!q.answered ? "Skip" : last ? "See my details" : "Next"}
-            <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
+            {last ? "Save my details" : !q.answered ? "Skip" : "Next"}
+            {!last && <ChevronRight className="h-4 w-4" strokeWidth={2.5} />}
           </button>
         </div>
+        {last && saveFailed && (
+          <p className="mt-3 rounded-xl bg-white/90 px-3 py-2 text-sm font-semibold text-verdict-red">
+            This did not save. Check your connection and try again.
+          </p>
+        )}
       </div>
     );
   }
 
   // ---- The summary -------------------------------------------------------------
   return (
-    <div className="step-in rounded-[28px] bg-gradient-to-b from-[#0d3568] via-[#134b85] to-[#1b5faa] p-5 shadow-[0_24px_60px_-22px_rgba(12,42,71,0.65)] sm:p-6">
+    <div id="my-details-card" className="step-in scroll-mt-28 rounded-[28px] bg-gradient-to-b from-[#0d3568] via-[#134b85] to-[#1b5faa] p-5 shadow-[0_24px_60px_-22px_rgba(12,42,71,0.65)] sm:p-6">
       {header}
+
+      {justSaved && (
+        <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-white/[0.12] p-4 ring-1 ring-inset ring-white/25 sm:flex-row sm:items-center">
+          <p className="flex flex-1 items-center gap-2 text-sm font-semibold text-white">
+            <Check className="h-4 w-4 shrink-0" strokeWidth={3} aria-hidden /> Your details are saved.
+          </p>
+          {onSaved && (
+            <button
+              type="button"
+              onClick={onSaved}
+              className="flex items-center justify-center gap-1.5 rounded-full bg-leaf px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-leaf-deep"
+            >
+              See my meal for today <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
+            </button>
+          )}
+        </div>
+      )}
 
       {targetValue != null && (
         <div className="mt-5 overflow-hidden rounded-3xl bg-white/[0.12] p-5 text-white ring-1 ring-inset ring-white/25">
