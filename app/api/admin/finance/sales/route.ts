@@ -15,8 +15,8 @@ export const dynamic = "force-dynamic";
 /**
  * The sales record for /admin/finance: `?months=1|3|6|12`, JSON for the PDF
  * (built in the browser, like every other admin PDF), or `&format=csv` for
- * Excel. Admin only. People are customer numbers, never names or emails
- * (lib/salesRecord.ts).
+ * Excel. Admin only. No customer is named or numbered: customers are only
+ * counted (lib/salesRecord.ts).
  */
 export async function GET(request: Request) {
   if (!(await isAdmin())) return new Response("Not allowed", { status: 401 });
@@ -69,7 +69,6 @@ export async function GET(request: Request) {
       "No",
       "Date",
       "Reference",
-      "Customer",
       "Customer type",
       "Product",
       "Billing",
@@ -81,12 +80,12 @@ export async function GET(request: Request) {
       "Net received (NGN)",
     ];
     const rows = record.lines.map((l) =>
-      [l.no, l.day, l.reference, l.customer, l.customerType, l.product, l.billing, money(l.listPrice), money(l.discount), money(l.amount), l.method, money(l.fee), money(l.net)]
+      [l.no, l.day, l.reference, l.customerType, l.product, l.billing, money(l.listPrice), money(l.discount), money(l.amount), l.method, money(l.fee), money(l.net)]
         .map(esc)
         .join(","),
     );
     const t = record.totals;
-    rows.push(["", "", "", "", "", "", "Total", money(t.listTotal), money(t.discounts), money(t.gross), "", money(t.fee), money(t.net)].map(esc).join(","));
+    rows.push(["", "", "", "", "", "Total", money(t.listTotal), money(t.discounts), money(t.gross), "", money(t.fee), money(t.net)].map(esc).join(","));
     const body = "\uFEFF" + [head.map(esc).join(","), ...rows].join("\r\n");
     return new Response(body, {
       headers: {

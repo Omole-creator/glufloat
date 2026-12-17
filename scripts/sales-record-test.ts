@@ -64,8 +64,7 @@ ok(r.byMonth.reduce((s, m) => s + m.gross, 0) === gross, "months add up to the t
 ok(r.byMethod.reduce((s, m) => s + m.gross, 0) === gross && r.byProduct.reduce((s, m) => s + m.gross, 0) === gross, "methods and products add up");
 ok(r.totals.customers === 5, "5 distinct customers");
 ok(r.totals.newCustomers === 4, "u1 paid before, so 4 are new");
-ok(r.lines.find((l) => l.reference === "R2")?.customer === "C-0001", "customer number by first ever payment");
-ok(r.lines.every((l) => !/u\d/.test(l.customer)), "no user id leaks into the customer column");
+ok(r.lines.every((l) => !("customer" in l) && !JSON.stringify(l).includes("Lagoon") && !/"u\d"/.test(JSON.stringify(l))), "no customer name, number or id on any line");
 ok(buildSalesRecord({ now, payments: [], other: [] }, 1).totals.average === null, "empty record has no average");
 
 if (fails) {

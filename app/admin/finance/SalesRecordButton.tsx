@@ -233,7 +233,7 @@ async function buildPdf(r: SalesRecord): Promise<jsPDF> {
     "Sales are money customers paid Glufloat: Glufloat plan payments, hospital and dietitian plans, and payments from dietitians' patients. Grants, investments and money from the founders are not sales and are not in this record.",
     "Glufloat's business bank account was opened recently, so no bank statement is attached. Card, bank transfer and USSD payments were collected through Paystack. Every Paystack payment has a reference in the list of sales, and each can be checked in Glufloat's Paystack account.",
     "Paystack fees are estimated from Paystack's published local rate (1.5%, plus N100 on N2,500 and above, at most N2,000). The exact fee is on each settlement in Paystack.",
-    "People are shown as customer numbers, not names, to protect their health privacy. Names are kept in Glufloat's records. Hospitals and dietitians' practices are businesses and are named.",
+    "Customers are counted, not listed. No customer's name, number or contact details are in this record.",
     "Test and demo accounts used by the Glufloat team are left out. Dates are Nigerian time (WAT).",
   ];
   const noteLines = notes.map((n) => doc.splitTextToSize(n, W - 2 * M - 10) as string[]);
@@ -257,11 +257,10 @@ async function buildPdf(r: SalesRecord): Promise<jsPDF> {
   const cols: { h: string; w: number; right?: boolean; get: (l: SalesRecord["lines"][number]) => string }[] = [
     { h: "No.", w: 8, get: (l) => String(l.no) },
     { h: "Date", w: 19, get: (l) => shortDay(l.day) },
-    { h: "Reference", w: 31, get: (l) => l.reference || "-" },
-    { h: "Customer", w: 36, get: (l) => l.customer },
-    { h: "Customer type", w: 23, get: (l) => l.customerType },
-    { h: "Product", w: 35, get: (l) => l.product },
-    { h: "Billing", w: 24, get: (l) => l.billing },
+    { h: "Reference", w: 38, get: (l) => l.reference || "-" },
+    { h: "Customer type", w: 30, get: (l) => l.customerType },
+    { h: "Product", w: 50, get: (l) => l.product },
+    { h: "Billing", w: 30, get: (l) => l.billing },
     { h: "Discount", w: 17, right: true, get: (l) => (l.discount ? money(l.discount) : "-") },
     { h: "Amount paid", w: 20, right: true, get: (l) => money(l.amount) },
     { h: "Method", w: 23, get: (l) => l.method },

@@ -10,9 +10,9 @@
  *   dietitian plans, dietitian patients' monthly payments). Grants,
  *   investments and founders' money are never sales.
  * - Our own test and demo accounts are left out (the caller filters them).
- * - A person is a customer NUMBER, never a name or an email: a list of who pays
- *   a diabetes app is a list of who has diabetes. A hospital or a dietitian's
- *   practice is a business and keeps its name.
+ * - No customer is named or numbered (founder, 2026-12-17): the record only
+ *   COUNTS customers. `who` below is used to count them and never leaves
+ *   this file.
  * - Paystack's fee is the published-rate estimate (lib/finance.ts). A bank
  *   transfer against an invoice has no Paystack fee.
  *
@@ -80,7 +80,7 @@ export function salesWindow(months: SalesMonths, now: number): SalesWindow {
 // ---- Input ----------------------------------------------------------------------
 
 export type PlanPaymentIn = {
-  /** user id, else the lowercased email: who paid, for the customer number. */
+  /** user id, else the lowercased email: who paid, only to count customers. */
   payer: string;
   reference: string | null;
   amount: number; // kobo
@@ -111,7 +111,6 @@ export type SaleLine = {
   no: number;
   day: string; // yyyy-mm-dd
   reference: string;
-  customer: string;
   customerType: CustomerType;
   product: string;
   billing: string;
@@ -213,23 +212,9 @@ export function describeOtherSale(s: OtherSaleIn): {
   };
 }
 
-/** "C-0007": a person's customer number, by the order they first ever paid. */
-export function customerNumbers(input: SalesInput): Map<string, string> {
-  const first = new Map<string, number>();
-  const see = (who: string, at: number) => {
-    const cur = first.get(who);
-    if (cur === undefined || at < cur) first.set(who, at);
-  };
-  for (const p of input.payments) see(p.payer, p.paidAt);
-  for (const o of input.other) if (o.patientUser) see(o.patientUser, Date.parse(`${o.receivedOn}T12:00:00Z`));
-  const ordered = [...first].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
-  return new Map(ordered.map(([who], i) => [who, `C-${String(i + 1).padStart(4, "0")}`]));
-}
-
 export function buildSalesRecord(input: SalesInput, months: SalesMonths): SalesRecord {
   const window = salesWindow(months, input.now);
   const inWin = (day: string) => day >= window.fromDay && day <= window.toDay;
-  const numbers = customerNumbers(input);
   type Draft = Omit<SaleLine, "no"> & { at: number; who: string };
   const drafts: Draft[] = [];
 
@@ -243,7 +228,6 @@ export function buildSalesRecord(input: SalesInput, months: SalesMonths): SalesR
       who: p.payer,
       day,
       reference: p.reference ?? "",
-      customer: numbers.get(p.payer) ?? "C-?",
       customerType: "Individual",
       product: d.product,
       billing: d.billing,
@@ -260,13 +244,11 @@ export function buildSalesRecord(input: SalesInput, months: SalesMonths): SalesR
     if (!inWin(o.receivedOn)) continue;
     const d = describeOtherSale(o);
     const fee = d.method === "Paystack" ? paystackFee(o.amount) : 0;
-    const num = o.patientUser ? numbers.get(o.patientUser) : undefined;
     drafts.push({
       at: Date.parse(`${o.receivedOn}T12:00:00Z`),
       who: o.patientUser ?? `org:${d.customer}`,
       day: o.receivedOn,
       reference: d.reference,
-      customer: num ? `${num} (${d.customer.replace(/^Patient of /, "patient of ")})` : d.customer,
       customerType: d.customerType,
       product: d.product,
       billing: d.billing,
