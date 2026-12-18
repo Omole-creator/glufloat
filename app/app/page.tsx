@@ -71,7 +71,7 @@ import {
 } from "@/lib/account";
 import { trackAppOpen } from "@/lib/usage";
 import { accessOnce, clearAccessCache } from "@/lib/useAccess";
-import { personalGreeting, checkBackMessage } from "@/lib/mealtime";
+import { personalGreeting, checkBackMessage, type NamedMeal } from "@/lib/mealtime";
 import { ADD_READING_FOR } from "@/lib/glucoseLog";
 import { readPersonalizationProfile } from "@/lib/personalizationProfile";
 import type { Food } from "@/lib/types";
@@ -302,6 +302,24 @@ export default function AppPage() {
     setActiveTab("meal");
     scrollToPanel();
   };
+
+  // A meal-time reminder opens /app?meal=lunch: Today, on that meal's tab.
+  const [openMeal, setOpenMeal] = useState<NamedMeal | null>(null);
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      const m = url.searchParams.get("meal");
+      if (m !== "breakfast" && m !== "lunch" && m !== "dinner") return;
+      setOpenMeal(m);
+      setActiveTab("todaysmeal");
+      scrollToId("todays-meal");
+      url.searchParams.delete("meal");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch {
+      /* nothing to do */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // The 2-hour reminder opens /app?mealtest=1 (app/api/push/meal-test). Land
   // on the home tab, where the check is, whatever tab was open last time.
@@ -986,6 +1004,7 @@ export default function AppPage() {
                 <TodaysMeal
                   onBuild={buildMeal}
                   onOpenDetails={() => selectTab("personalize")}
+                  openMeal={openMeal}
                   personalize={canUseGoalPersonalization(access)}
                   extras={(mealCalories) => <TodaysExtras show={canUseGoalPersonalization(access)} mealCalories={mealCalories} />}
                 />

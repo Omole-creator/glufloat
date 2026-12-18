@@ -79,9 +79,39 @@ for (const [width, height] of [
   } else {
     console.log(`${width}: no later meal at this hour, later-tab checks skipped`);
   }
+  // The whole day in one list; a row opens its meal.
+  const c3 = page.locator("#todays-meal");
+  await c3.getByRole("button", { name: "See all my meals today" }).click();
+  await page.waitForTimeout(400);
+  const rows = c3.locator("ul.mt-3 > li");
+  ok(`${width}: all meals listed together`, (await rows.count()) === 3);
+  await c3.screenshot({ path: `${OUT}/day-plan-all-${width}.png` });
+  await rows.last().getByRole("button").click();
+  await page.waitForTimeout(400);
+  ok(`${width}: a row opens its meal`, (await c3.getByRole("tab", { name: /^Dinner/ }).getAttribute("aria-selected")) === "true");
+
+  // The meal-time reminder link opens that meal.
+  await page.goto(`${BASE}/app?meal=dinner`, { waitUntil: "networkidle" });
+  try {
+    await page.getByRole("button", { name: "Dismiss" }).first().click({ timeout: 3000 });
+  } catch {}
+  const c4 = page.locator("#todays-meal");
+  await c4.getByRole("tab").first().waitFor({ timeout: 20000 });
+  await page.waitForTimeout(1500);
+  ok(`${width}: reminder link opens dinner`, (await c4.getByRole("tab", { name: /^Dinner/ }).getAttribute("aria-selected")) === "true");
+  ok(`${width}: reminder link is cleaned from the address`, !page.url().includes("meal="));
+
   // Back to the meal of now: the View details button is the normal one.
   await page.locator("#todays-meal").getByRole("tab", { name: /, now$/ }).click();
   await page.waitForTimeout(400);
+  const green = page.locator("#todays-meal").getByRole("button", { name: "Eating now? Save it and test your sugar." });
+  console.log(`${width}: "Eating now?" line ${(await green.count()) > 0 ? "shown (meal not saved yet)" : "not shown (meal already saved today)"}`);
+  if ((await green.count()) > 0) {
+    await page.locator("#todays-meal").screenshot({ path: `${OUT}/day-plan-eating-now-${width}.png` });
+    await green.click();
+    await page.waitForTimeout(1200);
+    ok(`${width}: the line opens the meal with its save button`, (await page.getByRole("button", { name: /I ate this meal/ }).filter({ visible: true }).count()) === 1);
+  }
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   ok(`${width}: no sideways scroll`, wide <= width, String(wide));
   ok(`${width}: no page errors`, errors.length === 0, errors.join(" | "));

@@ -38,13 +38,15 @@ const MEAL_PUSH: Record<NamedMeal, { title: string; body: string }> = {
     title: "Your breakfast is ready.",
     body: "Open Glufloat to see what to eat this morning.",
   },
+  // Founder, 2026-12-18: the day's meals are planned in the morning, so the
+  // lunch and dinner reminders point at the planned meal and the sugar test.
   lunch: {
-    title: "Your lunch is ready.",
-    body: "Open Glufloat to see what to eat this afternoon.",
+    title: "Your planned lunch is ready.",
+    body: "Test your sugar before you eat.",
   },
   dinner: {
-    title: "Your dinner is ready.",
-    body: "Open Glufloat to see what to eat this evening.",
+    title: "Your planned dinner is ready.",
+    body: "Test your sugar before you eat.",
   },
 };
 
@@ -112,7 +114,8 @@ export async function POST(request: Request) {
   const payload = JSON.stringify({
     title: body.title || MEAL_PUSH[meal].title,
     body: body.body || MEAL_PUSH[meal].body,
-    url: "/app",
+    // Opens that meal's tab on the blue card.
+    url: `/app?meal=${meal}`,
   });
 
   const admin = createAdminClient();
