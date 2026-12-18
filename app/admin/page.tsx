@@ -25,6 +25,8 @@ import { fetchAll } from "@/lib/adminFetch";
 import { displayLabel } from "@/lib/foodName";
 import { chatStats } from "@/lib/chatChase";
 import { waitLabel } from "@/lib/chat";
+import { plannedStats, type PlannedRow, type CheckRow } from "@/lib/plannedStats";
+import { isExtraFood } from "@/lib/nextMeal";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +44,8 @@ const USAGE_LABEL: Record<string, string> = {
   reading_logged: "Saved a sugar test",
   hba1c_logged: "Saved a 3-month sugar test",
   doctor_report: "Made a doctor's report",
+  meal_chosen: "Pressed \"Choose this meal\"",
+  eating_now_tap: "Pressed \"Eating now?\" on a planned meal",
 };
 
 export default async function AdminPage({
@@ -234,6 +238,23 @@ export default async function AdminPage({
     };
   });
 
+  // ---- Planned meals ("Choose this meal", 2026-12-18) ----------------------
+  // Read on their own, so before planned-meals-schema.sql (#47) runs this
+  // block says "waiting", never a broken page.
+  const [plannedAll, plannedChecksAll] = await Promise.all([
+    fetchAll<PlannedRow>(() => admin.from("planned_meals").select("user_id,day,meal,food_ids")),
+    fetchAll<CheckRow>(() => admin.from("meal_checks").select("user_id,checked_at,meal,food_ids")),
+  ]);
+  const plannedReady = plannedAll.ok;
+  // The plan's day is a Nigerian date; midday of it decides the period.
+  const plannedRows = plannedAll.rows.filter((r) => real(r.user_id) && inPeriod(`${r.day}T12:00:00+01:00`, period));
+  const planStats = plannedStats(
+    plannedRows,
+    plannedChecksAll.rows.filter((r) => real(r.user_id)),
+    isExtraFood,
+  );
+  const eatingNowTaps = UP.filter((u) => u.event === "eating_now_tap");
+
   // ---- Data a future model learns from -------------------------------------
   // Each read is on its own, so a table that does not exist yet (the migration
   // has not been pasted into Supabase) reads as "waiting", not a broken page.
@@ -338,6 +359,7 @@ export default async function AdminPage({
           { id: "money", label: "Money" },
           { id: "growth", label: "Growth" },
           { id: "usage", label: "How they use it" },
+          { id: "planned", label: "Planned meals" },
           { id: "chats", label: "Chats" },
           { id: "comeback", label: "Do they come back?" },
           { id: "sugar", label: "Sugar tests" },
@@ -431,6 +453,31 @@ export default async function AdminPage({
           <AdminCard title="What people tapped">
             <BarList rows={usageRows} max={10} empty="No taps in this period." />
           </AdminCard>
+        </div>
+      </AdminSection>
+
+      <AdminSection id="planned" title="Planned meals" sub={`"Choose this meal" on Today's meals. ${period.label}.`}>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <AdminTile
+            label="People planning meals"
+            value={plannedReady ? planStats.people.toLocaleString() : "—"}
+            sub={plannedReady ? `${planStats.wholeDays} whole ${planStats.wholeDays === 1 ? "day" : "days"} planned (all 3 meals)` : waiting}
+          />
+          <AdminTile
+            label="Meals chosen"
+            value={plannedReady ? planStats.chosen.toLocaleString() : "—"}
+            sub={plannedReady ? `Breakfast ${planStats.byMeal.breakfast} · Lunch ${planStats.byMeal.lunch} · Dinner ${planStats.byMeal.dinner}` : waiting}
+          />
+          <AdminTile
+            label="Chosen meals then eaten"
+            value={plannedReady ? planStats.eaten.toLocaleString() : "—"}
+            sub={plannedReady ? `${pct(planStats.eaten, planStats.chosen)} of meals chosen` : waiting}
+          />
+          <AdminTile
+            label={'"Eating now?" taps'}
+            value={eatingNowTaps.length.toLocaleString()}
+            sub={`${new Set(eatingNowTaps.map((u) => u.user_id)).size} people`}
+          />
         </div>
       </AdminSection>
 

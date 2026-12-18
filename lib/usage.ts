@@ -22,7 +22,8 @@ export type UsageEvent =
   | "meal_test_completed" // saved the 2-hour test on a started meal
   | "meal_test_skipped" // pressed "I will not test this time" on the 2-hour check
   | "meal_swap" // swapped one food on the blue card ("I don't have this")
-  | "meal_chosen"; // "Choose this meal": added to My Planned Meals Today
+  | "meal_chosen" // "Choose this meal": added to Planned meals
+  | "eating_now_tap"; // "Eating now? Save it and test your sugar." on Planned meals
 
 export async function trackUsage(event: UsageEvent): Promise<void> {
   try {

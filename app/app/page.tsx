@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import {
   Bell,
+  CalendarCheck,
   ClipboardList,
   CreditCard,
   Gift,
@@ -71,7 +72,9 @@ import {
 } from "@/lib/account";
 import { trackAppOpen } from "@/lib/usage";
 import { accessOnce, clearAccessCache } from "@/lib/useAccess";
-import { personalGreeting, checkBackMessage, type NamedMeal } from "@/lib/mealtime";
+import { personalGreeting, checkBackMessage, localDayKey, type NamedMeal } from "@/lib/mealtime";
+import { readPlanned } from "@/lib/plannedMeals";
+import PlannedMeals from "@/components/PlannedMeals";
 import { ADD_READING_FOR } from "@/lib/glucoseLog";
 import { readPersonalizationProfile } from "@/lib/personalizationProfile";
 import type { Food } from "@/lib/types";
@@ -80,6 +83,7 @@ import { BLOG_FOOD_KEY } from "@/lib/blogMeals";
 
 type DashboardTabId =
   | "todaysmeal"
+  | "planned"
   | "personalize"
   | "search"
   | "meal"
@@ -95,7 +99,9 @@ type DashboardTabId =
  * holds what is used every day (Today, My details, Search, Chat) and "More"
  * holds the rest. A computer's left menu shows every section.
  */
-const IN_MORE: ReadonlySet<DashboardTabId> = new Set(["meal", "report", "invite", "reminders", "plan", "password"]);
+// Founder, 2026-12-18: "Planned meals" joins the bar after Today, and Chat
+// moves into More (its unread dot shows on "More").
+const IN_MORE: ReadonlySet<DashboardTabId> = new Set(["meal", "report", "dietitian", "invite", "reminders", "plan", "password"]);
 
 /**
  * How many separate visits this device has made to /app. The "My details"
@@ -128,6 +134,12 @@ const ALL_DASHBOARD_TABS: (DashboardTabDef & { id: DashboardTabId })[] = [
     label: "Today's meal",
     shortLabel: "Today",
     icon: <UtensilsCrossed className="h-4.5 w-4.5" strokeWidth={2.2} />,
+  },
+  {
+    id: "planned",
+    label: "Planned meals",
+    shortLabel: "Planned",
+    icon: <CalendarCheck className="h-4.5 w-4.5" strokeWidth={2.2} />,
   },
   {
     id: "personalize",
@@ -176,8 +188,8 @@ const ALL_DASHBOARD_TABS: (DashboardTabDef & { id: DashboardTabId })[] = [
   },
   {
     id: "plan",
-    label: "My plan",
-    shortLabel: "Plan",
+    label: "My paid plan",
+    shortLabel: "Paid plan",
     icon: <CreditCard className="h-4.5 w-4.5" strokeWidth={2.2} />,
   },
   {
@@ -311,8 +323,15 @@ export default function AppPage() {
       const m = url.searchParams.get("meal");
       if (m !== "breakfast" && m !== "lunch" && m !== "dinner") return;
       setOpenMeal(m);
+      // A chosen meal opens on Planned meals, where its "Eating now?" line is.
       setActiveTab("todaysmeal");
       scrollToId("todays-meal");
+      void readPlanned(localDayKey()).then((list) => {
+        if (list.some((r) => r.meal === m)) {
+          setActiveTab("planned");
+          scrollToPanel();
+        }
+      });
       url.searchParams.delete("meal");
       window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     } catch {
@@ -680,7 +699,14 @@ export default function AppPage() {
   // its sections is open).
   const bottomTabs: DashboardTabDef[] = [
     ...dashboardTabs.filter((t) => !IN_MORE.has(t.id as DashboardTabId)),
-    { id: "more", label: "More", shortLabel: "More", icon: <Menu className="h-4.5 w-4.5" strokeWidth={2.2} /> },
+    {
+      id: "more",
+      label: "More",
+      shortLabel: "More",
+      icon: <Menu className="h-4.5 w-4.5" strokeWidth={2.2} />,
+      // A chat reply waiting: Chat now lives in More.
+      dot: dashboardTabs.some((t) => t.id === "dietitian" && t.dot),
+    },
   ];
   const bottomActive = IN_MORE.has(activeTab) || moreOpen ? "more" : activeTab;
   const moreItems = dashboardTabs
@@ -689,6 +715,7 @@ export default function AppPage() {
       id: t.id,
       label: t.label,
       icon: t.icon,
+      dot: t.dot,
       sub: t.id === "invite" ? "Earn a reward when a friend subscribes" : undefined,
     }));
   const signOut = async () => {
@@ -1002,7 +1029,6 @@ export default function AppPage() {
               />
               <div id="todays-meal" className="scroll-mt-24">
                 <TodaysMeal
-                  onBuild={buildMeal}
                   onOpenDetails={() => selectTab("personalize")}
                   openMeal={openMeal}
                   personalize={canUseGoalPersonalization(access)}
@@ -1064,6 +1090,14 @@ export default function AppPage() {
             {/* Saving sends the person down to today's meal (`onSaved`) so a
                 save is never left ambiguous — the toast confirms it, landing
                 on the meal card confirms it a second, unmissable way. */}
+            <div className={activeTab === "planned" ? "" : "hidden"}>
+              <PlannedMeals
+                personalize={canUseGoalPersonalization(access)}
+                active={activeTab === "planned"}
+                onGoToday={() => selectTab("todaysmeal")}
+              />
+            </div>
+
             <div className={activeTab === "personalize" ? "space-y-4" : "hidden"}>
               {/* Moved here from Today (2026-12-02): each shows only when it
                   has something to ask. */}

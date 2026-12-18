@@ -31,7 +31,7 @@ import {
 } from "./nextMeal";
 import { eatenAtMeal, type EatenToday } from "./history";
 import { oatSkipFor, shownToday, toAvoid } from "./mealRotationMemory";
-import { withStoredSwap, shownPlateWithSwap } from "./mealSwapMemory";
+import { withStoredSwap, shownPlateWithSwap, applySwap, type StoredSwap } from "./mealSwapMemory";
 import { personalRotationKey, type PersonalizationProfile } from "./personalizationProfile";
 import { getFood } from "./search";
 import type { PlateAxes } from "./personalization";
@@ -143,7 +143,13 @@ function starchesElsewhere(env: DayEnv, meal: NamedMeal): Set<string> {
  * One meal of today's plan. `offset` > 0 is "Try another meal": it ignores
  * the kept plate. Writes nothing: the caller remembers what it shows.
  */
-export function planMealToday(env: DayEnv, meal: NamedMeal, offset = 0): PlannedMeal {
+export function planMealToday(
+  env: DayEnv,
+  meal: NamedMeal,
+  offset = 0,
+  /** A plate the person chose (Planned meals): planned on that plate with its own swap. */
+  chosen?: { plateIndex: number; swap: StoredSwap | null },
+): PlannedMeal {
   const p = env.profile;
   const calTarget = mealTargetToday(env, meal);
   const week = weekWithPlan(env, meal);
@@ -163,7 +169,10 @@ export function planMealToday(env: DayEnv, meal: NamedMeal, offset = 0): Planned
     p.swallows,
     env.rules,
     oat,
-    { pin: offset > 0 ? null : shownToday(meal, env.dayKey), avoidStarches: starchesElsewhere(env, meal) },
+    {
+      pin: chosen ? chosen.plateIndex : offset > 0 ? null : shownToday(meal, env.dayKey),
+      avoidStarches: starchesElsewhere(env, meal),
+    },
   );
   const ctx: SwapContext = {
     conditions: p.conditions,
@@ -173,5 +182,25 @@ export function planMealToday(env: DayEnv, meal: NamedMeal, offset = 0): Planned
     calorieTargetForMeal: calTarget,
     oat,
   };
-  return { meal, base, idea: withStoredSwap(meal, env.dayKey, base, ctx), ctx, calTarget };
+  const idea = chosen ? applySwap(meal, env.dayKey, base, ctx, chosen.swap) : withStoredSwap(meal, env.dayKey, base, ctx);
+  return { meal, base, idea, ctx, calTarget };
 }
+
+/** The servings the blue card made bigger today, food id → grams. */
+export function scaledGrams(idea: MealIdea): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (idea.scaledProtein) out[idea.scaledProtein.food.id] = Math.round(idea.scaledProtein.grams);
+  if (idea.scaledSide) out[idea.scaledSide.food.id] = Math.round(idea.scaledSide.grams);
+  if (idea.swapped?.serving) out[idea.swapped.serving.food.id] = Math.round(idea.swapped.serving.grams);
+  return out;
+}
+
+/** The same servings' calories, food id -> kcal. */
+export function scaledKcal(idea: MealIdea): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (idea.scaledProtein) out[idea.scaledProtein.food.id] = Math.round(idea.scaledProtein.calories);
+  if (idea.scaledSide) out[idea.scaledSide.food.id] = Math.round(idea.scaledSide.calories);
+  if (idea.swapped?.serving) out[idea.swapped.serving.food.id] = Math.round(idea.swapped.serving.calories);
+  return out;
+}
+

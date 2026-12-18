@@ -57,12 +57,17 @@ for (const [width, height] of [
     const names = await card.locator("ul li p").allInnerTexts();
     await card.screenshot({ path: `${OUT}/day-plan-later-${width}.png` });
 
-    // View details: the plate opens, but it is saved when it is eaten.
+    // View details opens the meal on its own screen; a later meal is saved when eaten.
     await card.getByRole("button", { name: "View details" }).click();
     await page.waitForTimeout(1200);
-    ok(`${width}: later meal cannot be saved yet`, (await page.getByRole("button", { name: /I ate this meal/ }).filter({ visible: true }).count()) === 0);
-    ok(`${width}: and says when to save it`, (await page.getByText("open it again from Today's meals", { exact: false }).filter({ visible: true }).count()) > 0);
+    const sheet = page.getByRole("dialog", { name: /details/ });
+    ok(`${width}: View details opens its own screen`, (await sheet.count()) === 1);
+    ok(`${width}: later meal cannot be saved yet`, (await sheet.getByRole("button", { name: /I ate this meal/ }).count()) === 0);
+    ok(`${width}: and says when to save it`, (await sheet.getByText("open it again to save it", { exact: false }).count()) > 0);
     await page.screenshot({ path: `${OUT}/day-plan-later-details-${width}.png` });
+    await sheet.getByRole("button", { name: "Close meal details" }).click();
+    await page.waitForTimeout(400);
+    ok(`${width}: still on Today after closing`, await page.locator("#todays-meal").isVisible());
 
     // A reload keeps the same plate.
     await page.reload({ waitUntil: "networkidle" });
@@ -79,45 +84,66 @@ for (const [width, height] of [
   } else {
     console.log(`${width}: no later meal at this hour, later-tab checks skipped`);
   }
-  // Choosing: only chosen meals appear in My Planned Meals Today.
+  // Choosing: only chosen meals appear in Planned meals.
   const c3 = page.locator("#todays-meal");
-  const planList = page.getByRole("region", { name: "My Planned Meals Today" });
-  ok(`${width}: no plan list before choosing`, (await planList.count()) === 0);
+  const goPlanned = async () => {
+    await page.getByRole("button", { name: /Planned/ }).filter({ visible: true }).first().click();
+    await page.waitForTimeout(1200);
+  };
+  const goToday = async () => {
+    await page.getByRole("button", { name: /^Today/ }).filter({ visible: true }).first().click();
+    await page.waitForTimeout(600);
+  };
+  const planned = page.getByRole("region", { name: "Planned meals" });
+  await goPlanned();
+  ok(`${width}: empty Planned meals says what it is for`, (await planned.getByText("Breakfast, lunch and dinner chosen daily will appear here.").count()) === 1);
+  await page.screenshot({ path: `${OUT}/day-plan-planned-empty-${width}.png` });
+  await goToday();
   await c3.getByRole("tab", { name: /later today$/ }).last().click();
   await page.waitForTimeout(300);
   await c3.getByRole("button", { name: "Choose this meal" }).click();
-  await page.waitForTimeout(300);
-  ok(`${width}: chosen later meal is listed alone`, (await planList.locator("li").count()) === 1);
-  ok(`${width}: no Eating now line on a later meal`, (await planList.getByText("Eating now?").count()) === 0);
+  await page.waitForTimeout(800);
+  ok(`${width}: the button says Chosen`, (await c3.getByRole("button", { name: "Chosen" }).count()) === 1);
+  // "Try another meal" keeps the chosen meal, and a second one cannot be chosen.
+  await c3.getByRole("button", { name: "Try another meal" }).click();
+  await page.waitForTimeout(1500);
+  ok(`${width}: a second plate for that meal cannot be chosen`, await c3.getByRole("button", { name: "Already chosen" }).isDisabled());
   await c3.getByRole("tab", { name: /, now$/ }).click();
   await page.waitForTimeout(300);
-  ok(`${width}: the meal of now is not in the list until chosen`, (await planList.locator("li").count()) === 1);
   await c3.getByRole("button", { name: "Choose this meal" }).click();
-  await page.waitForTimeout(500);
-  ok(`${width}: both chosen meals listed`, (await planList.locator("li").count()) === 2);
-  const eat = planList.getByRole("button", { name: "Eating now? Save it and test your sugar." });
+  await page.waitForTimeout(800);
+  await goPlanned();
+  ok(`${width}: both chosen meals listed`, (await planned.locator("article").count()) === 2);
+  ok(`${width}: no arrows, each meal has View details or Eating now`, (await planned.locator("article").count()) === (await planned.getByRole("button", { name: /View details|Eating now/ }).count()));
+  await page.screenshot({ path: `${OUT}/day-plan-planned-${width}.png`, fullPage: true });
+  const eat = planned.getByRole("button", { name: "Eating now? Save it and test your sugar." });
   console.log(`${width}: Eating now line ${(await eat.count()) > 0 ? "shown" : "not shown (meal already saved)"}`);
-  await page.screenshot({ path: `${OUT}/day-plan-chosen-${width}.png`, fullPage: true });
   if ((await eat.count()) > 0) {
+    ok(`${width}: Eating now only on the meal of now`, (await eat.count()) === 1);
     await eat.click();
     await page.waitForTimeout(1200);
-    ok(`${width}: Eating now opens the meal with its save button`, (await page.getByRole("button", { name: /I ate this meal/ }).filter({ visible: true }).count()) === 1);
+    const sh = page.getByRole("dialog", { name: /details/ });
+    ok(`${width}: Eating now opens the meal with its save button`, (await sh.getByRole("button", { name: /I ate this meal/ }).count()) === 1);
+    await sh.getByRole("button", { name: "Close meal details" }).click();
+    await page.waitForTimeout(400);
   }
-  // Back to Today (the save button lives in Check a meal).
-  await page.getByRole("button", { name: /^Today/ }).filter({ visible: true }).first().click();
-  await page.waitForTimeout(600);
-  // A list row opens its meal; "Try another meal" takes it off the list.
-  await planList.locator("li").last().getByRole("button").first().click();
-  await page.waitForTimeout(600);
-  await c3.getByRole("button", { name: "Try another meal" }).click();
-  await page.waitForTimeout(1200);
-  ok(`${width}: a new plate leaves the list`, (await planList.locator("li").count()) === 1);
-  // Unchoose the rest so the next run starts clean.
-  await c3.getByRole("tab", { name: /, now$/ }).click();
-  await page.waitForTimeout(300);
-  await c3.getByRole("button", { name: "Chosen" }).click();
-  await page.waitForTimeout(300);
-  ok(`${width}: unchoosing empties the list`, (await planList.count()) === 0);
+  // Remove, with a question first. Then clean up.
+  for (let i = 0; i < 2; i++) {
+    await planned.getByRole("button", { name: /^Remove .* from my planned meals$/ }).first().click();
+    await page.waitForTimeout(300);
+    if (i === 0) {
+      ok(`${width}: Remove asks first`, (await planned.getByRole("button", { name: "Yes, remove it" }).count()) === 1);
+      await planned.getByRole("button", { name: "No, keep it" }).click();
+      await page.waitForTimeout(300);
+      ok(`${width}: No keeps it`, (await planned.locator("article").count()) === 2);
+      await planned.getByRole("button", { name: /^Remove .* from my planned meals$/ }).first().click();
+      await page.waitForTimeout(300);
+    }
+    await planned.getByRole("button", { name: "Yes, remove it" }).click();
+    await page.waitForTimeout(800);
+  }
+  ok(`${width}: removing empties the list`, (await planned.locator("article").count()) === 0);
+  await goToday();
 
   // The meal-time reminder link opens that meal.
   await page.goto(`${BASE}/app?meal=dinner`, { waitUntil: "networkidle" });

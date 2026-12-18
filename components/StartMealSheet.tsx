@@ -373,7 +373,7 @@ export default function StartMealSheet({
   // "fixed" box to that card instead of the screen: it showed squeezed into
   // the middle of the page instead of filling it.
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex justify-end">
+    <div data-start-meal-sheet className="fixed inset-0 z-[80] flex justify-end">
       <div className="fade-in absolute inset-0 bg-ink/50 backdrop-blur-sm" onClick={close} aria-hidden />
       <div
         role="dialog"

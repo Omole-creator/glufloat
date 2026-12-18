@@ -67,9 +67,13 @@ const VERDICT_UI = {
 
 export default function MealBuilder({
   initialFoods = null,
+  detailsOnly = false,
 }: {
   /** Preload the plate, e.g. from a single-food search or a suggested meal. */
   initialFoods?: Food[] | null;
+  /** A blue-card meal opened with "View details": only the answer, no
+   *  add-a-food box and no remove buttons (the meal is the app's own). */
+  detailsOnly?: boolean;
 } = {}) {
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<MealItem[]>([]);
@@ -218,9 +222,9 @@ export default function MealBuilder({
   const medicineNotes = [...new Set(items.map((i) => i.food.medicineNote).filter(Boolean))];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+    <div className={detailsOnly ? "" : "grid gap-6 lg:grid-cols-[1fr_1fr]"}>
       {/* left: build the food */}
-      <div>
+      <div className={detailsOnly ? "hidden" : ""}>
         <div className="relative">
           <input
             value={query}
@@ -521,7 +525,7 @@ export default function MealBuilder({
                      card): it is saved, with its sugar test, when it is eaten. */
                   <p className="flex items-start gap-2.5 rounded-2xl bg-brand/[0.06] px-4 py-3.5 text-sm font-semibold leading-relaxed text-brand-deep ring-1 ring-inset ring-brand/15">
                     <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
-                    This is your {laterMeal} for later today. When it is time to eat it, open it again from Today&apos;s meals to save it and test your sugar.
+                    This is your {laterMeal} for later today. When it is time to eat it, open it again to save it and test your sugar.
                   </p>
                 ) : ate ? (
                   <span className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-verdict-green/50 bg-verdict-green/10 px-5 py-4 text-sm font-bold text-leaf-deep">

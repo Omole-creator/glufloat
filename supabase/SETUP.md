@@ -311,3 +311,5 @@ month; Send 500 emails a day; Mail up to 5 mailboxes.
 **#45 `invite-earnings-schema.sql`**: invite a friend pays money, not days (`invite_earnings`, `user_bank_accounts`). Run AFTER #21. Until it runs, an inviter still gets the old 5 free days. **Run by the founder 2026-12-02.**
 
 **#46 `emr-schema.sql`**: the hospital records-system (EMR) link: `hospital_patients.hospital_number / emr_share / emr_share_at`, `emr_keys`, `emr_access_log` (server only). Run AFTER #22. Until it runs, the copy-link button still works and nothing else shows. **Run by the founder 2026-12-08.**
+
+**#47 `planned-meals-schema.sql`**: `planned_meals`, the meals a person chose for a day ("Choose this meal", the Planned meals tab), kept on the account. Until it runs, chosen meals are kept on the phone only and /admin shows "waiting for the database update". **Run by the founder 2026-12-18.**

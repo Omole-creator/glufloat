@@ -12,23 +12,23 @@ const KEY = "gf_meal_swap";
 export const SWAP_CHANGED = "gf-meal-swap-changed";
 
 /** `oat` is set instead of from/to when the soup or protein of an oat swallow plate was changed. */
-type Stored = { day: string; meal: NamedMeal; plate: number; from: string; to: string; turn: number; oat?: OatChange };
+export type StoredSwap = { day: string; meal: NamedMeal; plate: number; from: string; to: string; turn: number; oat?: OatChange };
 
-type StoredMap = Partial<Record<NamedMeal, Stored>>;
+type StoredMap = Partial<Record<NamedMeal, StoredSwap>>;
 
 /** Every meal's swap. An older version kept one swap for the whole app. */
 function readAll(): StoredMap {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) || "null") as StoredMap | Stored | null;
+    const v = JSON.parse(localStorage.getItem(KEY) || "null") as StoredMap | StoredSwap | null;
     if (!v) return {};
-    if ("day" in v && typeof (v as Stored).meal === "string") return { [(v as Stored).meal]: v as Stored };
+    if ("day" in v && typeof (v as StoredSwap).meal === "string") return { [(v as StoredSwap).meal]: v as StoredSwap };
     return v as StoredMap;
   } catch {
     return {};
   }
 }
 
-function read(meal: NamedMeal): Stored | null {
+function read(meal: NamedMeal): StoredSwap | null {
   return readAll()[meal] ?? null;
 }
 
@@ -36,7 +36,7 @@ function read(meal: NamedMeal): Stored | null {
  * Remember a swap for one meal (or forget it with null) and tell the page.
  * Each meal keeps its own, since the day's three meals show together.
  */
-export function writeSwap(meal: NamedMeal, s: Stored | null): void {
+export function writeSwap(meal: NamedMeal, s: StoredSwap | null): void {
   try {
     const all = readAll();
     if (s) all[meal] = s;
@@ -50,7 +50,11 @@ export function writeSwap(meal: NamedMeal, s: Stored | null): void {
 
 /** `idea` with today's remembered swap applied, when it was made on this same plate. */
 export function withStoredSwap(meal: NamedMeal, day: string, idea: MealIdea, ctx: SwapContext): MealIdea {
-  const s = read(meal);
+  return applySwap(meal, day, idea, ctx, read(meal));
+}
+
+/** `idea` with this swap applied, when it was made on this same plate today. */
+export function applySwap(meal: NamedMeal, day: string, idea: MealIdea, ctx: SwapContext, s: StoredSwap | null): MealIdea {
   if (!s || s.day !== day || s.meal !== meal || s.plate !== idea.index) return idea;
   if (s.oat) return oatPlateWith(idea, s.oat, ctx);
   return swapInPlate(meal, idea, s.from, ctx, s.turn) ?? idea;
@@ -62,4 +66,22 @@ export function shownPlateWithSwap(meal: NamedMeal, day: string, index: number, 
   if (!s || s.day !== day || s.meal !== meal || s.plate !== index) return plate;
   if (s.oat) return oatPlateIds(plate, s.oat);
   return plate.map((id) => (id === s.from ? s.to : id));
+}
+
+/** Today's swap for a meal, as stored (for saving a chosen meal to the account). */
+export function swapFor(meal: NamedMeal, day: string): StoredSwap | null {
+  const s = read(meal);
+  return s && s.day === day ? s : null;
+}
+
+/** Put a swap saved on the account back on this phone, without telling the page. */
+export function restoreSwap(meal: NamedMeal, s: StoredSwap | null): void {
+  try {
+    const all = readAll();
+    if (s) all[meal] = s;
+    else delete all[meal];
+    localStorage.setItem(KEY, JSON.stringify(all));
+  } catch {
+    /* ignore */
+  }
 }
