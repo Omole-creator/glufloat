@@ -205,7 +205,7 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal className="mb-12 text-center">
             <Label>For your doctor</Label>
-            <h2 className={H2}>Go To Your Next Appointment With A Detailed Report</h2>
+            <h2 className={H2}>Go To Your Next Doctor&apos;s Appointment With A Detailed Report</h2>
           </Reveal>
           <ReportShowcase />
         </div>
@@ -214,27 +214,31 @@ export default function Home() {
       {/* ============ DIFFERENTIATION ============ */}
       <section className="bg-white py-20 sm:py-28">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <Reveal className="text-center">
-            <Label>Why Glufloat</Label>
-            <h2 className={H2}>
-              Other Apps Don&apos;t Know Our Food. Glufloat Does.
-            </h2>
-            <p className={LEAD}>
-              Most food apps were made abroad. They don&apos;t know what we cook or how we eat it.
-              Glufloat was made for our food. It knows over 1,500 of them.
-            </p>
-          </Reveal>
-
-          <div className="mt-14 grid items-stretch gap-5 lg:grid-cols-2">
+          {/* The words sit on the picture, like the other photos on this page
+              (founder, 2026-12-18). Same words as before. */}
+          <div className="grid items-stretch gap-5 lg:grid-cols-2">
             <Reveal direction="left" className="h-full">
-              <div className="h-full overflow-hidden rounded-[28px]">
+              <div className="relative isolate flex h-full min-h-[34rem] flex-col justify-end overflow-hidden rounded-[28px] shadow-[0_30px_60px_-34px_rgba(11,46,92,0.6)]">
                 <Image
                   src="/img/nigerian-table.jpg"
                   alt="A woman smiling behind a full Nigerian table: jollof rice, efo riro, swallow, fried plantain and stew"
                   width={1000}
                   height={700}
-                  className="h-full min-h-72 w-full object-cover"
+                  className="absolute inset-0 -z-10 h-full w-full object-cover object-top"
                 />
+                <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0b2e5c] from-15% via-[#0b2e5c]/70 via-50% to-transparent to-75%" />
+                <div className="p-7 sm:p-9">
+                  <span className="inline-flex w-fit items-center rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white ring-1 ring-inset ring-white/30">
+                    Why Glufloat
+                  </span>
+                  <h2 className="mt-4 text-balance font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-[2.3rem]">
+                    Other Apps Don&apos;t Know Our Food. Glufloat Does.
+                  </h2>
+                  <p className="mt-4 text-lg leading-relaxed text-white/85">
+                    Most food apps were made abroad. They don&apos;t know what we cook or how we eat it.
+                    Glufloat was made for our food. It knows over 1,500 of them.
+                  </p>
+                </div>
               </div>
             </Reveal>
 

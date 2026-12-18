@@ -12,12 +12,8 @@ export default function ReportShowcase() {
     <div className="grid items-stretch gap-5 lg:grid-cols-[1.35fr_1fr]">
       <Reveal direction="left" className="h-full">
         <div className="h-full rounded-[28px] bg-white p-6 text-center shadow-[0_24px_50px_-32px_rgba(11,46,92,0.45)] ring-1 ring-ink/[0.05] sm:p-8">
-          <h3 className="mx-auto max-w-md font-display text-2xl font-bold leading-tight text-ink">
-            Your Doctor Sees What You Ate, And What It Did To Your Sugar
-          </h3>
-          <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-ink-soft">
-            Each meal, how much you ate, and your sugar before and 2 hours after. Send it on
-            WhatsApp or save it as a PDF to print.
+          <p className="mx-auto max-w-md text-lg leading-relaxed text-ink-soft">
+            Your doctor sees what you ate, and what each meal did to your sugar level, all in one PDF report.
           </p>
 
           {/* The real report being made, in a phone. */}

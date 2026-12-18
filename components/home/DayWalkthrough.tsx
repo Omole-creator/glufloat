@@ -21,7 +21,7 @@ type Step = { title: string; text: string; frames: { src: string; alt: string }[
 const STEPS: Step[] = [
   {
     title: "Plan your day",
-    text: "Each morning Glufloat picks your breakfast, lunch and dinner. Open any meal and choose it.",
+    text: "Every morning, Glufloat picks your breakfast, lunch and dinner. Open any meal and choose the one you want.",
     frames: [
       { src: "/img/app-screens/day-meals.jpg", alt: "Glufloat's Today's meals card with breakfast, lunch and dinner, each with a Tap to open button" },
       { src: "/img/app-screens/day-choose.jpg", alt: "Dinner opened on Glufloat, showing eba, okra soup and fish, with the Chosen button" },
@@ -29,17 +29,17 @@ const STEPS: Step[] = [
   },
   {
     title: "Keep your plan in one place",
-    text: "The meals you chose wait in Planned meals, ready when it is time to eat.",
+    text: "Every meal you choose is saved in Planned meals. When it is time to eat, open it there.",
     frames: [{ src: "/img/app-screens/day-planned.jpg", alt: "Glufloat's Planned meals page listing the day's chosen breakfast and lunch, both saved" }],
   },
   {
     title: "Test, then eat",
-    text: "If you have a strip, type the number on your meter before the first bite. Testing is always up to you.",
+    text: "Check your sugar before you start eating, and type the number in. You can skip this if you want.",
     frames: [{ src: "/img/app-screens/day-test.jpg", alt: "Glufloat asking for the sugar test before eating, with 118 typed in" }],
   },
   {
     title: "See what the meal did",
-    text: "Two hours later, see your sugar before and after the meal, side by side.",
+    text: "Check your sugar again 2 hours after eating. Glufloat shows both numbers, so you can see how the meal changed your sugar.",
     frames: [{ src: "/img/app-screens/day-result.jpg", alt: "Glufloat's Meal test complete card: 116 before eating, 158 two hours after" }],
   },
 ];
@@ -112,14 +112,6 @@ export default function DayWalkthrough() {
             );
           })}
         </ol>
-        <button
-          type="button"
-          onClick={() => setPlaying((p) => !p)}
-          className="mt-4 inline-flex items-center gap-2 border-b border-ink/30 pb-0.5 text-sm font-semibold text-ink"
-        >
-          {playing ? <Pause className="h-3.5 w-3.5" aria-hidden /> : <Play className="h-3.5 w-3.5" aria-hidden />}
-          {playing ? "Pause the walkthrough" : "Play the walkthrough"}
-        </button>
       </div>
 
       {/* The phone: every screen stacked, the current one shown. */}
@@ -142,6 +134,18 @@ export default function DayWalkthrough() {
           {STEPS.map((s, i) => (
             <span key={s.title} className={`h-1.5 rounded-full transition-all duration-300 ${i === step ? "w-6 bg-brand" : "w-1.5 bg-ink/20"}`} />
           ))}
+        </div>
+        {/* Stop or start the moving demonstration (founder, 2026-12-18: a
+            button in the middle, not a link on the left). */}
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setPlaying((p) => !p)}
+            className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-bold text-brand-deep shadow-sm ring-1 ring-ink/[0.08] transition-colors hover:bg-brand/[0.05]"
+          >
+            {playing ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}
+            {playing ? "Stop the demonstration" : "Start the demonstration"}
+          </button>
         </div>
       </div>
 
