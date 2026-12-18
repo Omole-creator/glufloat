@@ -181,8 +181,10 @@ await page.waitForTimeout(300);
 // ---- 4. search: eba -> yellow ----------------------------------------------
 // The /app home now leads with today's meal, and the tools sit behind three
 // cards under it, so search has to be opened before it can be typed into.
+// Today's meals (2026-12-18): breakfast, lunch and dinner as rows, all closed
+// until tapped; the meal of right now is the one marked "now".
 await check("today's meal leads the page", async () =>
-  visible(page.getByRole("button", { name: "View details" })),
+  visible(page.getByRole("button", { name: /^(Breakfast|Lunch|Dinner), now$/ })),
 );
 await page.getByRole("button", { name: "Search any food" }).click();
 await page.waitForTimeout(400);
