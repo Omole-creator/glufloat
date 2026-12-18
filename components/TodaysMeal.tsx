@@ -755,8 +755,14 @@ export default function TodaysMeal({
                       </span>
                     )}
                   </span>
-                  {!isOpen && w === "now" ? (
-                    <span aria-hidden className="tap-open flex shrink-0 items-center gap-1 rounded-full bg-leaf px-3 py-1.5 text-xs font-bold text-white">
+                  {/* "Tap to open" on every closed meal, so people know lunch and
+                      dinner open too (founder). Only the meal of right now blinks:
+                      three blinking pills at once would compete. */}
+                  {!isOpen ? (
+                    <span
+                      aria-hidden
+                      className={`${w === "now" ? "tap-open bg-leaf text-white" : "bg-white/15 text-white ring-1 ring-inset ring-white/30"} flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold`}
+                    >
                       Tap to open
                     </span>
                   ) : (

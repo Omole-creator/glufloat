@@ -50,7 +50,7 @@ for (const [width, height] of [
   ok(`${width}: three meal rows`, (await tabs.count()) === 3);
   const now = card.getByRole("button", { name: /, now$/ });
   ok(`${width}: every meal starts closed`, (await card.locator('[aria-expanded="true"]').count()) === 0);
-  ok(`${width}: the meal of now blinks Tap to open`, (await now.count()) === 1 && (await card.getByText("Tap to open").count()) === 1);
+  ok(`${width}: every closed meal says Tap to open, only the meal of now blinks`, (await now.count()) === 1 && (await card.getByText("Tap to open").count()) === 3 && (await card.locator(".tap-open").count()) === 1);
   await card.screenshot({ path: `${OUT}/day-plan-now-${width}.png` });
 
   const later = card.getByRole("button", { name: /later today$/ });
