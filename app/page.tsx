@@ -6,7 +6,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Reveal from "@/components/Reveal";
 import TrafficLight from "@/components/TrafficLight";
-import DayTimeline from "@/components/home/DayTimeline";
+import DayWalkthrough from "@/components/home/DayWalkthrough";
 import ReportShowcase from "@/components/home/ReportShowcase";
 import FoodStrip from "@/components/home/FoodStrip";
 import FAQ from "@/components/FAQ";
@@ -160,19 +160,7 @@ export default function Home() {
             </p>
           </Reveal>
 
-          <DayTimeline />
-
-          <Reveal delay={120}>
-            <div className="mt-14 overflow-hidden rounded-[32px] shadow-[0_30px_70px_-40px_rgba(11,46,92,0.6)]">
-              <Image
-                src="/img/family-meal.jpg"
-                alt="An older couple laughing together over a meal of grilled chicken, brown rice, fish and vegetables"
-                width={1400}
-                height={980}
-                className="h-auto max-h-[520px] w-full object-cover"
-              />
-            </div>
-          </Reveal>
+          <DayWalkthrough />
         </div>
       </section>
 
@@ -319,31 +307,37 @@ export default function Home() {
       {/* ============ TESTIMONIALS ============ */}
       <Testimonials />
 
-      {/* ============ JOY BAND ============ */}
+      {/* ============ JOY BAND ============
+          The photo and the words as one (founder, 2026-12-18, after gamms.app):
+          the words sit on the picture, not beside it. Same words as before. */}
       <section className="bg-[#F4F7FB] py-20 sm:py-28">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid items-center gap-10 rounded-[32px] bg-white p-6 shadow-[0_24px_50px_-32px_rgba(11,46,92,0.45)] ring-1 ring-ink/[0.05] sm:p-10 lg:grid-cols-2">
-            <Reveal direction="left">
-              <div className="overflow-hidden rounded-[24px]">
-                <Image
-                  src="/img/kitchen-joy.jpg"
-                  alt="A woman smiling in her kitchen over a bowl of salad, with fish, vegetables and fruit on the counter"
-                  width={760}
-                  height={720}
-                  className="h-[22rem] w-full object-cover object-center sm:h-[26rem]"
-                />
+          <Reveal>
+            <div className="relative isolate overflow-hidden rounded-[32px] shadow-[0_30px_70px_-40px_rgba(11,46,92,0.6)]">
+              <Image
+                src="/img/kitchen-joy.jpg"
+                alt="A woman smiling in her kitchen over a bowl of salad, with fish, vegetables and fruit on the counter"
+                width={1400}
+                height={900}
+                className="absolute inset-y-0 right-0 -z-10 h-full w-full object-cover object-top sm:w-[62%]"
+              />
+              <div aria-hidden className="absolute inset-0 -z-20 bg-[#0b2e5c]" />
+              <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0b2e5c] via-[#0b2e5c]/70 to-[#0b2e5c]/10 sm:bg-gradient-to-r sm:from-[#0b2e5c] sm:from-40% sm:via-[#0b2e5c]/60 sm:via-55% sm:to-transparent sm:to-80%" />
+              <div className="flex min-h-[34rem] flex-col justify-end p-7 sm:min-h-[30rem] sm:max-w-xl sm:justify-center sm:p-12">
+                <span className="inline-flex w-fit items-center rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white ring-1 ring-inset ring-white/30">
+                  Your food, your joy
+                </span>
+                <h2 className="mt-4 text-balance font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-[2.6rem]">
+                  This Joy Can Be Yours Too
+                </h2>
+                <p className="mt-4 max-w-md text-lg leading-relaxed text-white/85">
+                  You don&apos;t have to be afraid of your food. Eat what you love, the right way, and
+                  feel good after your meal.
+                </p>
+                <TrialCta className="group mt-8 inline-flex w-fit items-center gap-2 rounded-full bg-leaf px-7 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
               </div>
-            </Reveal>
-            <Reveal direction="right" delay={120} className="text-center">
-              <Label>Your food, your joy</Label>
-              <h2 className={H2}>This Joy Can Be Yours Too</h2>
-              <p className={LEAD}>
-                You don&apos;t have to be afraid of your food. Eat what you love, the right way, and
-                feel good after your meal.
-              </p>
-              <TrialCta className="group mt-8 inline-flex items-center gap-2 rounded-full bg-leaf px-7 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
-            </Reveal>
-          </div>
+            </div>
+          </Reveal>
         </div>
       </section>
 

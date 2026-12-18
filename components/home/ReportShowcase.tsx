@@ -1,17 +1,13 @@
 import { MessageCircle, Stethoscope } from "lucide-react";
 import Reveal from "@/components/Reveal";
+import ReportPhone from "./ReportPhone";
 
 /**
  * The doctor's report and the dietitian, side by side: the two things that
- * happen after the meal. The report rows use the same example plates as the
- * day cards above, so the page tells one story.
+ * happen after the meal. The report is shown in a phone (ReportPhone), from
+ * real screenshots of the app and of the PDF it makes.
  */
 export default function ReportShowcase() {
-  const rows = [
-    { d: "2 Oct", m: "Moi moi and eggs", b: 104, a: 118, c: "+14" },
-    { d: "4 Oct", m: "Beans porridge, eggs", b: 108, a: 132, c: "+24" },
-    { d: "6 Oct", m: "Oat swallow, okra soup", b: 110, a: 128, c: "+18" },
-  ];
   return (
     <div className="grid items-stretch gap-5 lg:grid-cols-[1.35fr_1fr]">
       <Reveal direction="left" className="h-full">
@@ -24,35 +20,11 @@ export default function ReportShowcase() {
             WhatsApp or save it as a PDF to print.
           </p>
 
-          {/* A small copy of the report itself. */}
-          <div className="mt-7 overflow-hidden rounded-2xl text-left ring-1 ring-ink/[0.07]">
-            <div className="flex items-center justify-between bg-[#F4F7FB] px-4 py-3">
-              <span className="font-display text-sm font-bold text-ink">Meal and sugar report</span>
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-ink-soft ring-1 ring-ink/[0.06]">
-                October
-              </span>
-            </div>
-            <div className="grid grid-cols-[1fr_2.4rem_2.4rem_2.8rem] sm:grid-cols-[3.2rem_1fr_2.6rem_2.6rem_2.8rem] gap-x-2 px-4 py-2 text-[11px] font-semibold text-ink-soft">
-              <span className="hidden sm:block">Date</span>
-              <span>Meal</span>
-              <span className="text-right">Before</span>
-              <span className="text-right">2 hrs</span>
-              <span className="text-right">Change</span>
-            </div>
-            {rows.map((r) => (
-              <div
-                key={r.d}
-                className="grid grid-cols-[1fr_2.4rem_2.4rem_2.8rem] sm:grid-cols-[3.2rem_1fr_2.6rem_2.6rem_2.8rem] gap-x-2 border-t border-ink/[0.06] px-4 py-2.5 text-xs text-ink"
-              >
-                <span className="hidden text-ink-soft sm:block">{r.d}</span>
-                <span className="truncate font-semibold">{r.m}</span>
-                <span className="text-right tabular-nums">{r.b}</span>
-                <span className="text-right tabular-nums">{r.a}</span>
-                <span className="text-right font-bold tabular-nums text-brand">{r.c}</span>
-              </div>
-            ))}
+          {/* The real report being made, in a phone. */}
+          <div className="mt-8">
+            <ReportPhone />
           </div>
-          <p className="mt-3 text-xs text-ink-soft">An example report. Numbers in mg/dL.</p>
+          <p className="mt-2 text-xs text-ink-soft">An example report from the Glufloat app. Numbers in mg/dL.</p>
         </div>
       </Reveal>
 
