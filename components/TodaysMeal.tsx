@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { RefreshCw, ArrowRight, ArrowLeftRight, Sunrise, Sun, Moon, Check, Flame, Route, UserRound, Wheat, ListChecks, Utensils } from "lucide-react";
+import { RefreshCw, ArrowRight, ArrowLeftRight, Sunrise, Sun, Moon, Check, Flame, Route, UserRound, Wheat, ListChecks, Utensils, Plus } from "lucide-react";
 import FoodIcon from "./FoodIcon";
 import { currentMeal, localDayKey, type NamedMeal } from "@/lib/mealtime";
 import { isOatPlate, oatFoodKind, oatNextChoice, oatPlateWith, mealIdeaCalories, mealIdeaCarbs, mealIdeaFoodsForBuilder, ideasFor, isExtraFood, swapInPlate, swappableFoods, type MealIdea } from "@/lib/nextMeal";
@@ -18,7 +18,7 @@ import { nextEatenMeal } from "@/lib/mealPattern";
 import { readPersonalizationProfile, PERSONALIZATION_CHANGED, type PersonalizationProfile } from "@/lib/personalizationProfile";
 import { biasVector, type PlateAxes } from "@/lib/personalization";
 import { clinicalTarget } from "@/lib/tdee";
-import { clearShownToday, markOatSkipped, writeOatShown, writeShown, writeSkipped, shownToday } from "@/lib/mealRotationMemory";
+import { chosenToday, setChosen, clearShownToday, markOatSkipped, writeOatShown, writeShown, writeSkipped, shownToday } from "@/lib/mealRotationMemory";
 import { logImpression, rememberSuggested, type ImpressionPlate } from "@/lib/mealImpressions";
 import { DAY_PLAN_CHANGED, MEAL_ORDER, mealsOfDay, mealWhen, planMealToday, type DayEnv, type PlannedMeal } from "@/lib/dayPlan";
 
@@ -149,10 +149,10 @@ export default function TodaysMeal({
   const [needsDetails, setNeedsDetails] = useState<boolean | null>(null);
   // Whether "View details" should pulse because a swap's new size is shown there.
   const [pulseDetails, setPulseDetails] = useState(false);
-  // "See all my meals today": the day's meals listed together.
-  const [showAll, setShowAll] = useState(false);
-  // Has the meal of right now been saved yet? (null while unknown)
-  const [savedNow, setSavedNow] = useState<boolean | null>(null);
+  // The meals they chose for today ("Choose this meal"), and the meals
+  // already saved today (a real meal, not only extras).
+  const [chosen, setChosenState] = useState<NamedMeal[]>([]);
+  const [saved, setSaved] = useState<Set<NamedMeal>>(new Set());
 
   // Conditions are free on every tier (safety), goals and activity are gated.
   const bias = useCallback((): PlateAxes | null => {
@@ -221,6 +221,7 @@ export default function TodaysMeal({
     setView(clock);
     setDayKey(dk);
     setMeals(mealsOfDay(profile.mealPattern));
+    setChosenState(chosenToday(dk) as NamedMeal[]);
     return { clock, dk };
   }, []);
 
@@ -242,18 +243,18 @@ export default function TodaysMeal({
   useEffect(() => {
     if (openMeal && meals.includes(openMeal)) {
       setView(openMeal);
-      setShowAll(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openMeal]);
 
-  // Whether the meal of right now is saved (extras alone do not count).
+  // Which meals are saved today (extras alone do not count).
   useEffect(() => {
     if (!clockMeal || !dayKey) return;
     let live = true;
     const check = () =>
       todaysEaten().then((rows) => {
-        if (live) setSavedNow(rows.some((r) => r.meal === clockMeal && r.foodIds.some((id) => !isExtraFood(id))));
+        if (!live) return;
+        setSaved(new Set(rows.filter((r) => r.foodIds.some((id) => !isExtraFood(id))).map((r) => r.meal)));
       });
     check();
     window.addEventListener(INTAKE_CHANGED, check);
@@ -414,13 +415,27 @@ export default function TodaysMeal({
       return { ...all, [m]: { ...cur, idea: next, base: newBase ?? cur.base } };
     });
 
-  const openDetails = () => {
+  const openDetailsFor = (m: NamedMeal) => {
+    const pm = plans[m];
+    if (!pm) return;
     void trackUsage("check_this_meal");
-    const plate = impressionPlate(meal, dayKey, idea, planned.calTarget);
+    const plate = impressionPlate(m, dayKey, pm.idea, pm.calTarget);
     logImpression(plate, "details");
-    rememberSuggested(plate, scaledGrams(idea), scaledKcal(idea));
+    rememberSuggested(plate, scaledGrams(pm.idea), scaledKcal(pm.idea));
     setPulseDetails(false);
-    onBuild(mealIdeaFoodsForBuilder(idea));
+    onBuild(mealIdeaFoodsForBuilder(pm.idea));
+  };
+  const openDetails = () => openDetailsFor(meal);
+
+  const isChosen = chosen.includes(meal);
+  const toggleChosen = () => {
+    if (!isChosen) void trackUsage("meal_chosen");
+    setChosenState(setChosen(dayKey, meal, !isChosen) as NamedMeal[]);
+  };
+  const openMealTab = (m: NamedMeal) => {
+    setView(m);
+    setPulseDetails(false);
+    document.getElementById("todays-meal")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const another = () => {
@@ -432,6 +447,8 @@ export default function TodaysMeal({
     if (isOatPlate(base)) markOatSkipped(dayKey, meal);
     writeSwap(meal, null);
     setPulseDetails(false);
+    // A new plate is a new choice: it leaves My Planned Meals Today.
+    if (isChosen) setChosenState(setChosen(dayKey, meal, false) as NamedMeal[]);
     const n = (offsetsRef.current[meal] ?? 0) + 1;
     offsetsRef.current[meal] = n;
     void buildEnv(clockMeal, dayKey).then((env) => {
@@ -470,12 +487,15 @@ export default function TodaysMeal({
     setPulseDetails(false);
   };
 
+  const chosenList = meals.filter((m) => chosen.includes(m) && plans[m]);
+
   return (
-    /* Brand blue, the same canvas as the landing hero, because this card IS the
+    <>
+    {/* Brand blue, the same canvas as the landing hero, because this card IS the
        hero of /app. Redesigned 2026-10-25 with the same words: the plate is a
        list of foods (each swappable one has its own "Change" button; the words
        were "I don't have", which read as "leave it out", founder 2026-10-25), the numbers are large, and "View
-       details" is one big white button that clearly opens the rest. */
+       details" is one big white button that clearly opens the rest. */}
     <section className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-b from-[#0d3568] via-[#134b85] to-[#1b5faa] shadow-[0_24px_60px_-22px_rgba(12,42,71,0.65)]">
       <div className="dots-light pointer-events-none absolute inset-x-0 top-0 h-48 opacity-30" aria-hidden />
       <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-white/10 blur-3xl" aria-hidden />
@@ -512,13 +532,12 @@ export default function TodaysMeal({
                 aria-selected={active}
                 aria-label={`${MEAL_LABEL[m]}, ${w === "now" ? "now" : w === "past" ? "earlier today" : "later today"}`}
                 onClick={() => {
-                  setShowAll(false);
                   if (active) return;
                   setView(m);
                   setPulseDetails(false);
                 }}
                 className={`flex flex-col items-center gap-0.5 rounded-xl px-1 py-2 transition-all ${
-                  active && !showAll ? "bg-white text-brand-deep shadow-[0_8px_18px_-10px_rgba(0,0,0,0.6)]" : "text-white/85 hover:bg-white/10"
+                  active ? "bg-white text-brand-deep shadow-[0_8px_18px_-10px_rgba(0,0,0,0.6)]" : "text-white/85 hover:bg-white/10"
                 }`}
               >
                 <Icon className="h-5 w-5" strokeWidth={2.2} aria-hidden />
@@ -526,7 +545,7 @@ export default function TodaysMeal({
                 <span
                   aria-hidden
                   className={`rounded-full px-1.5 text-[10px] font-bold uppercase tracking-wide ${
-                    w === "now" ? "bg-leaf text-white" : active && !showAll ? "text-ink-soft" : "text-white/55"
+                    w === "now" ? "bg-leaf text-white" : active ? "text-ink-soft" : "text-white/55"
                   }`}
                 >
                   {tag}
@@ -536,56 +555,6 @@ export default function TodaysMeal({
           })}
         </div>
 
-        {/* The whole day in one list, for anyone who planned it in the morning. */}
-        <button
-          type="button"
-          onClick={() => setShowAll((v) => !v)}
-          aria-expanded={showAll}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-2 text-sm font-bold text-white/90 underline decoration-white/40 underline-offset-4 transition-colors hover:text-white hover:decoration-white"
-        >
-          <ListChecks className="h-4 w-4" strokeWidth={2.4} aria-hidden />
-          {showAll ? "Show one meal at a time" : "See all my meals today"}
-        </button>
-
-        {showAll ? (
-          <ul className="mt-3 space-y-2.5">
-            {meals.map((m) => {
-              const pm = plans[m];
-              if (!pm) return null;
-              const Icon = MEAL_ICON[m];
-              const w = mealWhen(m, clockMeal);
-              return (
-                <li key={m}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setView(m);
-                      setShowAll(false);
-                      setPulseDetails(false);
-                    }}
-                    className="flex w-full items-start gap-3 rounded-2xl bg-white/[0.08] p-3.5 text-left ring-1 ring-inset ring-white/15 transition-colors hover:bg-white/[0.14]"
-                  >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
-                      <Icon className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="font-display text-lg font-bold text-white">{MEAL_LABEL[m]}</span>
-                        {w === "now" && <span className="rounded-full bg-leaf px-1.5 text-[10px] font-bold uppercase tracking-wide text-white">Now</span>}
-                      </span>
-                      <span className="mt-0.5 block text-sm leading-snug text-white/90">{line(pm.idea.names)}</span>
-                      <span className="mt-1 block text-xs font-semibold text-white/65">
-                        {mealIdeaCarbs(pm.idea)}g carbs · {mealIdeaCalories(pm.idea)} kcal
-                      </span>
-                    </span>
-                    <ArrowRight className="mt-2 h-5 w-5 shrink-0 text-white/70" aria-hidden />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-        <>
         {/* What a later or earlier tab is for, in one line. */}
         {when !== "now" && (
           <p className="mt-3 text-sm leading-relaxed text-white/85">
@@ -704,20 +673,6 @@ export default function TodaysMeal({
 
         {/* One big white button that plainly opens the rest; "Try another
             meal" is the quiet second choice under it. */}
-        {/* The meal of right now, not saved yet: one green line that leads
-            to saving it with its sugar test (founder, 2026-12-18). */}
-        {when === "now" && savedNow === false && (
-          <button
-            type="button"
-            onClick={openDetails}
-            className="mt-5 flex w-full items-center gap-2.5 rounded-2xl bg-leaf px-4 py-3 text-left text-sm font-bold text-white shadow-[0_10px_22px_-12px_rgba(62,155,79,0.9)] transition-transform hover:-translate-y-0.5"
-          >
-            <Utensils className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden />
-            <span className="min-w-0 flex-1">Eating now? Save it and test your sugar.</span>
-            <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2.6} aria-hidden />
-          </button>
-        )}
-
         <div className="mt-5 space-y-2.5">
           <button
             onClick={openDetails}
@@ -728,21 +683,103 @@ export default function TodaysMeal({
               <ArrowRight className="details-nudge h-5 w-5" strokeWidth={2.6} />
             </span>
           </button>
-          <button
-            onClick={another}
-            className="group flex w-full items-center justify-center gap-2 rounded-2xl bg-white/10 px-5 py-3.5 text-base font-bold text-white ring-2 ring-inset ring-white/50 transition-all hover:bg-white/20 hover:ring-white active:scale-[0.99]"
-          >
-            <RefreshCw className="h-5 w-5 transition-transform duration-500 group-hover:rotate-180" strokeWidth={2.4} /> Try another meal
-          </button>
+          {/* "Choose this meal" puts it in My Planned Meals Today (under the
+              card). It shares one row with "Try another meal", so the card
+              gains no extra row. An earlier meal can no longer be chosen. */}
+          <div className={`grid gap-2.5 ${when === "past" ? "grid-cols-1" : "grid-cols-2"}`}>
+            {when !== "past" && (
+              <button
+                type="button"
+                onClick={toggleChosen}
+                aria-pressed={isChosen}
+                className={`flex items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-1 py-3.5 text-sm font-bold sm:gap-1.5 transition-all active:scale-[0.99] sm:text-base ${
+                  isChosen
+                    ? "bg-leaf text-white ring-2 ring-inset ring-leaf"
+                    : "bg-white/10 text-white ring-2 ring-inset ring-white/50 hover:bg-white/20 hover:ring-white"
+                }`}
+              >
+                {isChosen ? (
+                  <>
+                    <Check className="h-5 w-5" strokeWidth={3} aria-hidden /> Chosen
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" strokeWidth={2.6} aria-hidden /> Choose this meal
+                  </>
+                )}
+              </button>
+            )}
+            <button
+              onClick={another}
+              className="group flex items-center justify-center gap-1 whitespace-nowrap rounded-2xl bg-white/10 px-1 py-3.5 text-sm font-bold text-white ring-2 ring-inset ring-white/50 transition-all hover:bg-white/20 hover:ring-white active:scale-[0.99] sm:gap-1.5 sm:text-base"
+            >
+              <RefreshCw className="h-4 w-4 shrink-0 sm:h-5 sm:w-5 transition-transform duration-500 group-hover:rotate-180" strokeWidth={2.4} aria-hidden /> Try another meal
+            </button>
+          </div>
         </div>
 
         {/* The extra food for today, folded behind one button (founder,
             2026-12-05: the green card under the blue one made Today hard to
             follow). TodaysExtras renders nothing when there is nothing extra. */}
         {when === "now" && extras?.(mealCalories)}
-        </>
-        )}
       </div>
     </section>
+
+    {/* My Planned Meals Today: only the meals they chose, under the card.
+        The meal of right now, chosen and not saved yet, carries the one
+        "Eating now?" line (founder, 2026-12-18). */}
+    {chosenList.length > 0 && (
+      <section aria-label="My Planned Meals Today" className="mt-4 rounded-[28px] bg-white p-4 shadow-[0_18px_40px_-24px_rgba(12,42,71,0.45)] ring-1 ring-line sm:p-5">
+        <p className="flex items-center gap-2 font-display text-lg font-bold text-ink">
+          <ListChecks className="h-5 w-5 text-brand" strokeWidth={2.4} aria-hidden /> My Planned Meals Today
+        </p>
+        <ul className="mt-3 divide-y divide-line">
+          {chosenList.map((m) => {
+            const pm = plans[m]!;
+            const Icon = MEAL_ICON[m];
+            const w = mealWhen(m, clockMeal);
+            const done = saved.has(m);
+            return (
+              <li key={m} className="py-3 first:pt-0 last:pb-0">
+                <button type="button" onClick={() => openMealTab(m)} className="flex w-full items-start gap-3 text-left">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                    <Icon className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="font-display text-base font-bold text-ink">{MEAL_LABEL[m]}</span>
+                      {done ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-leaf/10 px-2 text-[11px] font-bold text-leaf-deep">
+                          <Check className="h-3 w-3" strokeWidth={3} aria-hidden /> Saved
+                        </span>
+                      ) : w === "now" ? (
+                        <span className="rounded-full bg-leaf px-1.5 text-[10px] font-bold uppercase tracking-wide text-white">Now</span>
+                      ) : null}
+                    </span>
+                    <span className="mt-0.5 block text-sm leading-snug text-ink-soft">{line(pm.idea.names)}</span>
+                    <span className="mt-0.5 block text-xs font-semibold text-ink-soft/80">
+                      {mealIdeaCarbs(pm.idea)}g carbs · {mealIdeaCalories(pm.idea)} kcal
+                    </span>
+                  </span>
+                  <ArrowRight className="mt-2.5 h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
+                </button>
+                {w === "now" && !done && (
+                  <button
+                    type="button"
+                    onClick={() => openDetailsFor(m)}
+                    className="cta-pulse mt-3 flex w-full items-center gap-2.5 rounded-2xl bg-leaf px-4 py-3 text-left text-sm font-bold text-white"
+                  >
+                    <Utensils className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden />
+                    <span className="min-w-0 flex-1">Eating now? Save it and test your sugar.</span>
+                    <ArrowRight className="h-4 w-4 shrink-0" strokeWidth={2.6} aria-hidden />
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )}
+    </>
   );
 }

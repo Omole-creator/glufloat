@@ -146,3 +146,30 @@ export function clearShownToday(meals: string[], day: string): void {
     /* ignore */
   }
 }
+
+// The meals a person CHOSE for today ("Choose this meal" on the blue card,
+// 2026-12-18): the ones listed in "My Planned Meals Today". On the device.
+const CHOSEN_KEY = "gf_meal_chosen";
+type Chosen = { day: string; meals: string[] };
+
+/** The meals chosen today, in no particular order. */
+export function chosenToday(day: string): string[] {
+  try {
+    const c = JSON.parse(localStorage.getItem(CHOSEN_KEY) || "null") as Chosen | null;
+    return c && c.day === day && Array.isArray(c.meals) ? c.meals : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Choose (or unchoose) a meal for today. Returns the new list. */
+export function setChosen(day: string, meal: string, on: boolean): string[] {
+  const now = chosenToday(day).filter((m) => m !== meal);
+  if (on) now.push(meal);
+  try {
+    localStorage.setItem(CHOSEN_KEY, JSON.stringify({ day, meals: now }));
+  } catch {
+    /* storage blocked: the choice lasts until the page is closed */
+  }
+  return now;
+}
