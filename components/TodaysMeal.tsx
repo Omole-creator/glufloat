@@ -723,15 +723,21 @@ export default function TodaysMeal({
                 <button
                   type="button"
                   aria-expanded={isOpen}
-                  aria-label={`${MEAL_LABEL[m]}, ${status}`}
+                  aria-label={`${MEAL_LABEL[m]}, ${status}${chosen[m] ? ", chosen" : ""}`}
                   onClick={() => {
                     setView(isOpen ? null : m);
                     setPulseDetails(false);
                   }}
                   className="flex w-full items-center gap-3 px-3.5 py-3.5 text-left sm:px-5"
                 >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-inset ring-white/25">
+                  <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-inset ring-white/25">
                     <Icon className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+                    {/* Chosen: a green tick on the icon, so the row stays one line on a phone. */}
+                    {chosen[m] && (
+                      <span aria-hidden className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-leaf text-white ring-2 ring-[#134b85]">
+                        <Check className="h-3 w-3" strokeWidth={3.5} />
+                      </span>
+                    )}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -744,11 +750,6 @@ export default function TodaysMeal({
                       >
                         {w === "now" ? "Now" : w === "past" ? "Earlier" : "Later"}
                       </span>
-                      {chosen[m] && (
-                        <span aria-hidden className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                          <Check className="h-3 w-3" strokeWidth={3} /> Chosen
-                        </span>
-                      )}
                     </span>
                     {!isOpen && (
                       <span className="mt-1 block truncate text-sm text-white/75">

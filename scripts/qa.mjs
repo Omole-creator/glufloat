@@ -184,7 +184,7 @@ await page.waitForTimeout(300);
 // Today's meals (2026-12-18): breakfast, lunch and dinner as rows, all closed
 // until tapped; the meal of right now is the one marked "now".
 await check("today's meal leads the page", async () =>
-  visible(page.getByRole("button", { name: /^(Breakfast|Lunch|Dinner), now$/ })),
+  visible(page.getByRole("button", { name: /^(Breakfast|Lunch|Dinner), now(, chosen)?$/ })),
 );
 await page.getByRole("button", { name: "Search any food" }).click();
 await page.waitForTimeout(400);

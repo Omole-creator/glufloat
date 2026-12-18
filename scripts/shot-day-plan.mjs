@@ -28,6 +28,9 @@ for (const [width, height] of [
   [1440, 900],
 ]) {
   const page = await browser.newPage({ viewport: { width, height } });
+  // 9am in Lagos today, so lunch and dinner are always "later" (the test needs one).
+  const lagosDay = new Date(Date.now() + 3600e3).toISOString().slice(0, 10);
+  await page.clock.setFixedTime(new Date(`${lagosDay}T09:00:00+01:00`));
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.route("**/api/track", (r) => r.fulfill({ status: 204 }));
@@ -43,17 +46,17 @@ for (const [width, height] of [
     await page.getByRole("button", { name: "Dismiss" }).first().click({ timeout: 4000 });
   } catch {}
   const card = page.locator("#todays-meal");
-  await card.getByRole("button", { name: /^(Breakfast|Lunch|Dinner), (now|earlier today|later today)$/ }).first().waitFor({ timeout: 20000 });
+  await card.getByRole("button", { name: /^(Breakfast|Lunch|Dinner), (now|earlier today|later today)(, chosen)?$/ }).first().waitFor({ timeout: 20000 });
   await page.waitForTimeout(1500);
 
-  const tabs = card.getByRole("button", { name: /^(Breakfast|Lunch|Dinner), (now|earlier today|later today)$/ });
+  const tabs = card.getByRole("button", { name: /^(Breakfast|Lunch|Dinner), (now|earlier today|later today)(, chosen)?$/ });
   ok(`${width}: three meal rows`, (await tabs.count()) === 3);
-  const now = card.getByRole("button", { name: /, now$/ });
+  const now = card.getByRole("button", { name: /, now(, chosen)?$/ });
   ok(`${width}: every meal starts closed`, (await card.locator('[aria-expanded="true"]').count()) === 0);
   ok(`${width}: every closed meal says Tap to open, only the meal of now blinks`, (await now.count()) === 1 && (await card.getByText("Tap to open").count()) === 3 && (await card.locator(".tap-open").count()) === 1);
   await card.screenshot({ path: `${OUT}/day-plan-now-${width}.png` });
 
-  const later = card.getByRole("button", { name: /later today$/ });
+  const later = card.getByRole("button", { name: /later today(, chosen)?$/ });
   if ((await later.count()) > 0) {
     await openRow(later.first());
     await page.waitForTimeout(500);
@@ -80,9 +83,9 @@ for (const [width, height] of [
       await page.getByRole("button", { name: "Dismiss" }).first().click({ timeout: 3000 });
     } catch {}
     const card2 = page.locator("#todays-meal");
-    await card2.getByRole("button", { name: /^(Breakfast|Lunch|Dinner), (now|earlier today|later today)$/ }).first().waitFor({ timeout: 20000 });
+    await card2.getByRole("button", { name: /^(Breakfast|Lunch|Dinner), (now|earlier today|later today)(, chosen)?$/ }).first().waitFor({ timeout: 20000 });
     await page.waitForTimeout(1500);
-    await openRow(card2.getByRole("button", { name: /later today$/ }).first());
+    await openRow(card2.getByRole("button", { name: /later today(, chosen)?$/ }).first());
     await page.waitForTimeout(500);
     const again = await card2.locator("ul li p").allInnerTexts();
     ok(`${width}: later meal kept after reload`, JSON.stringify(again) === JSON.stringify(names), `${names} vs ${again}`);
@@ -92,7 +95,7 @@ for (const [width, height] of [
   // Change a food: the button turns into Undo, and Undo puts the meal back.
   {
     const cc = page.locator("#todays-meal");
-    await openRow(cc.getByRole("button", { name: /later today$/ }).last());
+    await openRow(cc.getByRole("button", { name: /later today(, chosen)?$/ }).last());
     await page.waitForTimeout(400);
     const change = cc.getByRole("button", { name: /^Change .* if you don't have it$/ }).first();
     if ((await change.count()) > 0) {
@@ -127,16 +130,16 @@ for (const [width, height] of [
   ok(`${width}: empty Planned meals says what it is for`, (await planned.getByText("Breakfast, lunch and dinner chosen daily will appear here.").count()) === 1);
   await page.screenshot({ path: `${OUT}/day-plan-planned-empty-${width}.png` });
   await goToday();
-  await openRow(c3.getByRole("button", { name: /later today$/ }).last());
+  await openRow(c3.getByRole("button", { name: /later today(, chosen)?$/ }).last());
   await page.waitForTimeout(300);
   await c3.getByRole("button", { name: "Choose this meal" }).click();
   await page.waitForTimeout(800);
-  ok(`${width}: the button says Chosen`, (await c3.getByRole("button", { name: "Chosen" }).count()) === 1);
+  ok(`${width}: the button says Chosen`, (await c3.getByRole("button", { name: "Chosen", exact: true }).count()) === 1);
   // "Try another meal" keeps the chosen meal, and a second one cannot be chosen.
   await c3.getByRole("button", { name: "Try another meal" }).click();
   await page.waitForTimeout(1500);
   ok(`${width}: a second plate for that meal cannot be chosen`, await c3.getByRole("button", { name: "Already chosen" }).isDisabled());
-  await openRow(c3.getByRole("button", { name: /, now$/ }));
+  await openRow(c3.getByRole("button", { name: /, now(, chosen)?$/ }));
   await page.waitForTimeout(300);
   await c3.getByRole("button", { name: "Choose this meal" }).click();
   await page.waitForTimeout(800);
@@ -179,13 +182,13 @@ for (const [width, height] of [
     await page.getByRole("button", { name: "Dismiss" }).first().click({ timeout: 3000 });
   } catch {}
   const c4 = page.locator("#todays-meal");
-  await c4.getByRole("button", { name: /^(Breakfast|Lunch|Dinner), (now|earlier today|later today)$/ }).first().waitFor({ timeout: 20000 });
+  await c4.getByRole("button", { name: /^(Breakfast|Lunch|Dinner), (now|earlier today|later today)(, chosen)?$/ }).first().waitFor({ timeout: 20000 });
   await page.waitForTimeout(1500);
   ok(`${width}: reminder link opens dinner`, (await c4.getByRole("button", { name: /^Dinner/ }).getAttribute("aria-expanded")) === "true");
   ok(`${width}: reminder link is cleaned from the address`, !page.url().includes("meal="));
 
   // Back to the meal of now: the View details button is the normal one.
-  await openRow(page.locator("#todays-meal").getByRole("button", { name: /, now$/ }));
+  await openRow(page.locator("#todays-meal").getByRole("button", { name: /, now(, chosen)?$/ }));
   await page.waitForTimeout(400);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   ok(`${width}: no sideways scroll`, wide <= width, String(wide));

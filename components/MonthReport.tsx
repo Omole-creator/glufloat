@@ -359,8 +359,16 @@ export default function MonthReport({
       doc.line(M, y, M + 180, y);
       y += 5;
       for (const r of report.rows) {
-        const mealLines = (doc.splitTextToSize(r.shown, 100) as string[]).slice(0, 2);
-        const portionLines = (doc.splitTextToSize(r.portion, 100) as string[]).slice(0, 2);
+        // Measured in the SAME font each is drawn in, and no wider than the gap
+        // before the "Before eating" column (2026-12-18: long names measured at
+        // the header's 8pt and 100mm ran into the numbers, e.g. "Fish (Tit116 or").
+        const mealWidth = col.before - col.meal - 4;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9);
+        const mealLines = (doc.splitTextToSize(r.shown, mealWidth) as string[]).slice(0, 3);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.5);
+        const portionLines = (doc.splitTextToSize(r.portion, mealWidth) as string[]).slice(0, 3);
         nextPageIfNeeded(280 - (mealLines.length + portionLines.length) * 4);
         const top = y;
         ink(INK);
