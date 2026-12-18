@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { RefreshCw, ArrowRight, ArrowLeftRight, Sunrise, Sun, Moon, Check, Flame, Route, UserRound, Wheat, ListChecks, Utensils, Plus, ChevronDown } from "lucide-react";
+import { RefreshCw, ArrowRight, ArrowLeftRight, Sunrise, Sun, Moon, Check, Flame, Route, UserRound, Wheat, ListChecks, Utensils, Plus, ChevronDown, Undo2 } from "lucide-react";
 import FoodIcon from "./FoodIcon";
 import { currentMeal, localDayKey, type NamedMeal } from "@/lib/mealtime";
 import { isOatPlate, oatFoodKind, oatNextChoice, oatPlateWith, mealIdeaCalories, mealIdeaCarbs, mealIdeaFoodsForBuilder, ideasFor, isExtraFood, swapInPlate, swappableFoods, type MealIdea } from "@/lib/nextMeal";
@@ -487,6 +487,19 @@ export default function TodaysMeal({
       if (isChosen) saveChosen(base, base);
       setPulseDetails(false);
     };
+    /** "Undo" on a changed food: puts back the food it replaced. */
+    const undo = (food: Food) => {
+      const kind: "soup" | "protein" | null =
+        idea.changed?.soup === food.id ? "soup" : idea.changed?.protein === food.id ? "protein" : null;
+      if (!kind || !idea.changed) return changeBack();
+      const rest = { ...idea.changed };
+      delete rest[kind];
+      if (!rest.soup && !rest.protein) return changeBack();
+      writeSwap(meal, { day: dayKey, meal, plate: idea.index, from: "", to: "", turn: 0, oat: rest });
+      const back = oatPlateWith(base, rest, swapCtx);
+      setIdeaFor(meal, back);
+      if (isChosen) saveChosen(base, back);
+    };
 
     return (
       <div className="px-2 pb-3 sm:px-5 sm:pb-5">
@@ -513,7 +526,7 @@ export default function TodaysMeal({
 
             {/* The plate: one row per food, with its numbers at the foot. */}
             <div className="mt-5 overflow-hidden rounded-3xl bg-white/[0.07] ring-1 ring-inset ring-white/15">
-              {!idea.swapped && canSwap.size > 0 && (
+              {!idea.swapped && !idea.changed && canSwap.size > 0 && (
                 <p className="flex items-center gap-1.5 border-b border-white/10 px-4 py-2.5 text-xs font-semibold text-white/80">
                   <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.6} aria-hidden />
                   {isOatPlate(idea) ? "Want a different soup, fish or meat? Tap Change." : <>Don&apos;t have one of the foods? Tap Change to swap it.</>}
@@ -535,7 +548,19 @@ export default function TodaysMeal({
                       <p className="min-w-0 flex-1 font-display text-lg font-semibold leading-snug text-white sm:text-xl">
                         {idea.names[i] ?? cleanName(f)}
                       </p>
-                      {!idea.swapped && canSwap.has(f.id) && (
+                      {/* A changed food shows "Undo" in place of "Change" (founder,
+                          2026-12-18: less to read than a "Swapped… Change back" line). */}
+                      {isNew ? (
+                        <button
+                          type="button"
+                          onClick={() => undo(f)}
+                          aria-label={`Undo, put back the food ${cleanName(f)} replaced`}
+                          className="flex shrink-0 items-center gap-1.5 rounded-full bg-leaf py-2 pl-2.5 pr-3.5 text-xs font-bold text-white shadow-[0_6px_14px_-8px_rgba(0,0,0,0.6)] transition-all hover:bg-leaf-deep active:scale-95"
+                        >
+                          <Undo2 className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden />
+                          Undo
+                        </button>
+                      ) : !idea.swapped && canSwap.has(f.id) && (
                         <button
                           type="button"
                           onClick={() => swap(f)}
@@ -550,30 +575,6 @@ export default function TodaysMeal({
                   );
                 })}
               </ul>
-
-              {idea.changed && (
-                <div className="flex items-start gap-2.5 border-t border-white/10 bg-leaf/20 px-4 py-3 text-sm text-white">
-                  <ArrowLeftRight className="mt-0.5 h-4 w-4 shrink-0 text-white/80" strokeWidth={2.4} aria-hidden />
-                  <p className="min-w-0 leading-relaxed">
-                    Tap View details to see how much to eat.{" "}
-                    <button type="button" onClick={changeBack} className="font-bold text-white underline decoration-white/50 underline-offset-2">
-                      Change back
-                    </button>
-                  </p>
-                </div>
-              )}
-
-              {idea.swapped && (
-                <div className="flex items-start gap-2.5 border-t border-white/10 bg-leaf/20 px-4 py-3 text-sm text-white">
-                  <ArrowLeftRight className="mt-0.5 h-4 w-4 shrink-0 text-white/80" strokeWidth={2.4} aria-hidden />
-                  <p className="min-w-0 leading-relaxed">
-                    Swapped {line([cleanName(idea.swapped.from)])} for {line([cleanName(idea.swapped.to)])}. Tap View details to see how much to eat.{" "}
-                    <button type="button" onClick={changeBack} className="font-bold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white">
-                      Change back
-                    </button>
-                  </p>
-                </div>
-              )}
 
               {/* Carbs leads: it is the number that matters for insulin (carb
                   counting), calories second. Shown before they commit to the plate. */}

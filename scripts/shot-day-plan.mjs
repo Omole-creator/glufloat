@@ -89,6 +89,29 @@ for (const [width, height] of [
   } else {
     console.log(`${width}: no later meal at this hour, later-tab checks skipped`);
   }
+  // Change a food: the button turns into Undo, and Undo puts the meal back.
+  {
+    const cc = page.locator("#todays-meal");
+    await openRow(cc.getByRole("button", { name: /later today$/ }).last());
+    await page.waitForTimeout(400);
+    const change = cc.getByRole("button", { name: /^Change .* if you don't have it$/ }).first();
+    if ((await change.count()) > 0) {
+      const before = await cc.locator("ul li p").allInnerTexts();
+      await change.click();
+      await page.waitForTimeout(500);
+      const undo = cc.getByRole("button", { name: /^Undo/ });
+      ok(`${width}: a changed food shows Undo`, (await undo.count()) === 1);
+      ok(`${width}: no Swapped / Change back text`, (await cc.getByText(/Swapped|Change back/).count()) === 0);
+      await page.locator("#todays-meal").screenshot({ path: `${OUT}/day-plan-undo-${width}.png` });
+      await undo.click();
+      await page.waitForTimeout(500);
+      const after = await cc.locator("ul li p").allInnerTexts();
+      ok(`${width}: Undo brings the meal back`, JSON.stringify(after) === JSON.stringify(before), `${before} vs ${after}`);
+    } else {
+      console.log(`${width}: no food to change on this meal, Undo checks skipped`);
+    }
+  }
+
   // Choosing: only chosen meals appear in Planned meals.
   const c3 = page.locator("#todays-meal");
   const goPlanned = async () => {
