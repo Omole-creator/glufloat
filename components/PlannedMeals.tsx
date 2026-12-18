@@ -139,31 +139,31 @@ export default function PlannedMeals({
         return (
           <article
             key={r.meal}
-            className={`overflow-hidden rounded-[28px] bg-white shadow-[0_18px_40px_-26px_rgba(12,42,71,0.45)] ring-1 ${eatNow ? "ring-2 ring-leaf/60" : "ring-line"}`}
+            className={`relative isolate overflow-hidden rounded-[28px] bg-gradient-to-b from-[#0d3568] via-[#134b85] to-[#1b5faa] text-white shadow-[0_24px_50px_-24px_rgba(12,42,71,0.65)] ${eatNow ? "ring-2 ring-leaf" : ""}`}
           >
-            <header className="flex items-center gap-3 border-b border-line px-4 py-3.5 sm:px-5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand">
+            <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3.5 sm:px-5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-inset ring-white/25">
                 <Icon className="h-5 w-5" strokeWidth={2.2} aria-hidden />
               </span>
-              <h3 className="min-w-0 flex-1 font-display text-lg font-bold text-ink">{LABEL[r.meal]}</h3>
+              <h3 className="min-w-0 flex-1 font-display text-lg font-bold text-white">{LABEL[r.meal]}</h3>
               {!done && (
                 <button
                   type="button"
                   onClick={() => setRemoving(r.meal)}
                   aria-label={`Remove ${r.meal} from my planned meals`}
-                  className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft/70 transition-colors hover:bg-verdict-red/10 hover:text-verdict-red"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-verdict-red text-white shadow-sm transition-transform hover:scale-105"
                 >
                   <Trash2 className="h-4.5 w-4.5" strokeWidth={2.2} />
                 </button>
               )}
               {done ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-leaf/10 px-2.5 py-1 text-xs font-bold text-leaf-deep">
+                <span className="inline-flex items-center gap-1 rounded-full bg-leaf px-2.5 py-1 text-xs font-bold text-white">
                   <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden /> Saved
                 </span>
               ) : (
                 <span
                   className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                    w === "now" ? "bg-leaf text-white" : "bg-mist text-ink-soft"
+                    w === "now" ? "bg-leaf text-white" : "bg-white/15 text-white/85"
                   }`}
                 >
                   {w === "now" ? "Now" : w === "later" ? "Later today" : "Earlier today"}
@@ -171,30 +171,30 @@ export default function PlannedMeals({
               )}
             </header>
             {removing === r.meal && (
-              <div className="flex flex-wrap items-center gap-2 border-b border-line bg-verdict-red/[0.06] px-4 py-3 sm:px-5">
-                <p className="min-w-0 flex-1 text-sm font-semibold text-ink">Remove this {r.meal} from your planned meals?</p>
+              <div className="flex flex-wrap items-center gap-2 border-b border-white/10 bg-black/20 px-4 py-3 sm:px-5">
+                <p className="min-w-0 flex-1 text-sm font-semibold text-white">Remove this {r.meal} from your planned meals?</p>
                 <button type="button" onClick={() => remove(r.meal)} className="rounded-full bg-verdict-red px-4 py-2 text-sm font-bold text-white">
                   Yes, remove it
                 </button>
-                <button type="button" onClick={() => setRemoving(null)} className="rounded-full bg-white px-4 py-2 text-sm font-bold text-ink ring-1 ring-line">
+                <button type="button" onClick={() => setRemoving(null)} className="rounded-full bg-white px-4 py-2 text-sm font-bold text-brand-deep">
                   No, keep it
                 </button>
               </div>
             )}
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-white/10">
               {r.idea.foods.map((f, i) => (
                 <li key={f.id} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
-                  <FoodIcon food={f} size="sm" />
-                  <span className="min-w-0 flex-1 text-base font-semibold text-ink">{r.idea.names[i] ?? cleanFoodName(f.name)}</span>
+                  <FoodIcon food={f} size="sm" tone="dark" />
+                  <span className="min-w-0 flex-1 text-base font-semibold text-white">{r.idea.names[i] ?? cleanFoodName(f.name)}</span>
                 </li>
               ))}
             </ul>
-            <div className="flex items-center gap-5 bg-mist/60 px-4 py-2.5 text-sm font-semibold text-ink-soft sm:px-5">
+            <div className="flex items-center gap-5 bg-black/10 px-4 py-2.5 text-sm font-semibold text-white/85 sm:px-5">
               <span className="inline-flex items-center gap-1.5">
-                <Wheat className="h-4 w-4 text-brand/60" aria-hidden /> {mealIdeaCarbs(r.idea)}g carbs
+                <Wheat className="h-4 w-4 text-white/55" aria-hidden /> {mealIdeaCarbs(r.idea)}g carbs
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Flame className="h-4 w-4 text-brand/60" aria-hidden /> {mealIdeaCalories(r.idea)} kcal
+                <Flame className="h-4 w-4 text-white/55" aria-hidden /> {mealIdeaCalories(r.idea)} kcal
               </span>
             </div>
             <div className="px-4 pb-4 pt-3 sm:px-5">
@@ -212,7 +212,7 @@ export default function PlannedMeals({
                   type="button"
                   onClick={() => open(r, false)}
                   aria-label={`View details of your ${r.meal}`}
-                  className="w-full rounded-2xl bg-white px-4 py-3 text-base font-bold text-brand-deep ring-2 ring-inset ring-brand/25 transition-colors hover:bg-brand/[0.05]"
+                  className="w-full rounded-2xl bg-leaf px-4 py-3 text-base font-bold text-white shadow-[0_10px_22px_-12px_rgba(62,155,79,0.9)] transition-transform hover:-translate-y-0.5"
                 >
                   View details
                 </button>

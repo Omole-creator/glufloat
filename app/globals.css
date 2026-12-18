@@ -418,3 +418,16 @@ html,
 body {
   overflow-x: clip;
 }
+
+/* "Tap to open" on the meal of right now (Today's meals, 2026-12-18): a soft
+   blink so the closed row is noticed. A steady pill under reduced motion. */
+@keyframes tap-open-blink {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(62, 155, 79, 0.65); }
+  50% { opacity: 0.55; box-shadow: 0 0 0 6px rgba(62, 155, 79, 0); }
+}
+.tap-open {
+  animation: tap-open-blink 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tap-open { animation: none; }
+}

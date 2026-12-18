@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { RefreshCw, ArrowRight, ArrowLeftRight, Sunrise, Sun, Moon, Check, Flame, Route, UserRound, Wheat, ListChecks, Utensils, Plus } from "lucide-react";
+import { RefreshCw, ArrowRight, ArrowLeftRight, Sunrise, Sun, Moon, Check, Flame, Route, UserRound, Wheat, ListChecks, Utensils, Plus, ChevronDown } from "lucide-react";
 import FoodIcon from "./FoodIcon";
 import { currentMeal, localDayKey, type NamedMeal } from "@/lib/mealtime";
 import { isOatPlate, oatFoodKind, oatNextChoice, oatPlateWith, mealIdeaCalories, mealIdeaCarbs, mealIdeaFoodsForBuilder, ideasFor, isExtraFood, swapInPlate, swappableFoods, type MealIdea } from "@/lib/nextMeal";
@@ -210,7 +210,8 @@ export default function TodaysMeal({
     const dk = localDayKey();
     nowRef.current = { meal: clock, day: dk };
     setClockMeal(clock);
-    setView(clock);
+    // Every meal starts closed; the person opens the one they want (founder).
+    setView(null);
     setDayKey(dk);
     setMeals(mealsOfDay(profile.mealPattern));
     return { clock, dk };
@@ -382,105 +383,294 @@ export default function TodaysMeal({
     );
   }
 
-  if (!view || !clockMeal || !planned || !idea || idea.foods.length === 0) return null;
+  if (!clockMeal || meals.every((m) => !plans[m])) return null;
 
-  const meal = view;
-  const when = mealWhen(meal, clockMeal);
-  const mealCalories = mealIdeaCalories(idea);
-  const mealCarbs = mealIdeaCarbs(idea);
-  const base = planned.base;
-  const swapCtx = planned.ctx;
-  const setIdeaFor = (m: NamedMeal, next: MealIdea, newBase?: MealIdea) =>
-    setPlans((all) => {
-      const cur = all[m];
-      if (!cur) return all;
-      return { ...all, [m]: { ...cur, idea: next, base: newBase ?? cur.base } };
-    });
+  /** The open meal: its plate, its buttons and (for the meal of now) the extras. */
+  const renderOpen = (meal: NamedMeal): ReactNode => {
+    const planned = plans[meal];
+    if (!planned || planned.idea.foods.length === 0) return null;
+    const idea = planned.idea;
+    const when = mealWhen(meal, clockMeal);
+    const mealCalories = mealIdeaCalories(idea);
+    const mealCarbs = mealIdeaCarbs(idea);
+    const base = planned.base;
+    const swapCtx = planned.ctx;
+    const setIdeaFor = (m: NamedMeal, next: MealIdea, newBase?: MealIdea) =>
+      setPlans((all) => {
+        const cur = all[m];
+        if (!cur) return all;
+        return { ...all, [m]: { ...cur, idea: next, base: newBase ?? cur.base } };
+      });
 
-  const openDetailsFor = (m: NamedMeal) => {
-    const pm = plans[m];
-    if (!pm) return;
-    void trackUsage("check_this_meal");
-    const plate = impressionPlate(m, dayKey, pm.idea, pm.calTarget);
-    logImpression(plate, "details");
-    rememberSuggested(plate, scaledGrams(pm.idea), scaledKcal(pm.idea));
-    setPulseDetails(false);
-    setDetails({ meal: m, foods: mealIdeaFoodsForBuilder(pm.idea) });
-  };
-  const openDetails = () => openDetailsFor(meal);
-
-  // This plate is the one chosen for this meal; or another plate was chosen
-  // for this meal (only one breakfast, one lunch and one dinner a day).
-  const isChosen = chosen[meal]?.plateIndex === base.index;
-  const otherChosen = !!chosen[meal] && !isChosen;
-  /** Save this meal's plate (with its swap) as chosen for today. */
-  const saveChosen = (plateIdea: MealIdea, swapIdea: MealIdea) => {
-    const rec: PlannedRecord = {
-      meal,
-      plateIndex: plateIdea.index,
-      foodIds: swapIdea.foods.map((f) => f.id),
-      swap: swapFor(meal, dayKey),
+    const openDetailsFor = (m: NamedMeal) => {
+      const pm = plans[m];
+      if (!pm) return;
+      void trackUsage("check_this_meal");
+      const plate = impressionPlate(m, dayKey, pm.idea, pm.calTarget);
+      logImpression(plate, "details");
+      rememberSuggested(plate, scaledGrams(pm.idea), scaledKcal(pm.idea));
+      setPulseDetails(false);
+      setDetails({ meal: m, foods: mealIdeaFoodsForBuilder(pm.idea) });
     };
-    setChosenState((c) => ({ ...c, [meal]: rec }));
-    void choosePlanned(dayKey, rec);
-  };
-  const choose = () => {
-    if (chosen[meal]) return;
-    void trackUsage("meal_chosen");
-    saveChosen(base, idea);
-  };
+    const openDetails = () => openDetailsFor(meal);
 
-  const another = () => {
-    void trackUsage("meal_reroll");
-    logImpression(impressionPlate(meal, dayKey, idea, planned.calTarget), "skipped");
-    // They are walking away from this plate. Remember it, so it is not the one
-    // we hand them tomorrow.
-    writeSkipped(meal, idea.index);
-    if (isOatPlate(base)) markOatSkipped(dayKey, meal);
-    writeSwap(meal, null);
-    setPulseDetails(false);
-    // The chosen meal stays in Planned meals (founder): "Try another meal"
-    // only browses. Removing it is done there.
-    const n = (offsetsRef.current[meal] ?? 0) + 1;
-    offsetsRef.current[meal] = n;
-    void buildEnv(clockMeal, dayKey).then((env) => {
-      const pm = planMealToday(env, meal, n);
-      writeShown(meal, dayKey, pm.base.index);
-      if (isOatPlate(pm.base)) writeOatShown(dayKey, meal);
-      setPlans((all) => ({ ...all, [meal]: pm }));
-      window.dispatchEvent(new Event(DAY_PLAN_CHANGED));
-    });
-  };
+    // This plate is the one chosen for this meal; or another plate was chosen
+    // for this meal (only one breakfast, one lunch and one dinner a day).
+    const isChosen = chosen[meal]?.plateIndex === base.index;
+    const otherChosen = !!chosen[meal] && !isChosen;
+    /** Save this meal's plate (with its swap) as chosen for today. */
+    const saveChosen = (plateIdea: MealIdea, swapIdea: MealIdea) => {
+      const rec: PlannedRecord = {
+        meal,
+        plateIndex: plateIdea.index,
+        foodIds: swapIdea.foods.map((f) => f.id),
+        swap: swapFor(meal, dayKey),
+      };
+      setChosenState((c) => ({ ...c, [meal]: rec }));
+      void choosePlanned(dayKey, rec);
+    };
+    const choose = () => {
+      if (chosen[meal]) return;
+      void trackUsage("meal_chosen");
+      saveChosen(base, idea);
+    };
 
-  const canSwap = idea.swapped ? new Set<string>() : swappableFoods(meal, idea, swapCtx);
-  const swap = (food: Food) => {
-    // An oat swallow plate: step to the next soup or protein, as often as they like.
-    const kind = isOatPlate(idea) ? oatFoodKind(food.id) : null;
-    const choice = kind ? oatNextChoice(idea, food.id, swapCtx) : null;
-    if (kind && choice) {
-      const change = { ...idea.changed, [kind]: choice };
+    const another = () => {
+      void trackUsage("meal_reroll");
+      logImpression(impressionPlate(meal, dayKey, idea, planned.calTarget), "skipped");
+      // They are walking away from this plate. Remember it, so it is not the one
+      // we hand them tomorrow.
+      writeSkipped(meal, idea.index);
+      if (isOatPlate(base)) markOatSkipped(dayKey, meal);
+      writeSwap(meal, null);
+      setPulseDetails(false);
+      // The chosen meal stays in Planned meals (founder): "Try another meal"
+      // only browses. Removing it is done there.
+      const n = (offsetsRef.current[meal] ?? 0) + 1;
+      offsetsRef.current[meal] = n;
+      void buildEnv(clockMeal, dayKey).then((env) => {
+        const pm = planMealToday(env, meal, n);
+        writeShown(meal, dayKey, pm.base.index);
+        if (isOatPlate(pm.base)) writeOatShown(dayKey, meal);
+        setPlans((all) => ({ ...all, [meal]: pm }));
+        window.dispatchEvent(new Event(DAY_PLAN_CHANGED));
+      });
+    };
+
+    const canSwap = idea.swapped ? new Set<string>() : swappableFoods(meal, idea, swapCtx);
+    const swap = (food: Food) => {
+      // An oat swallow plate: step to the next soup or protein, as often as they like.
+      const kind = isOatPlate(idea) ? oatFoodKind(food.id) : null;
+      const choice = kind ? oatNextChoice(idea, food.id, swapCtx) : null;
+      if (kind && choice) {
+        const change = { ...idea.changed, [kind]: choice };
+        void trackUsage("meal_swap");
+        writeSwap(meal, { day: dayKey, meal, plate: idea.index, from: "", to: "", turn: 0, oat: change });
+        const changedIdea = oatPlateWith(base, change, swapCtx);
+        setIdeaFor(meal, changedIdea);
+        if (isChosen) saveChosen(base, changedIdea);
+        setPulseDetails(true);
+        return;
+      }
+      const next = swapInPlate(meal, idea, food.id, swapCtx);
+      if (!next) return;
       void trackUsage("meal_swap");
-      writeSwap(meal, { day: dayKey, meal, plate: idea.index, from: "", to: "", turn: 0, oat: change });
-      const changedIdea = oatPlateWith(base, change, swapCtx);
-      setIdeaFor(meal, changedIdea);
-      if (isChosen) saveChosen(base, changedIdea);
+      // The plate kept for today stays the planned one; the swap is laid on it.
+      writeSwap(meal, { day: dayKey, meal, plate: idea.index, from: food.id, to: next.swapped!.to.id, turn: 0 });
+      setIdeaFor(meal, next);
+      if (isChosen) saveChosen(base, next);
       setPulseDetails(true);
-      return;
-    }
-    const next = swapInPlate(meal, idea, food.id, swapCtx);
-    if (!next) return;
-    void trackUsage("meal_swap");
-    // The plate kept for today stays the planned one; the swap is laid on it.
-    writeSwap(meal, { day: dayKey, meal, plate: idea.index, from: food.id, to: next.swapped!.to.id, turn: 0 });
-    setIdeaFor(meal, next);
-    if (isChosen) saveChosen(base, next);
-    setPulseDetails(true);
-  };
-  const changeBack = () => {
-    writeSwap(meal, null);
-    setIdeaFor(meal, base);
-    if (isChosen) saveChosen(base, base);
-    setPulseDetails(false);
+    };
+    const changeBack = () => {
+      writeSwap(meal, null);
+      setIdeaFor(meal, base);
+      if (isChosen) saveChosen(base, base);
+      setPulseDetails(false);
+    };
+
+    return (
+      <div className="px-2 pb-3 sm:px-5 sm:pb-5">
+            {/* What a later or earlier tab is for, in one line. */}
+            {when !== "now" && (
+              <p className="mt-3 text-sm leading-relaxed text-white/85">
+                {when === "later"
+                  ? `This is your ${meal} for later today. It stays the same all day, so you can plan and cook it now.`
+                  : `This was your ${meal} for today.`}
+              </p>
+            )}
+
+            {(earlier || followUp) && (
+              <div className="mt-4 flex items-start gap-3 rounded-2xl bg-white/[0.08] p-3.5 ring-1 ring-inset ring-white/15">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white">
+                  <Route className="h-4 w-4" strokeWidth={2.2} aria-hidden />
+                </span>
+                <div className="min-w-0 space-y-1.5 pt-1 text-sm leading-relaxed text-white/90">
+                  {earlier && <p>{recoveryLine(earlier, meal)}</p>}
+                  {followUp && <p>{followUp}</p>}
+                </div>
+              </div>
+            )}
+
+            {/* The plate: one row per food, with its numbers at the foot. */}
+            <div className="mt-5 overflow-hidden rounded-3xl bg-white/[0.07] ring-1 ring-inset ring-white/15">
+              {!idea.swapped && canSwap.size > 0 && (
+                <p className="flex items-center gap-1.5 border-b border-white/10 px-4 py-2.5 text-xs font-semibold text-white/80">
+                  <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.6} aria-hidden />
+                  {isOatPlate(idea) ? "Want a different soup, fish or meat? Tap Change." : <>Don&apos;t have one of the foods? Tap Change to swap it.</>}
+                </p>
+              )}
+              <ul className="divide-y divide-white/10">
+                {idea.foods.map((f, i) => {
+                  const isNew = idea.swapped?.to.id === f.id || idea.changed?.soup === f.id || idea.changed?.protein === f.id;
+                  return (
+                    <li key={f.id} className="flex items-center gap-3 px-3.5 py-3 sm:px-4">
+                      <span className="relative">
+                        <FoodIcon food={f} tone="dark" />
+                        {isNew && (
+                          <span aria-hidden className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-leaf text-white ring-2 ring-[#134b85]">
+                            <ArrowLeftRight className="h-2.5 w-2.5" strokeWidth={3} />
+                          </span>
+                        )}
+                      </span>
+                      <p className="min-w-0 flex-1 font-display text-lg font-semibold leading-snug text-white sm:text-xl">
+                        {idea.names[i] ?? cleanName(f)}
+                      </p>
+                      {!idea.swapped && canSwap.has(f.id) && (
+                        <button
+                          type="button"
+                          onClick={() => swap(f)}
+                          aria-label={`Change ${cleanName(f)} if you don't have it`}
+                          className="group flex shrink-0 items-center gap-1.5 rounded-full bg-white py-2 pl-2.5 pr-3.5 text-xs font-bold text-brand shadow-[0_6px_14px_-8px_rgba(0,0,0,0.6)] transition-all hover:bg-mint active:scale-95"
+                        >
+                          <ArrowLeftRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-180" strokeWidth={2.6} aria-hidden />
+                          Change
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {idea.changed && (
+                <div className="flex items-start gap-2.5 border-t border-white/10 bg-leaf/20 px-4 py-3 text-sm text-white">
+                  <ArrowLeftRight className="mt-0.5 h-4 w-4 shrink-0 text-white/80" strokeWidth={2.4} aria-hidden />
+                  <p className="min-w-0 leading-relaxed">
+                    Tap View details to see how much to eat.{" "}
+                    <button type="button" onClick={changeBack} className="font-bold text-white underline decoration-white/50 underline-offset-2">
+                      Change back
+                    </button>
+                  </p>
+                </div>
+              )}
+
+              {idea.swapped && (
+                <div className="flex items-start gap-2.5 border-t border-white/10 bg-leaf/20 px-4 py-3 text-sm text-white">
+                  <ArrowLeftRight className="mt-0.5 h-4 w-4 shrink-0 text-white/80" strokeWidth={2.4} aria-hidden />
+                  <p className="min-w-0 leading-relaxed">
+                    Swapped {line([cleanName(idea.swapped.from)])} for {line([cleanName(idea.swapped.to)])}. Tap View details to see how much to eat.{" "}
+                    <button type="button" onClick={changeBack} className="font-bold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white">
+                      Change back
+                    </button>
+                  </p>
+                </div>
+              )}
+
+              {/* Carbs leads: it is the number that matters for insulin (carb
+                  counting), calories second. Shown before they commit to the plate. */}
+              {(mealCarbs > 0 || mealCalories > 0) && (
+                <div className="grid grid-cols-2 border-t border-white/10 bg-black/10">
+                  {mealCarbs > 0 && (
+                    <p className="flex items-center gap-3 px-4 py-3.5">
+                      <Wheat className="h-5 w-5 shrink-0 text-white/50" strokeWidth={2} aria-hidden />
+                      <span>
+                        <span className="block font-display text-2xl font-bold leading-none text-white">{mealCarbs}g</span>
+                        <span className="mt-1 block text-xs font-semibold text-white/70"> carbs</span>
+                      </span>
+                    </p>
+                  )}
+                  {mealCalories > 0 && (
+                    <p className="flex items-center gap-3 border-l border-white/10 px-4 py-3.5">
+                      <Flame className="h-5 w-5 shrink-0 text-white/50" strokeWidth={2} aria-hidden />
+                      <span>
+                        <span className="block font-display text-2xl font-bold leading-none text-white">{mealCalories}</span>
+                        <span className="mt-1 block text-xs font-semibold text-white/70"> kcal</span>
+                      </span>
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* The size line, the 50g meat line and the medicine note used to
+                sit here. They moved to "View details" only (founder, 2026-12-05:
+                the card should be easy on the eye; every one of them is shown
+                there, beside the amounts). */}
+
+            {/* One big white button that plainly opens the rest; "Try another
+                meal" is the quiet second choice under it. */}
+            <div className="mt-5 space-y-2.5">
+              <button
+                onClick={openDetails}
+                className={`${pulseDetails ? "cta-pulse " : ""}group flex w-full items-center justify-between gap-3 rounded-2xl bg-white py-2 pl-5 pr-2 text-left shadow-[0_14px_30px_-12px_rgba(0,0,0,0.55)] transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-12px_rgba(0,0,0,0.6)] active:translate-y-0`}
+              >
+                <span className="font-display text-lg font-bold text-brand-deep">View details</span>
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-leaf text-white shadow-[0_8px_18px_-8px_rgba(62,155,79,0.9)]">
+                  <ArrowRight className="details-nudge h-5 w-5" strokeWidth={2.6} />
+                </span>
+              </button>
+              {/* "Choose this meal" adds it to Planned meals. It shares one row
+                  with "Try another meal", so the card gains no extra row. One
+                  breakfast, one lunch and one dinner a day: once one is chosen,
+                  another plate for that meal cannot be. */}
+              <div className={`grid gap-2.5 ${when === "past" ? "grid-cols-1" : "grid-cols-2"}`}>
+                {when !== "past" && (
+                  <button
+                    type="button"
+                    onClick={choose}
+                    disabled={!!chosen[meal]}
+                    className={`flex items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-1 py-3.5 text-[13px] font-bold transition-all active:scale-[0.99] sm:gap-1.5 sm:text-base ${
+                      isChosen
+                        ? "bg-leaf text-white ring-2 ring-inset ring-leaf"
+                        : otherChosen
+                          ? "bg-white/5 text-white/55 ring-2 ring-inset ring-white/20"
+                          : "bg-white/10 text-white ring-2 ring-inset ring-white/50 hover:bg-white/20 hover:ring-white"
+                    }`}
+                  >
+                    {isChosen ? (
+                      <>
+                        <Check className="h-5 w-5" strokeWidth={3} aria-hidden /> Chosen
+                      </>
+                    ) : otherChosen ? (
+                      <>
+                        <Check className="h-4 w-4 shrink-0" strokeWidth={3} aria-hidden /> Already chosen
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="hidden h-5 w-5 shrink-0 sm:block" strokeWidth={2.6} aria-hidden /> Choose this meal
+                      </>
+                    )}
+                  </button>
+                )}
+                <button
+                  onClick={another}
+                  className="group flex items-center justify-center gap-1 whitespace-nowrap rounded-2xl bg-white/10 px-1 py-3.5 text-[13px] font-bold text-white ring-2 ring-inset ring-white/50 transition-all hover:bg-white/20 hover:ring-white active:scale-[0.99] sm:gap-1.5 sm:text-base"
+                >
+                  <RefreshCw className="hidden h-5 w-5 shrink-0 sm:block transition-transform duration-500 group-hover:rotate-180" strokeWidth={2.4} aria-hidden /> Try another meal
+                </button>
+              </div>
+              {otherChosen && when !== "past" && (
+                <p className="text-center text-sm leading-relaxed text-white/80">
+                  You already chose a {meal} for today. To choose this one, remove that one in Planned meals.
+                </p>
+              )}
+            </div>
+
+            {/* The extra food for today, folded behind one button (founder,
+                2026-12-05: the green card under the blue one made Today hard to
+                follow). TodaysExtras renders nothing when there is nothing extra. */}
+            {when === "now" && extras?.(mealCalories)}
+      </div>
+    );
   };
 
   return (
@@ -511,227 +701,80 @@ export default function TodaysMeal({
           </div>
         </div>
 
-        {/* One tab per meal. The meal of right now opens first and says "Now". */}
-        <div role="tablist" aria-label="Today's meals" className="mt-4 grid gap-1.5 rounded-2xl bg-black/15 p-1.5 ring-1 ring-inset ring-white/10" style={{ gridTemplateColumns: `repeat(${meals.length}, minmax(0, 1fr))` }}>
+        {/* The day's meals, one row each, all closed until tapped (founder,
+            2026-12-18). The meal of right now blinks "Tap to open". A closed
+            row shows its foods in one line, so the day can be read at a glance. */}
+        <div className="mt-4 space-y-2.5">
           {meals.map((m) => {
+            const pm = plans[m];
+            if (!pm) return null;
             const Icon = MEAL_ICON[m];
-            const active = m === meal;
+            const isOpen = view === m;
             const w = mealWhen(m, clockMeal);
-            const tag = w === "now" ? "Now" : w === "past" ? "Earlier" : "Later";
+            const status = w === "now" ? "now" : w === "past" ? "earlier today" : "later today";
             return (
-              <button
+              <div
                 key={m}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-label={`${MEAL_LABEL[m]}, ${w === "now" ? "now" : w === "past" ? "earlier today" : "later today"}`}
-                onClick={() => {
-                  if (active) return;
-                  setView(m);
-                  setPulseDetails(false);
-                }}
-                className={`flex flex-col items-center gap-0.5 rounded-xl px-1 py-2 transition-all ${
-                  active ? "bg-white text-brand-deep shadow-[0_8px_18px_-10px_rgba(0,0,0,0.6)]" : "text-white/85 hover:bg-white/10"
+                className={`overflow-hidden rounded-3xl ring-1 ring-inset transition-colors ${
+                  isOpen ? "bg-white/[0.09] ring-white/25" : "bg-white/[0.06] ring-white/15"
                 }`}
               >
-                <Icon className="h-5 w-5" strokeWidth={2.2} aria-hidden />
-                <span className="text-sm font-bold leading-tight">{MEAL_LABEL[m]}</span>
-                <span
-                  aria-hidden
-                  className={`rounded-full px-1.5 text-[10px] font-bold uppercase tracking-wide ${
-                    w === "now" ? "bg-leaf text-white" : active ? "text-ink-soft" : "text-white/55"
-                  }`}
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-label={`${MEAL_LABEL[m]}, ${status}`}
+                  onClick={() => {
+                    setView(isOpen ? null : m);
+                    setPulseDetails(false);
+                  }}
+                  className="flex w-full items-center gap-3 px-3.5 py-3.5 text-left sm:px-5"
                 >
-                  {tag}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* What a later or earlier tab is for, in one line. */}
-        {when !== "now" && (
-          <p className="mt-3 text-sm leading-relaxed text-white/85">
-            {when === "later"
-              ? `This is your ${meal} for later today. It stays the same all day, so you can plan and cook it now.`
-              : `This was your ${meal} for today.`}
-          </p>
-        )}
-
-        {(earlier || followUp) && (
-          <div className="mt-4 flex items-start gap-3 rounded-2xl bg-white/[0.08] p-3.5 ring-1 ring-inset ring-white/15">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white">
-              <Route className="h-4 w-4" strokeWidth={2.2} aria-hidden />
-            </span>
-            <div className="min-w-0 space-y-1.5 pt-1 text-sm leading-relaxed text-white/90">
-              {earlier && <p>{recoveryLine(earlier, meal)}</p>}
-              {followUp && <p>{followUp}</p>}
-            </div>
-          </div>
-        )}
-
-        {/* The plate: one row per food, with its numbers at the foot. */}
-        <div className="mt-5 overflow-hidden rounded-3xl bg-white/[0.07] ring-1 ring-inset ring-white/15">
-          {!idea.swapped && canSwap.size > 0 && (
-            <p className="flex items-center gap-1.5 border-b border-white/10 px-4 py-2.5 text-xs font-semibold text-white/80">
-              <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.6} aria-hidden />
-              {isOatPlate(idea) ? "Want a different soup, fish or meat? Tap Change." : <>Don&apos;t have one of the foods? Tap Change to swap it.</>}
-            </p>
-          )}
-          <ul className="divide-y divide-white/10">
-            {idea.foods.map((f, i) => {
-              const isNew = idea.swapped?.to.id === f.id || idea.changed?.soup === f.id || idea.changed?.protein === f.id;
-              return (
-                <li key={f.id} className="flex items-center gap-3 px-3.5 py-3 sm:px-4">
-                  <span className="relative">
-                    <FoodIcon food={f} tone="dark" />
-                    {isNew && (
-                      <span aria-hidden className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-leaf text-white ring-2 ring-[#134b85]">
-                        <ArrowLeftRight className="h-2.5 w-2.5" strokeWidth={3} />
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-inset ring-white/25">
+                    <Icon className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="font-display text-xl font-bold text-white">{MEAL_LABEL[m]}</span>
+                      <span
+                        aria-hidden
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                          w === "now" ? "bg-leaf text-white" : "bg-white/15 text-white/80"
+                        }`}
+                      >
+                        {w === "now" ? "Now" : w === "past" ? "Earlier" : "Later"}
+                      </span>
+                      {chosen[m] && (
+                        <span aria-hidden className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                          <Check className="h-3 w-3" strokeWidth={3} /> Chosen
+                        </span>
+                      )}
+                    </span>
+                    {!isOpen && (
+                      <span className="mt-1 block truncate text-sm text-white/75">
+                        {line(pm.idea.names)} · {mealIdeaCalories(pm.idea)} kcal
                       </span>
                     )}
                   </span>
-                  <p className="min-w-0 flex-1 font-display text-lg font-semibold leading-snug text-white sm:text-xl">
-                    {idea.names[i] ?? cleanName(f)}
-                  </p>
-                  {!idea.swapped && canSwap.has(f.id) && (
-                    <button
-                      type="button"
-                      onClick={() => swap(f)}
-                      aria-label={`Change ${cleanName(f)} if you don't have it`}
-                      className="group flex shrink-0 items-center gap-1.5 rounded-full bg-white py-2 pl-2.5 pr-3.5 text-xs font-bold text-brand shadow-[0_6px_14px_-8px_rgba(0,0,0,0.6)] transition-all hover:bg-mint active:scale-95"
-                    >
-                      <ArrowLeftRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-180" strokeWidth={2.6} aria-hidden />
-                      Change
-                    </button>
+                  {!isOpen && w === "now" ? (
+                    <span aria-hidden className="tap-open flex shrink-0 items-center gap-1 rounded-full bg-leaf px-3 py-1.5 text-xs font-bold text-white">
+                      Tap to open
+                    </span>
+                  ) : (
+                    <ChevronDown
+                      aria-hidden
+                      className={`h-5 w-5 shrink-0 text-white/70 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}
+                    />
                   )}
-                </li>
-              );
-            })}
-          </ul>
-
-          {idea.changed && (
-            <div className="flex items-start gap-2.5 border-t border-white/10 bg-leaf/20 px-4 py-3 text-sm text-white">
-              <ArrowLeftRight className="mt-0.5 h-4 w-4 shrink-0 text-white/80" strokeWidth={2.4} aria-hidden />
-              <p className="min-w-0 leading-relaxed">
-                Tap View details to see how much to eat.{" "}
-                <button type="button" onClick={changeBack} className="font-bold text-white underline decoration-white/50 underline-offset-2">
-                  Change back
                 </button>
-              </p>
-            </div>
-          )}
-
-          {idea.swapped && (
-            <div className="flex items-start gap-2.5 border-t border-white/10 bg-leaf/20 px-4 py-3 text-sm text-white">
-              <ArrowLeftRight className="mt-0.5 h-4 w-4 shrink-0 text-white/80" strokeWidth={2.4} aria-hidden />
-              <p className="min-w-0 leading-relaxed">
-                Swapped {line([cleanName(idea.swapped.from)])} for {line([cleanName(idea.swapped.to)])}. Tap View details to see how much to eat.{" "}
-                <button type="button" onClick={changeBack} className="font-bold text-white underline decoration-white/50 underline-offset-4 hover:decoration-white">
-                  Change back
-                </button>
-              </p>
-            </div>
-          )}
-
-          {/* Carbs leads: it is the number that matters for insulin (carb
-              counting), calories second. Shown before they commit to the plate. */}
-          {(mealCarbs > 0 || mealCalories > 0) && (
-            <div className="grid grid-cols-2 border-t border-white/10 bg-black/10">
-              {mealCarbs > 0 && (
-                <p className="flex items-center gap-3 px-4 py-3.5">
-                  <Wheat className="h-5 w-5 shrink-0 text-white/50" strokeWidth={2} aria-hidden />
-                  <span>
-                    <span className="block font-display text-2xl font-bold leading-none text-white">{mealCarbs}g</span>
-                    <span className="mt-1 block text-xs font-semibold text-white/70"> carbs</span>
-                  </span>
-                </p>
-              )}
-              {mealCalories > 0 && (
-                <p className="flex items-center gap-3 border-l border-white/10 px-4 py-3.5">
-                  <Flame className="h-5 w-5 shrink-0 text-white/50" strokeWidth={2} aria-hidden />
-                  <span>
-                    <span className="block font-display text-2xl font-bold leading-none text-white">{mealCalories}</span>
-                    <span className="mt-1 block text-xs font-semibold text-white/70"> kcal</span>
-                  </span>
-                </p>
-              )}
-            </div>
-          )}
+                {isOpen && renderOpen(m)}
+              </div>
+            );
+          })}
         </div>
-
-        {/* The size line, the 50g meat line and the medicine note used to
-            sit here. They moved to "View details" only (founder, 2026-12-05:
-            the card should be easy on the eye; every one of them is shown
-            there, beside the amounts). */}
-
-        {/* One big white button that plainly opens the rest; "Try another
-            meal" is the quiet second choice under it. */}
-        <div className="mt-5 space-y-2.5">
-          <button
-            onClick={openDetails}
-            className={`${pulseDetails ? "cta-pulse " : ""}group flex w-full items-center justify-between gap-3 rounded-2xl bg-white py-2 pl-5 pr-2 text-left shadow-[0_14px_30px_-12px_rgba(0,0,0,0.55)] transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_36px_-12px_rgba(0,0,0,0.6)] active:translate-y-0`}
-          >
-            <span className="font-display text-lg font-bold text-brand-deep">View details</span>
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-leaf text-white shadow-[0_8px_18px_-8px_rgba(62,155,79,0.9)]">
-              <ArrowRight className="details-nudge h-5 w-5" strokeWidth={2.6} />
-            </span>
-          </button>
-          {/* "Choose this meal" adds it to Planned meals. It shares one row
-              with "Try another meal", so the card gains no extra row. One
-              breakfast, one lunch and one dinner a day: once one is chosen,
-              another plate for that meal cannot be. */}
-          <div className={`grid gap-2.5 ${when === "past" ? "grid-cols-1" : "grid-cols-2"}`}>
-            {when !== "past" && (
-              <button
-                type="button"
-                onClick={choose}
-                disabled={!!chosen[meal]}
-                className={`flex items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-1 py-3.5 text-sm font-bold transition-all active:scale-[0.99] sm:gap-1.5 sm:text-base ${
-                  isChosen
-                    ? "bg-leaf text-white ring-2 ring-inset ring-leaf"
-                    : otherChosen
-                      ? "bg-white/5 text-white/55 ring-2 ring-inset ring-white/20"
-                      : "bg-white/10 text-white ring-2 ring-inset ring-white/50 hover:bg-white/20 hover:ring-white"
-                }`}
-              >
-                {isChosen ? (
-                  <>
-                    <Check className="h-5 w-5" strokeWidth={3} aria-hidden /> Chosen
-                  </>
-                ) : otherChosen ? (
-                  <>
-                    <Check className="h-4 w-4 shrink-0" strokeWidth={3} aria-hidden /> Already chosen
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" strokeWidth={2.6} aria-hidden /> Choose this meal
-                  </>
-                )}
-              </button>
-            )}
-            <button
-              onClick={another}
-              className="group flex items-center justify-center gap-1 whitespace-nowrap rounded-2xl bg-white/10 px-1 py-3.5 text-sm font-bold text-white ring-2 ring-inset ring-white/50 transition-all hover:bg-white/20 hover:ring-white active:scale-[0.99] sm:gap-1.5 sm:text-base"
-            >
-              <RefreshCw className="h-4 w-4 shrink-0 sm:h-5 sm:w-5 transition-transform duration-500 group-hover:rotate-180" strokeWidth={2.4} aria-hidden /> Try another meal
-            </button>
-          </div>
-          {otherChosen && when !== "past" && (
-            <p className="text-center text-sm leading-relaxed text-white/80">
-              You already chose a {meal} for today. To choose this one, remove that one in Planned meals.
-            </p>
-          )}
-        </div>
-
-        {/* The extra food for today, folded behind one button (founder,
-            2026-12-05: the green card under the blue one made Today hard to
-            follow). TodaysExtras renders nothing when there is nothing extra. */}
-        {when === "now" && extras?.(mealCalories)}
       </div>
     </section>
 
-    <MealDetailsSheet meal={details?.meal ?? meal} foods={details?.foods ?? null} onClose={() => setDetails(null)} />
+    <MealDetailsSheet meal={details?.meal ?? clockMeal} foods={details?.foods ?? null} onClose={() => setDetails(null)} />
     </>
   );
 }
