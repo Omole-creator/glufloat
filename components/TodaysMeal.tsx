@@ -659,7 +659,14 @@ export default function TodaysMeal({
                   <RefreshCw className="hidden h-5 w-5 shrink-0 sm:block transition-transform duration-500 group-hover:rotate-180" strokeWidth={2.4} aria-hidden /> Try another meal
                 </button>
               </div>
-              {otherChosen && when !== "past" && (
+              {/* An earlier meal cannot be chosen: say so, instead of a button
+              that silently is not there (founder, 2026-12-19). */}
+          {when === "past" && (
+            <p className="text-center text-sm leading-relaxed text-white/80">
+              This meal&apos;s time has passed. You can still view it or save it if you ate it.
+            </p>
+          )}
+          {otherChosen && when !== "past" && (
                 <p className="text-center text-sm leading-relaxed text-white/80">
                   You already chose a {meal} for today. To choose this one, remove that one in Planned meals.
                 </p>

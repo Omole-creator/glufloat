@@ -92,6 +92,29 @@ for (const [width, height] of [
   } else {
     console.log(`${width}: no later meal at this hour, later-tab checks skipped`);
   }
+  // An earlier meal says why it cannot be chosen (page clock is 9am, so
+  // breakfast is "now"; open the app clock at 6pm instead for this one check).
+  {
+    const p2 = await browser.newPage({ viewport: { width, height } });
+    const lagosDay = new Date(Date.now() + 3600e3).toISOString().slice(0, 10);
+    await p2.clock.setFixedTime(new Date(`${lagosDay}T18:00:00+01:00`));
+    await p2.route("**/api/track", (r) => r.fulfill({ status: 204 }));
+    await p2.goto(`${BASE}/signin`, { waitUntil: "networkidle" });
+    await p2.getByLabel("Your email").fill(process.env.QA_EMAIL);
+    await p2.getByLabel("Your password").fill(process.env.QA_PASSWORD);
+    await p2.getByRole("button", { name: "Sign in", exact: true }).click();
+    await p2.waitForURL("**/app", { timeout: 20000 });
+    try { await p2.getByRole("button", { name: "I understand" }).click({ timeout: 6000 }); } catch {}
+    try { await p2.getByRole("button", { name: "Dismiss" }).first().click({ timeout: 3000 }); } catch {}
+    const c2 = p2.locator("#todays-meal");
+    const br = c2.getByRole("button", { name: /^Breakfast, earlier today/ });
+    await br.waitFor({ timeout: 20000 });
+    await br.click();
+    await p2.waitForTimeout(500);
+    ok(`${width}: an earlier meal explains why it cannot be chosen`, (await c2.getByText("This meal's time has passed.", { exact: false }).count()) === 1 && (await c2.getByRole("button", { name: "Choose this meal" }).count()) === 0);
+    await p2.close();
+  }
+
   // Change a food: the button turns into Undo, and Undo puts the meal back.
   {
     const cc = page.locator("#todays-meal");
