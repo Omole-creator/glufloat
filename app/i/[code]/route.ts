@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { VIA_COOKIE, VIA_COOKIE_OPTS } from "@/lib/install";
 import { createAdminClient } from "@/lib/supabase/server";
 import { INVITE_COOKIE, INVITE_COOKIE_DAYS, inviterFor } from "@/lib/referral";
 
@@ -19,6 +20,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const res = NextResponse.redirect(new URL("/", request.url));
+  res.cookies.set(VIA_COOKIE, "1", VIA_COOKIE_OPTS);
   const clean = (code ?? "").toLowerCase();
   if (!/^[a-z0-9-]{1,40}$/.test(clean)) return res;
 

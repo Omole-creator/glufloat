@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { VIA_COOKIE, VIA_COOKIE_OPTS } from "@/lib/install";
 import { createAdminClient } from "@/lib/supabase/server";
 import { REP_PATIENT_COOKIE, REP_PATIENT_COOKIE_DAYS, repForCode } from "@/lib/repPatients";
 
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const res = NextResponse.redirect(new URL("/", request.url));
+  res.cookies.set(VIA_COOKIE, "1", VIA_COOKIE_OPTS);
   const raw = String(code ?? "").trim();
   if (!/^[A-Za-z0-9-]{3,40}$/.test(raw)) return res;
   const already = (request.headers.get("cookie") ?? "").split(";").some((c) => c.trim().startsWith(`${REP_PATIENT_COOKIE}=`));

@@ -106,12 +106,11 @@ await check("QA member signs in and lands on /app", async () =>
   new URL(page.url()).pathname === "/app",
 );
 
-// ---- 3. disclaimer gate ----------------------------------------------------
-await check("disclaimer gate visible on first open", async () =>
-  visible(page.getByText("It does not cure diabetes.", { exact: false })),
-);
-await page.screenshot({ path: `${OUT}/app-disclaimer.png` });
-await page.getByRole("button", { name: "I understand" }).click();
+// ---- 3. nothing to accept before the app (founder, 2026-12-21) -------------
+await check("no \"I understand\" pop-up on first open", async () => {
+  await page.getByText("Glufloat Premium: active", { exact: true }).waitFor({ timeout: 15000 });
+  return (await page.getByRole("button", { name: "I understand" }).count()) === 0;
+});
 
 // The one-time "Fit me" hint (app/app/page.tsx, gf_fitme_hint_seen) opens in
 // the middle of the screen for a Plus/Dietitian account on a fresh device, and

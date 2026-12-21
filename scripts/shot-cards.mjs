@@ -20,8 +20,6 @@ for (const [tag, viewport] of [["phone", { width: 390, height: 844 }], ["desk", 
   await page.getByLabel("Your password").fill(process.env.QA_PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL(/\/app/, { timeout: 30000 });
-  const ok = page.getByRole("button", { name: "I understand" });
-  if (await ok.waitFor({ timeout: 30000 }).then(() => true).catch(() => false)) await ok.click();
   await page.waitForTimeout(1000);
   const dismiss = page.getByRole("button", { name: "Dismiss" });
   if (await dismiss.isVisible({ timeout: 3000 }).catch(() => false)) await dismiss.click();

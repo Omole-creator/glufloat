@@ -30,9 +30,6 @@ async function session(width, height) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL("**/app", { timeout: 20000 });
   try {
-    await page.getByRole("button", { name: "I understand" }).click({ timeout: 8000 });
-  } catch {}
-  try {
     await page.getByRole("button", { name: "Dismiss" }).first().click({ timeout: 4000 });
   } catch {}
   await page.waitForTimeout(1500);

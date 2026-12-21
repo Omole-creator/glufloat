@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { VIA_COOKIE, VIA_COOKIE_OPTS } from "@/lib/install";
 import { createAdminClient } from "@/lib/supabase/server";
 import { CREATOR_CODE_COOKIE, CREATOR_COOKIE, CREATOR_COOKIE_DAYS, VISIT_COOKIE, creatorForCode } from "@/lib/creatorsServer";
 
@@ -21,6 +22,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const res = NextResponse.redirect(new URL("/", request.url));
+  res.cookies.set(VIA_COOKIE, "1", VIA_COOKIE_OPTS);
   const cookies = (request.headers.get("cookie") ?? "").split(";").map((c) => c.trim());
   const already = cookies.some((c) => c.startsWith(`${CREATOR_COOKIE}=`));
   const counted = decodeURIComponent(cookies.find((c) => c.startsWith(`${VISIT_COOKIE}=`))?.slice(VISIT_COOKIE.length + 1) ?? "")

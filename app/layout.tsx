@@ -4,6 +4,8 @@ import { Analytics } from "@vercel/analytics/next";
 import GoogleTagManager, {
   GoogleTagManagerNoScript,
 } from "@/components/GoogleTagManager";
+import InstallApp from "@/components/InstallApp";
+import { INSTALL_SCRIPT } from "@/lib/install";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, SOCIAL_IMAGE, abs } from "@/lib/site";
 import "./globals.css";
 
@@ -30,8 +32,9 @@ export const metadata: Metadata = {
   // copies of the home page. Each public page sets its own.
   icons: {
     icon: "/icon.png",
-    apple: "/apple-touch-icon.png",
+    apple: "/img/app-icon/apple-180.png",
   },
+  appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: "default" },
   openGraph: {
     title: "Glufloat | Eat your food again, without the fear",
     description:
@@ -97,7 +100,10 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }}
         />
+        {/* Before React loads: Chrome may offer the install early (lib/install.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_SCRIPT }} />
         {children}
+        <InstallApp />
         <Analytics />
         <GoogleTagManager />
       </body>

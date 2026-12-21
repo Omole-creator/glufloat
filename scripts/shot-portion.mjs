@@ -6,7 +6,6 @@ const page = await browser.newPage({ viewport: { width: 900, height: 1000 } });
 await page.goto("http://localhost:3000/trial", { waitUntil: "networkidle" });
 await page.getByRole("button", { name: "Start my free week now" }).click();
 await page.waitForURL("**/app");
-await page.getByRole("button", { name: "I understand" }).click();
 
 // verdict card with portion visual
 await page.getByLabel("Search a food").fill("eba");

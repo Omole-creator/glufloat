@@ -40,9 +40,6 @@ for (const [width, height] of [
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL("**/app", { timeout: 20000 });
   try {
-    await page.getByRole("button", { name: "I understand" }).click({ timeout: 8000 });
-  } catch {}
-  try {
     await page.getByRole("button", { name: "Dismiss" }).first().click({ timeout: 4000 });
   } catch {}
   const card = page.locator("#todays-meal");
@@ -104,7 +101,6 @@ for (const [width, height] of [
     await p2.getByLabel("Your password").fill(process.env.QA_PASSWORD);
     await p2.getByRole("button", { name: "Sign in", exact: true }).click();
     await p2.waitForURL("**/app", { timeout: 20000 });
-    try { await p2.getByRole("button", { name: "I understand" }).click({ timeout: 6000 }); } catch {}
     try { await p2.getByRole("button", { name: "Dismiss" }).first().click({ timeout: 3000 }); } catch {}
     const c2 = p2.locator("#todays-meal");
     const br = c2.getByRole("button", { name: /^Breakfast, earlier today/ });

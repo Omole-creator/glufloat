@@ -17,11 +17,6 @@ await page.getByLabel("Your email").fill(process.env.QA_EMAIL);
 await page.getByLabel("Your password").fill(process.env.QA_PASSWORD);
 await page.getByRole("button", { name: /sign in/i }).click();
 await page.waitForURL("**/app", { timeout: 15000 });
-// /app renders null until getAccess() resolves, so an instant isVisible() reads
-// an empty page. Wait for the modal, then dismiss it.
-const dismiss = page.getByRole("button", { name: "I understand" });
-await dismiss.waitFor({ state: "visible", timeout: 15000 }).catch(() => {});
-if (await dismiss.count()) await dismiss.click();
 await page.waitForTimeout(500);
 
 async function card(query, clickText, shot) {

@@ -6,8 +6,8 @@
  * stamp, and the `subscriptions` row written by the Paystack webhook. The free
  * check allowance, the unlock codes, and the on-device trial are all gone.
  *
- * What remains here is the payment link and the disclaimer flag, which really is
- * a per-device preference and has nothing to do with access.
+ * What remains here is the payment links and the reference of a payment that is
+ * still settling.
  */
 
 import type { Tier } from "@/lib/pricing";
@@ -50,7 +50,6 @@ export const PAYSTACK_YEARLY_URLS: Record<Tier, string> = {
 /** Kept for any code that has not moved to PAYSTACK_URLS yet. Same value as basic. */
 export const PAYSTACK_URL = PAYSTACK_URLS.basic;
 
-const K_DISCLAIMER = "gf_disclaimer_ok";
 /**
  * The reference of a payment that has not settled yet. Transfer and USSD are
  * asynchronous: the buyer is redirected back before the money lands, so the
@@ -72,13 +71,4 @@ export function pendingReference(): string | null {
 
 export function clearPendingReference(): void {
   if (canStore()) localStorage.removeItem(K_PENDING_REF);
-}
-
-export function disclaimerAccepted(): boolean {
-  if (!canStore()) return false;
-  return localStorage.getItem(K_DISCLAIMER) === "yes";
-}
-
-export function acceptDisclaimer(): void {
-  if (canStore()) localStorage.setItem(K_DISCLAIMER, "yes");
 }

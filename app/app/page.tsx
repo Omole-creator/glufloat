@@ -20,7 +20,6 @@ import {
   X,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
-import DisclaimerGate from "@/components/DisclaimerGate";
 import FeedbackPopup from "@/components/FeedbackPopup";
 import ToastHost from "@/components/Toast";
 import MeasureGuide from "@/components/MeasureGuide";
@@ -105,8 +104,7 @@ const IN_MORE: ReadonlySet<DashboardTabId> = new Set(["meal", "report", "dietiti
 
 /**
  * How many separate visits this device has made to /app. The "My details"
- * hint waits for the second one: a first visit already has the disclaimer to
- * read, and should land straight on today's meal.
+ * hint waits for the second one: a first visit should land straight on today's meal.
  */
 const VISITS_KEY = "gf_app_visits";
 /** Set for the length of one browser session, so a reload is not a new visit. */
@@ -774,7 +772,6 @@ export default function AppPage() {
   return (
     <>
       <Navbar />
-      <DisclaimerGate />
       <FeedbackPopup />
       <ToastHost />
       <MeasureGuide />
