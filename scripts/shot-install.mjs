@@ -72,10 +72,11 @@ const iphone = async () => {
   await page.getByRole("button", { name: "Install app" }).click();
   check("iphone: Install app shows the steps", await page.getByText("Add to Home Screen").isVisible());
   await page.screenshot({ path: "qa-shots/install-iphone.png" });
-  await page.getByRole("button", { name: "Not now" }).click();
+  // Even after the 3 days an X lasts.
+  await page.evaluate(() => localStorage.removeItem("gf_install_later"));
   await page.reload();
   await page.waitForTimeout(1200);
-  check("iphone: Not now keeps it away", (await card.count()) === 0);
+  check("iphone: never asked again after opening the steps", (await card.count()) === 0);
   await ctx.close();
 };
 const none = async (name, ua, path, cookies) => {
@@ -113,15 +114,19 @@ const inApp = async () => {
   check("app: X closes it", (await card.count()) === 0);
   await ctx.close();
 };
-await Promise.all([
-  android(),
-  iphone(),
-  installable(),
-  inApp(),
-  none("iphone from a referral link: waits for /app", IPHONE, "/", via),
-  none("instagram's own browser: nothing", IPHONE + " Instagram 300.0", "/"),
-  none("sign-up page: nothing", ANDROID, "/signup"),
-  none("computer: nothing", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0.0.0", "/"),
-]);
+// Three at a time: eight home pages at once (each with its video) stall a small computer.
+const jobs = [
+  android,
+  iphone,
+  installable,
+  inApp,
+  () => none("iphone from a referral link: waits for /app", IPHONE, "/", via),
+  () => none("instagram's own browser: nothing", IPHONE + " Instagram 300.0", "/"),
+  () => none("sign-up page: nothing", ANDROID, "/signup"),
+  () => none("computer: nothing", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0.0.0", "/"),
+];
+await Promise.all([0, 1, 2].map(async () => {
+  for (let job; (job = jobs.shift()); ) await job();
+}));
 await browser.close();
 process.exit(failed ? 1 : 0);

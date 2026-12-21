@@ -7,7 +7,7 @@ import { INSTALL_READY, VIA_COOKIE, installKind, type InstallPromptEvent } from 
 
 const DONE_KEY = "gf_app_installed";
 const LATER_KEY = "gf_install_later";
-/** "Not now" keeps it away this long. */
+/** The X keeps it away this long. */
 const LATER_MS = 3 * 24 * 60 * 60 * 1000;
 
 type Win = Window & { __gfInstall?: InstallPromptEvent };
@@ -90,6 +90,9 @@ export default function InstallApp() {
   const install = async () => {
     if (!ready) {
       setShowSteps(true);
+      // An iPhone never tells a website that it was installed, so somebody who
+      // has opened the steps is not asked again (founder: never after installing).
+      if (kind === "iphone") remember(DONE_KEY, "1");
       return;
     }
     // The browser lets each offer be used once.
@@ -126,10 +129,7 @@ export default function InstallApp() {
         <div className="flex items-center gap-3 pr-9">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/img/app-icon/icon-192.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-xl ring-1 ring-line" />
-          <div>
-            <p className="font-display text-base font-bold text-ink">Install the Glufloat app</p>
-            <p className="text-sm text-ink-soft">Open it from your phone screen, like your other apps.</p>
-          </div>
+          <p className="font-display text-base font-bold text-ink">Install the Glufloat app</p>
         </div>
 
         {steps && kind === "iphone" && (
@@ -156,24 +156,15 @@ export default function InstallApp() {
           </ol>
         )}
 
-        <div className="mt-3.5 flex gap-2">
-          {!steps && (
-            <button
-              type="button"
-              onClick={install}
-              className="flex flex-1 items-center justify-center gap-2 rounded-full bg-leaf px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-leaf-deep"
-            >
-              <Download aria-hidden className="h-4 w-4" /> Install app
-            </button>
-          )}
+        {!steps && (
           <button
             type="button"
-            onClick={later}
-            className={`rounded-full border border-line px-5 py-3 text-sm font-bold text-ink-soft hover:text-ink ${steps ? "flex-1" : ""}`}
+            onClick={install}
+            className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-full bg-leaf px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-leaf-deep"
           >
-            Not now
+            <Download aria-hidden className="h-4 w-4" /> Install app
           </button>
-        </div>
+        )}
       </section>
     </div>
   );
