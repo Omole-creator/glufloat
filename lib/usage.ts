@@ -1,6 +1,8 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
+import { installKind, isInstalledApp } from "@/lib/install";
+import { localDayKey } from "@/lib/mealtime";
 
 /**
  * Record a product-usage tap, so the admin can see how the app is really used
@@ -23,6 +25,9 @@ export type UsageEvent =
   | "meal_test_skipped" // pressed "I will not test this time" on the 2-hour check
   | "meal_swap" // swapped one food on the blue card ("I don't have this")
   | "meal_chosen" // "Choose this meal": added to Planned meals
+  | "installed_android" // opened /app from the installed app (trackInstalledOpen)
+  | "installed_iphone"
+  | "installed_computer"
   | "eating_now_tap"; // "Eating now? Save it and test your sugar." on Planned meals
 
 export async function trackUsage(event: UsageEvent): Promise<void> {
@@ -58,4 +63,25 @@ export function trackAppOpen(): void {
     /* storage blocked: count it rather than lose it */
   }
   void trackUsage("app_open");
+}
+
+const INSTALLED_KEY = "gf_installed_day";
+
+/**
+ * Opened from the installed app, once a day per phone. Neither Android nor
+ * Apple tells us who installed, so somebody opening the installed app while
+ * signed in is the proof (/admin, lib/installStats.ts). It has its own guard,
+ * not the 30-minute one: Android's app shares storage with Chrome, so a person
+ * who installs and opens it straight away would be missed.
+ */
+export function trackInstalledOpen(): void {
+  if (!isInstalledApp()) return;
+  try {
+    const today = localDayKey();
+    if (localStorage.getItem(INSTALLED_KEY) === today) return;
+    localStorage.setItem(INSTALLED_KEY, today);
+  } catch {
+    /* storage blocked: count it, the admin counts people and not opens */
+  }
+  void trackUsage(`installed_${installKind(navigator.userAgent, navigator.maxTouchPoints) ?? "computer"}`);
 }

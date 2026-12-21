@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Download, EllipsisVertical, Share, SquarePlus, X } from "lucide-react";
-import { INSTALL_READY, VIA_COOKIE, installKind, type InstallPromptEvent } from "@/lib/install";
+import { Download, Share, SquarePlus, X } from "lucide-react";
+import { INSTALL_READY, VIA_COOKIE, installKind, isInstalledApp, type InstallPromptEvent } from "@/lib/install";
 
 const DONE_KEY = "gf_app_installed";
 const LATER_KEY = "gf_install_later";
@@ -16,8 +16,7 @@ type Win = Window & { __gfInstall?: InstallPromptEvent };
 const allowed = (path: string) => path === "/" || path === "/about" || path === "/app" || /^\/blog(\/|$)/.test(path);
 
 function hiddenOnThisPhone(): boolean {
-  if (window.matchMedia("(display-mode: standalone)").matches) return true;
-  if ((navigator as Navigator & { standalone?: boolean }).standalone) return true;
+  if (isInstalledApp()) return true;
   try {
     if (localStorage.getItem(DONE_KEY)) return true;
     return Date.now() - Number(localStorage.getItem(LATER_KEY) || 0) < LATER_MS;
@@ -48,7 +47,7 @@ function Step({ n, children }: { n: number; children: ReactNode }) {
 const iconClass = "mx-0.5 inline h-[18px] w-[18px] -translate-y-px text-brand";
 
 /**
- * "Install the Glufloat app", on phones, as soon as somebody lands (founder,
+ * "Install the Glufloat app", on phones (founder,
  * 2026-12-21). It drops in at the top of the screen like a phone notification
  * (founder), small and never a full-screen block: Google marks down pages that
  * cover themselves on arrival from search. See lib/install.ts for what each
@@ -80,6 +79,9 @@ export default function InstallApp() {
   }, []);
 
   if (!kind || closed || !allowed(path)) return null;
+  // Android: only once Chrome is ready, so one tap always opens the phone's own
+  // install box. No waiting after a tap and no steps by hand (founder).
+  if (kind === "android" && !ready) return null;
   if (kind === "iphone" && path !== "/app" && document.cookie.includes(`${VIA_COOKIE}=`)) return null;
 
   const later = () => {
@@ -88,29 +90,28 @@ export default function InstallApp() {
   };
 
   const install = async () => {
-    if (!ready) {
+    if (kind === "iphone") {
       setShowSteps(true);
       // An iPhone never tells a website that it was installed, so somebody who
       // has opened the steps is not asked again (founder: never after installing).
-      if (kind === "iphone") remember(DONE_KEY, "1");
+      remember(DONE_KEY, "1");
       return;
     }
+    if (!ready) return;
     // The browser lets each offer be used once.
     (window as Win).__gfInstall = undefined;
-    setReady(null);
+    setClosed(true);
     try {
       await ready.prompt();
       const { outcome } = await ready.userChoice;
-      if (outcome === "accepted") {
-        remember(DONE_KEY, "1");
-        setClosed(true);
-      } else later();
+      if (outcome === "accepted") remember(DONE_KEY, "1");
+      else later();
     } catch {
-      setShowSteps(true);
+      later();
     }
   };
 
-  const steps = showSteps && !ready;
+  const steps = showSteps;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.5rem)] z-50 flex justify-center px-2">
@@ -132,7 +133,7 @@ export default function InstallApp() {
           <p className="font-display text-base font-bold text-ink">Install the Glufloat app</p>
         </div>
 
-        {steps && kind === "iphone" && (
+        {steps && (
           <ol className="mt-3.5 space-y-2 rounded-2xl bg-mist p-3.5">
             <Step n={1}>
               Tap <b>Share</b> <Share aria-hidden className={iconClass} />. If you do not see it, tap the three dots first.
@@ -145,17 +146,6 @@ export default function InstallApp() {
             </Step>
           </ol>
         )}
-        {steps && kind === "android" && (
-          <ol className="mt-3.5 space-y-2 rounded-2xl bg-mist p-3.5">
-            <Step n={1}>
-              Tap the three dots <EllipsisVertical aria-hidden className={iconClass} /> at the top of your screen.
-            </Step>
-            <Step n={2}>
-              Tap <b>Install app</b> or <b>Add to Home screen</b>.
-            </Step>
-          </ol>
-        )}
-
         {!steps && (
           <button
             type="button"

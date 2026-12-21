@@ -26,6 +26,7 @@ import { displayLabel } from "@/lib/foodName";
 import { chatStats } from "@/lib/chatChase";
 import { waitLabel } from "@/lib/chat";
 import { plannedStats, type PlannedRow, type CheckRow } from "@/lib/plannedStats";
+import { installStats } from "@/lib/installStats";
 import { isExtraFood } from "@/lib/nextMeal";
 
 export const dynamic = "force-dynamic";
@@ -255,6 +256,9 @@ export default async function AdminPage({
   );
   const eatingNowTaps = UP.filter((u) => u.event === "eating_now_tap");
 
+  // ---- The installed app (lib/installStats.ts) -----------------------------
+  const installs = installStats(U, (at) => inPeriod(at, period));
+
   // ---- Data a future model learns from -------------------------------------
   // Each read is on its own, so a table that does not exist yet (the migration
   // has not been pasted into Supabase) reads as "waiting", not a broken page.
@@ -359,6 +363,7 @@ export default async function AdminPage({
           { id: "money", label: "Money" },
           { id: "growth", label: "Growth" },
           { id: "usage", label: "How they use it" },
+          { id: "installed", label: "Installed app" },
           { id: "planned", label: "Planned meals" },
           { id: "chats", label: "Chats" },
           { id: "comeback", label: "Do they come back?" },
@@ -453,6 +458,23 @@ export default async function AdminPage({
           <AdminCard title="What people tapped">
             <BarList rows={usageRows} max={10} empty="No taps in this period." />
           </AdminCard>
+        </div>
+      </AdminSection>
+
+      <AdminSection id="installed" title="Installed app" sub="People who opened Glufloat from their phone screen while signed in. Counted since 21 December 2026.">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <AdminTile
+            label="Installed the app"
+            value={installs.people.toLocaleString()}
+            sub={`people, all time${installs.computer ? ` · ${installs.computer} on a computer` : ""}`}
+          />
+          <AdminTile label="Android and iPhone" value={`${installs.android} / ${installs.iphone}`} sub={`${installs.android} Android · ${installs.iphone} iPhone, all time`} />
+          <AdminTile label="New installs" value={installs.fresh.toLocaleString()} sub={period.label} />
+          <AdminTile
+            label="Used the installed app"
+            value={installs.used.toLocaleString()}
+            sub={`${pct(installs.used, installs.opened)} of the ${installs.opened} people who opened Glufloat · ${period.label}`}
+          />
         </div>
       </AdminSection>
 

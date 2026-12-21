@@ -5,7 +5,8 @@
  * ("beforeinstallprompt"). That can come before React is ready, so
  * INSTALL_SCRIPT runs in the page itself and keeps it. Chrome only sends it
  * once the person has tapped the page and been on the site about 30 seconds,
- * and only opens its Install box from a tap. No website can skip that.
+ * and only opens its Install box from a tap. No website can skip that, so on
+ * Android the card waits for Chrome: when it shows, one tap installs.
  *
  * IPHONE: Apple gives websites no install button at all. We can only show
  * where Share and "Add to Home Screen" are.
@@ -29,6 +30,14 @@ export type InstallPromptEvent = Event & {
  */
 export const VIA_COOKIE = "gf_via";
 export const VIA_COOKIE_OPTS = { path: "/", maxAge: 60 * 86400, sameSite: "lax" as const };
+
+/** True inside the installed app, false in an ordinary browser tab. */
+export function isInstalledApp(): boolean {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    !!(navigator as Navigator & { standalone?: boolean }).standalone
+  );
+}
 
 /** Which install steps fit this browser, or null when it cannot install. */
 export function installKind(ua: string, touchPoints: number): "android" | "iphone" | null {

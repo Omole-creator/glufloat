@@ -69,7 +69,7 @@ import {
   type DoctorLink,
   type Tier,
 } from "@/lib/account";
-import { trackAppOpen } from "@/lib/usage";
+import { trackAppOpen, trackInstalledOpen } from "@/lib/usage";
 import { accessOnce, clearAccessCache } from "@/lib/useAccess";
 import { personalGreeting, checkBackMessage, localDayKey, type NamedMeal } from "@/lib/mealtime";
 import { readPlanned } from "@/lib/plannedMeals";
@@ -447,6 +447,7 @@ export default function AppPage() {
         // A real open, by somebody who got in. Counted at most once every half
         // hour, so a reload is not a second visit.
         trackAppOpen();
+        trackInstalledOpen();
         // The calorie-setup hint only means anything for someone who can
         // actually use "Fit me" for that (Plus/Dietitian, or a trial
         // previewing it), and only until they have seen it once.

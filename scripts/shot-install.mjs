@@ -41,7 +41,10 @@ const offer = (page, outcome) =>
 
 const android = async () => {
   const { ctx, page, card } = await open(ANDROID, "/");
-  check("android: card shows on landing", await card.isVisible());
+  check("android: no card before Chrome is ready", (await card.count()) === 0);
+  await offer(page, "accepted");
+  await card.waitFor({ timeout: 5000 });
+  check("android: card shows once Chrome is ready", true);
   await page.screenshot({ path: "qa-shots/install-android.png" });
   // The top bar sits under the card; the menu, opened, must cover the card.
   await page.getByRole("button", { name: "Open menu" }).evaluate((b) => b.click());
@@ -53,10 +56,6 @@ const android = async () => {
   }));
   await page.keyboard.press("Escape");
   await page.waitForTimeout(500);
-  await page.getByRole("button", { name: "Install app" }).click();
-  check("android: steps when Chrome is not ready", await page.getByText("Tap the three dots").isVisible());
-  await page.screenshot({ path: "qa-shots/install-android-steps.png" });
-  await offer(page, "accepted");
   await page.getByRole("button", { name: "Install app" }).click();
   await page.waitForTimeout(300);
   check("android: one tap opens the phone's install box", await page.evaluate(() => window.__prompted === true));
@@ -115,7 +114,35 @@ const inApp = async () => {
   await ctx.close();
 };
 // Three at a time: eight home pages at once (each with its video) stall a small computer.
+// Signed in inside the installed app: counted once, with the right phone. The
+// row is caught here, so nothing reaches the live database.
+const counted = async () => {
+  const ctx = await browser.newContext({ userAgent: IPHONE, viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+  await ctx.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+  const events = [];
+  await ctx.route("**/rest/v1/usage_events*", (r) => {
+    if (r.request().method() === "POST") events.push(r.request().postDataJSON()?.event);
+    return r.fulfill({ status: 201, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: "" });
+  });
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}/signin`, { waitUntil: "load" });
+  await page.getByLabel("Your email").fill(process.env.QA_EMAIL);
+  await page.getByLabel("Your password").fill(process.env.QA_PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.waitForURL("**/app", { timeout: 20000 });
+  const today = page.locator('nav[aria-label="Dashboard sections"]:visible');
+  await today.waitFor({ timeout: 20000 });
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await today.waitFor({ timeout: 20000 });
+  await page.waitForTimeout(1500);
+  const got = events.filter((e) => String(e).startsWith("installed_"));
+  check(`installed app: counted once as iPhone (${got})`, got.length === 1 && got[0] === "installed_iphone");
+  check("installed app: no install card", (await page.getByLabel("Install the Glufloat app").count()) === 0);
+  await ctx.close();
+};
 const jobs = [
+  counted,
   android,
   iphone,
   installable,
