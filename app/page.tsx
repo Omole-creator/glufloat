@@ -116,12 +116,12 @@ export default function Home() {
           // padding and text below sm, and no arrow, so both fit a 360px phone.
           <>
             <TrialCta
-              className="group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-leaf px-4 py-3.5 text-sm font-bold text-white shadow-[0_16px_34px_-12px_rgba(70,184,94,0.85)] transition-all hover:-translate-y-1 hover:bg-leaf-deep hover:shadow-[0_22px_44px_-12px_rgba(70,184,94,0.95)] sm:px-8 sm:py-4 sm:text-base"
+              className="group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-leaf px-4 py-3.5 text-sm font-bold min-[360px]:px-5 min-[360px]:py-4 min-[360px]:text-[15px] text-white shadow-[0_16px_34px_-12px_rgba(70,184,94,0.85)] transition-all hover:-translate-y-1 hover:bg-leaf-deep hover:shadow-[0_22px_44px_-12px_rgba(70,184,94,0.95)] sm:px-9 sm:py-[18px] sm:text-[17px]"
               arrowClassName="hidden h-5 w-5 transition-transform group-hover:translate-x-1 sm:block"
             />
             <a
               href="#how"
-              className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-white/10 px-4 py-3.5 text-sm font-bold text-white ring-1 ring-inset ring-white/50 backdrop-blur-sm transition-all hover:-translate-y-1 hover:bg-white/20 sm:px-8 sm:py-4 sm:text-base"
+              className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-white/10 px-4 py-3.5 text-sm font-bold min-[360px]:px-5 min-[360px]:py-4 min-[360px]:text-[15px] text-white ring-1 ring-inset ring-white/50 backdrop-blur-sm transition-all hover:-translate-y-1 hover:bg-white/20 sm:px-9 sm:py-[18px] sm:text-[17px]"
             >
               See how it works
             </a>
@@ -168,8 +168,8 @@ export default function Home() {
             <Label>How it works</Label>
             <h2 className={H2}>How Glufloat Fits Into Your Day</h2>
             <p className={LEAD}>
-              Glufloat helps you before and after every meal. You still eat the food you love. And
-              you can see what each meal does to your sugar.
+              Glufloat tells you what to eat at every meal. You still eat the food you love. And you
+              can see what each meal does to your sugar.
             </p>
           </Reveal>
 
