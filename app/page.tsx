@@ -168,8 +168,8 @@ export default function Home() {
             <Label>How it works</Label>
             <h2 className={H2}>How Glufloat Fits Into Your Day</h2>
             <p className={LEAD}>
-              A few taps around each meal. You keep eating the food you love, and you finally see
-              what it does to your sugar.
+              Glufloat helps you before and after every meal. You still eat the food you love. And
+              you can see what each meal does to your sugar.
             </p>
           </Reveal>
 
