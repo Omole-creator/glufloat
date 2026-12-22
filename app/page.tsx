@@ -112,20 +112,11 @@ export default function Home() {
           icon: <ShieldCheck className="h-4 w-4 text-leaf-bright" />,
         }}
         ctaSlot={
-          // Two buttons on ONE row on a phone too (founder, 2026-12-22): smaller
-          // padding and text below sm, and no arrow, so both fit a 360px phone.
-          <>
-            <TrialCta
-              className="group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-leaf px-4 py-3.5 text-sm font-bold min-[360px]:px-5 min-[360px]:py-4 min-[360px]:text-[15px] text-white shadow-[0_16px_34px_-12px_rgba(70,184,94,0.85)] transition-all hover:-translate-y-1 hover:bg-leaf-deep hover:shadow-[0_22px_44px_-12px_rgba(70,184,94,0.95)] sm:px-9 sm:py-[18px] sm:text-[17px]"
-              arrowClassName="hidden h-5 w-5 transition-transform group-hover:translate-x-1 sm:block"
-            />
-            <a
-              href="#how"
-              className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-white/10 px-4 py-3.5 text-sm font-bold min-[360px]:px-5 min-[360px]:py-4 min-[360px]:text-[15px] text-white ring-1 ring-inset ring-white/50 backdrop-blur-sm transition-all hover:-translate-y-1 hover:bg-white/20 sm:px-9 sm:py-[18px] sm:text-[17px]"
-            >
-              See how it works
-            </a>
-          </>
+          // One full-width button (founder, 2026-12-22): it spans the hero's
+          // column, the same width as the photo under it.
+          <TrialCta
+            className="group flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-leaf px-6 py-4 text-base font-bold text-white shadow-[0_16px_34px_-12px_rgba(70,184,94,0.85)] transition-all hover:-translate-y-1 hover:bg-leaf-deep hover:shadow-[0_22px_44px_-12px_rgba(70,184,94,0.95)] sm:py-[18px] sm:text-[17px]"
+          />
         }
         reassurance={["7-day free trial", "No card required", "Cancel anytime"]}
         backgroundVideo={{ src: "/video/hero-family-meal.mp4", poster: "/video/hero-family-meal-poster.jpg" }}

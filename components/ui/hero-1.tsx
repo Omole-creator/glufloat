@@ -188,7 +188,7 @@ export function HeroLanding({
         {(ctaSlot || (callToActions && callToActions.length > 0)) && (
           <motion.div
             variants={item}
-            className="mt-9 flex flex-row items-center justify-center gap-2.5 sm:gap-5"
+            className="mt-9 flex w-full max-w-2xl flex-row items-center justify-center gap-2.5 sm:gap-5"
           >
             {ctaSlot}
             {callToActions?.map((cta) =>
