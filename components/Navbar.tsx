@@ -140,7 +140,7 @@ export default function Navbar() {
       ? { label: "Open app", href: "/app" }
       : access.status === "expired"
         ? { label: "Subscribe for N1,500 a month", href: "/app" }
-        : { label: "Start my 7-day free trial", href: "/trial" };
+        : { label: "Sign up for free", href: "/trial" };
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-2 sm:px-5">

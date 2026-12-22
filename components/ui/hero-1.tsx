@@ -188,7 +188,7 @@ export function HeroLanding({
         {(ctaSlot || (callToActions && callToActions.length > 0)) && (
           <motion.div
             variants={item}
-            className="mt-9 flex flex-col items-center gap-4 sm:flex-row sm:gap-5"
+            className="mt-9 flex flex-row items-center justify-center gap-2.5 sm:gap-5"
           >
             {ctaSlot}
             {callToActions?.map((cta) =>
@@ -225,10 +225,10 @@ export function HeroLanding({
         {reassurance && (
           <motion.ul
             variants={item}
-            className="-mx-3 mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-2 sm:mx-0 sm:mt-6 sm:flex-col sm:items-start sm:gap-y-2 sm:text-left"
+            className="-mx-3 mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 sm:mx-0 sm:mt-6 sm:flex-col sm:items-start sm:gap-y-2 sm:text-left"
           >
             {reassurance.map((r) => (
-              <li key={r} className="flex items-center gap-1 whitespace-nowrap text-[12.5px] font-semibold text-white/95 [text-shadow:0_1px_8px_rgba(6,26,50,0.7)] sm:gap-2.5 sm:text-[15px]">
+              <li key={r} className="flex items-center gap-1 whitespace-nowrap text-[12px] font-semibold text-white/95 [text-shadow:0_1px_8px_rgba(6,26,50,0.7)] sm:gap-2.5 sm:text-[15px]">
                 {/* A plain green tick on a phone, so all three fit on one row;
                     the round green badge from sm up. */}
                 <Check className="h-3.5 w-3.5 shrink-0 text-leaf-bright sm:hidden" strokeWidth={3.5} aria-hidden />

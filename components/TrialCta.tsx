@@ -34,7 +34,7 @@ export default function TrialCta({
           // than naming a single price here. Still never straight to Paystack:
           // /app stays the single paywall.
           { label: "Choose a plan to continue", href: "/app" }
-        : { label: "Start my 7-day free trial", href: "/trial" };
+        : { label: "Sign up for free", href: "/trial" };
 
   return (
     <Link href={href} className={className}>

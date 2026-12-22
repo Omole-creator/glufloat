@@ -256,7 +256,7 @@ export default function SignUpPage() {
             Create account and start
           </SubmitButton>
         </div>
-        <p className="text-center text-xs text-ink-soft">No card needed · 7 days free · Stop any time</p>
+        <p className="text-center text-xs text-ink-soft">No card needed · 7 days free · Cancel anytime</p>
       </form>
 
       <p className="mt-6 text-center text-sm text-ink-soft">

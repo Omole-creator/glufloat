@@ -112,9 +112,22 @@ export default function Home() {
           icon: <ShieldCheck className="h-4 w-4 text-leaf-bright" />,
         }}
         ctaSlot={
-          <TrialCta className="group inline-flex items-center gap-2 rounded-full bg-leaf px-8 py-4 text-base font-bold text-white shadow-[0_16px_34px_-12px_rgba(70,184,94,0.85)] transition-all hover:-translate-y-1 hover:bg-leaf-deep hover:shadow-[0_22px_44px_-12px_rgba(70,184,94,0.95)]" />
+          // Two buttons on ONE row on a phone too (founder, 2026-12-22): smaller
+          // padding and text below sm, and no arrow, so both fit a 360px phone.
+          <>
+            <TrialCta
+              className="group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-leaf px-4 py-3.5 text-sm font-bold text-white shadow-[0_16px_34px_-12px_rgba(70,184,94,0.85)] transition-all hover:-translate-y-1 hover:bg-leaf-deep hover:shadow-[0_22px_44px_-12px_rgba(70,184,94,0.95)] sm:px-8 sm:py-4 sm:text-base"
+              arrowClassName="hidden h-5 w-5 transition-transform group-hover:translate-x-1 sm:block"
+            />
+            <a
+              href="#how"
+              className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-white/10 px-4 py-3.5 text-sm font-bold text-white ring-1 ring-inset ring-white/50 backdrop-blur-sm transition-all hover:-translate-y-1 hover:bg-white/20 sm:px-8 sm:py-4 sm:text-base"
+            >
+              See how it works
+            </a>
+          </>
         }
-        reassurance={["7-day free trial", "No card required", "Stop any time"]}
+        reassurance={["7-day free trial", "No card required", "Cancel anytime"]}
         backgroundVideo={{ src: "/video/hero-family-meal.mp4", poster: "/video/hero-family-meal-poster.jpg" }}
         media={
           <>
@@ -184,7 +197,7 @@ export default function Home() {
             <Reveal delay={150} className="mt-9">
               <div className="mx-auto flex max-w-md flex-col items-center rounded-[28px] bg-white p-7 shadow-[0_30px_60px_-24px_rgba(6,26,50,0.6)] sm:p-8">
                 <ul className="mb-7 grid w-full gap-3 text-left text-ink sm:grid-cols-2">
-                  {["No card needed", "Free for 7 days", "Stop any time", "Checked by 7 dietitians"].map((b) => (
+                  {["No card needed", "Free for 7 days", "Cancel anytime", "Checked by 7 dietitians"].map((b) => (
                     <li key={b} className="flex items-center gap-2.5 text-sm font-medium">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-leaf/15">
                         <Check className="h-3 w-3 text-leaf-deep" strokeWidth={3} />
@@ -352,7 +365,7 @@ export default function Home() {
             <Pricing
               plans={PLANS}
               title="Plans And Pricing"
-              description="7 days free on every plan. You do not need a card. Stop any time."
+              description="7 days free on every plan. You do not need a card. Cancel anytime."
             />
           </Reveal>
           <Reveal delay={150} className="mt-8 text-center">
@@ -445,7 +458,7 @@ export default function Home() {
             </p>
             <TrialCta className="group mt-8 inline-flex items-center gap-2 rounded-full bg-leaf px-8 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
             <p className="mt-4 text-sm text-white/60">
-              7 days free, no card. Then N1,500 a month. Stop any time.
+              7 days free, no card. Then N1,500 a month. Cancel anytime.
             </p>
           </Reveal>
         </div>
