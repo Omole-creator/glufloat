@@ -4,7 +4,7 @@ const ok = (n: string, c: boolean, got?: unknown) => { if (!c) bad++; console.lo
 const p = (s: string, k: "before" | "after" = "before") => parseTarget(s, k);
 ok("standard words", rangeText(STANDARD.before) === "80 to 130 mg/dL (4.4 to 7.2 mmol/L)" && rangeText(STANDARD.after) === "Below 180 mg/dL (10 mmol/L)", [rangeText(STANDARD.before), rangeText(STANDARD.after)]);
 for (const s of ["80-130", "80 to 130", "80 – 130 mg/dl", " 80/130 "]) { const r = p(s); ok(`"${s}"`, r.ok && r.low === 80 && r.high === 130 && r.unit === "mgdl", r); }
-for (const s of ["4.4-7.2", "4.4 to 7.2 mmol/l", "4,4-7,2"]) { const r = p(s); ok(`"${s}"`, r.ok && r.low === 79 && r.high === 130 && r.unit === "mmol", r); }
+for (const s of ["4.4-7.2", "4.4 to 7.2 mmol/l", "4,4-7,2"]) { const r = p(s); ok(`"${s}"`, r.ok && r.low === 80 && r.high === 130 && r.unit === "mmol" && r.echo === "4.4 to 7.2 mmol/L is the same as 80 to 130 mg/dL.", r); }
 { const r = p("5 to 8"); ok("echo", r.ok && r.echo === "5 to 8 mmol/L is the same as 90 to 144 mg/dL.", r); }
 { const r = p("180", "after"); ok("one number after", r.ok && r.low === null && r.high === 180 && r.echo === "Below 180 mg/dL is the same as below 10 mmol/L.", r); }
 { const r = p("below 10", "after"); ok("below 10 mmol", r.ok && r.low === null && r.high === 180, r); }

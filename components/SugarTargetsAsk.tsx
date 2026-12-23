@@ -13,7 +13,7 @@ export const TARGETS_ASKED_KEY = "gf_sugar_targets_asked";
  * details before the question existed (founder, 2026-12-23). New people meet
  * it on My details instead, straight after they save.
  */
-export default function SugarTargetsAsk({ personalize }: { personalize: boolean }) {
+export default function SugarTargetsAsk({ personalize, onDone }: { personalize: boolean; onDone?: () => void }) {
   const { targets, ready } = useSugarTargets();
   const [due, setDue] = useState(false);
 
@@ -35,6 +35,7 @@ export default function SugarTargetsAsk({ personalize }: { personalize: boolean 
   if (!due || !ready || targets) return null;
   return (
     <SugarTargetsForm
+      onDone={onDone}
       onSkip={() => {
         try {
           localStorage.setItem(TARGETS_ASKED_KEY, "1");

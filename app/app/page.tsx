@@ -48,7 +48,6 @@ import { addCode, payWithCode, useCreator } from "@/lib/creatorClient";
 import WeighInReminder from "@/components/WeighInReminder";
 import MedicineNamePrompt from "@/components/MedicineNamePrompt";
 import NutAllergyPrompt from "@/components/NutAllergyPrompt";
-import TypewriterHeadline from "@/components/TypewriterHeadline";
 import CollapsibleCard from "@/components/CollapsibleCard";
 import DashboardBottomNav, { type DashboardTabDef } from "@/components/DashboardBottomNav";
 import DashboardLeftNav from "@/components/DashboardLeftNav";
@@ -73,7 +72,7 @@ import {
 } from "@/lib/account";
 import { trackAppOpen, trackInstalledOpen } from "@/lib/usage";
 import { accessOnce, clearAccessCache } from "@/lib/useAccess";
-import { personalGreeting, checkBackMessage, localDayKey, type NamedMeal } from "@/lib/mealtime";
+import { checkBackMessage, localDayKey, type NamedMeal } from "@/lib/mealtime";
 import { readPlanned } from "@/lib/plannedMeals";
 import PlannedMeals from "@/components/PlannedMeals";
 import { ADD_READING_FOR } from "@/lib/glucoseLog";
@@ -223,7 +222,6 @@ export default function AppPage() {
   const router = useRouter();
   const [access, setAccess] = useState<Access | null>(null);
   const [email, setEmail] = useState<string | null>(null);
-  const [name, setName] = useState<string | null>(null);
   // Their Glufloat doctor, if they joined one (never changes access).
   const [doctor, setDoctor] = useState<DoctorLink | null>(null);
   // Monthly or yearly on the plan picker. Until they tap, a lapsed yearly
@@ -309,6 +307,11 @@ export default function AppPage() {
   const scrollToMeal = () => {
     setActiveTab("todaysmeal");
     scrollToId("todays-meal");
+  };
+  // Sugar targets just saved: Today, at the top, where this week's goal now is.
+  const goalToTop = () => {
+    setActiveTab("todaysmeal");
+    scrollToPanel();
   };
   const openInSearch = (food: Food) => {
     setSeedSearch(food);
@@ -458,9 +461,8 @@ export default function AppPage() {
       // page only mounts once this answers, and reuses it (lib/useAccess.ts),
       // so opening the app still asks the account once, not twice.
       clearAccessCache();
-      const { access, email, name, doctor } = await accessOnce();
+      const { access, email, doctor } = await accessOnce();
       setEmail(email);
-      setName(name);
       setDoctor(doctor ?? null);
       if (access.status === "anon") {
         router.replace("/signin");
@@ -920,23 +922,13 @@ export default function AppPage() {
               <DashboardLeftNav tabs={dashboardTabs} active={activeTab} onSelect={selectTab} />
             </div>
             <div className="min-w-0 md:flex-1">
-          <div className="flex items-center justify-between gap-3">
-            <p className="font-display text-lg font-bold text-ink sm:text-xl">
-              {personalGreeting(name)}
-            </p>
-            <div
-              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}
-            >
-              <Clock className="h-3.5 w-3.5" />
-              {badge.label}
-            </div>
+          {/* Their plan, top left. The greeting and "Eat the food you love, the
+              right way" above the meals were taken out (founder, 2026-12-23). */}
+          <h1 className="sr-only">Your Glufloat dashboard</h1>
+          <div className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}>
+            <Clock className="h-3.5 w-3.5" />
+            {badge.label}
           </div>
-          {/* The founder's fixed line. It stays, but it is now one quiet line
-              above the meal instead of a headline competing with it. */}
-          <TypewriterHeadline
-            text="Eat the food you love, the right way."
-            className="mt-1 font-display text-base font-semibold leading-tight text-ink-soft sm:text-lg"
-          />
           {/* Somebody who wants to pay before the free week is over could not
               find a way (founder, 2026-11-20). A doctor's patient already has
               their own Premium line below. */}
@@ -1025,8 +1017,11 @@ export default function AppPage() {
               `LogReading` to open via the `ADD_READING_FOR` window event,
               which now also switches back to "todaysmeal" so the opened form
               actually lands on screen (see the effect above). */}
-          <div id="dashboard-panel" className="mt-6 scroll-mt-24 space-y-4">
+          <div id="dashboard-panel" className="mt-4 scroll-mt-24 space-y-4">
             <div className={activeTab === "todaysmeal" ? "space-y-4" : "hidden"}>
+              {/* This week's goal sits here once their sugar targets are set. */}
+              <WeeklyGoal place="top" />
+
               {/* A meal test waiting for its 2-hour check comes first: it has a
                   clock on it, and nothing else on this screen does. Renders
                   nothing when there is no meal test today. */}
@@ -1043,7 +1038,7 @@ export default function AppPage() {
                   under it instead of in front of it. */}
               {/* Asked once here only of somebody who filled in My details before
                   the question existed (2026-12-23). */}
-              <SugarTargetsAsk personalize={canUseGoalPersonalization(access)} />
+              <SugarTargetsAsk personalize={canUseGoalPersonalization(access)} onDone={goalToTop} />
               {/* A hospital patient whose hospital links its own records
                   system: asked once (emr-schema.sql, #46). */}
               <EmrSharePrompt mode="ask" />
@@ -1085,7 +1080,7 @@ export default function AppPage() {
                 }}
               />
 
-              <WeeklyGoal />
+              <WeeklyGoal place="below" />
 
               <DashboardSnapshot show={canUseGoalPersonalization(access)} />
 
@@ -1182,7 +1177,7 @@ export default function AppPage() {
               <MonthReport open={activeTab === "report"} onToggle={() => selectTab("report")} />
             </div>
 
-            {activeTab === "targets" && <SugarTargetsForm onDone={() => selectTab("todaysmeal")} />}
+            {activeTab === "targets" && <SugarTargetsForm onDone={goalToTop} />}
 
             {/* Its own tab with its own icon — never folded into "Doctor's
                 report", even though both are medical-adjacent. Dietitian

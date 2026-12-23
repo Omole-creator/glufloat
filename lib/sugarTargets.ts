@@ -55,7 +55,13 @@ export function parseTarget(input: string, kind: TargetKind): ParsedTarget {
   }
   const unit = detectUnit(nums[0]);
   if (nums.some((n) => detectUnit(n) !== unit)) return bad;
-  const [a, b] = nums.map((n) => toMgdl(n, unit));
+  // A target typed in mmol/L is a rounded one: 4.4 means 80 and 5.6 means 100,
+  // not 79 and 101. Within 1 of a round ten, use the round ten.
+  const [a, b] = nums.map((n) => {
+    const v = toMgdl(n, unit);
+    const ten = Math.round(v / 10) * 10;
+    return unit === "mmol" && Math.abs(v - ten) <= 1 ? ten : v;
+  });
   const low = nums.length === 2 ? a : null;
   const high = nums.length === 2 ? b : a;
   if (low !== null && low >= high) return { ok: false, problem: "Type the smaller number first." };

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ClipboardList, ThumbsUp, UtensilsCrossed } from "lucide-react";
 import { INTAKE_CHANGED, savedMealDays } from "@/lib/history";
 import { localDayKey } from "@/lib/mealtime";
+import { useSugarTargets } from "@/lib/sugarTargetsStore";
 import { weeklyGoal, type WeeklyGoal as Goal } from "@/lib/weeklyGoal";
 
 const meals = (n: number) => `${n} ${n === 1 ? "meal" : "meals"}`;
@@ -12,8 +13,13 @@ const meals = (n: number) => `${n} ${n === 1 ? "meal" : "meals"}`;
  * This week's goal (founder, 2026-12-23): 3 saved meals, then 5, 7 and 10,
  * week by week (lib/weeklyGoal.ts). No streak to lose, and the reward is a
  * real one: how many days of meals the doctor's report now holds.
+ *
+ * All green, and mounted twice on Today (founder, 2026-12-23): `top` shows once
+ * their sugar targets are set, so saving them moves this card to the top of
+ * the page; until then the `below` one shows. Never both.
  */
-export default function WeeklyGoal() {
+export default function WeeklyGoal({ place }: { place: "top" | "below" }) {
+  const { targets, ready } = useSugarTargets();
   const [g, setG] = useState<Goal | null>(null);
   useEffect(() => {
     let live = true;
@@ -28,31 +34,35 @@ export default function WeeklyGoal() {
       window.removeEventListener(INTAKE_CHANGED, load);
     };
   }, []);
-  if (!g) return null;
+  if (!g || !ready || (place === "top") !== !!targets) return null;
   const Icon = g.reached ? ThumbsUp : UtensilsCrossed;
   return (
-    <section aria-label="This week's goal" className="rounded-3xl bg-white p-4 shadow-[0_10px_34px_-18px_rgba(12,42,71,0.3)] ring-1 ring-ink/[0.05]">
+    <section
+      id="weekly-goal"
+      aria-label="This week's goal"
+      className="verdict-pop scroll-mt-24 rounded-3xl bg-gradient-to-br from-[#2f8a42] to-[#256f35] p-4 text-white shadow-[0_16px_38px_-22px_rgba(37,111,53,0.9)]"
+    >
       <div className="flex items-center gap-3">
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${g.reached ? "green-burst bg-leaf text-white" : "bg-brand/10 text-brand"}`}>
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${g.reached ? "green-burst bg-white text-leaf-deep" : "bg-white/20"}`}>
           <Icon className="h-5 w-5" strokeWidth={2.3} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-ink">
+          <p className="text-sm font-bold">
             {g.reached ? `Well done! You saved ${meals(g.count)} this week.` : `This week's goal: save ${meals(g.goal)}`}
           </p>
-          <p className="text-xs text-ink-soft">
+          <p className="text-xs">
             {g.reached ? `Next week's goal: save ${meals(g.next)}.` : `You have saved ${g.count} of ${g.goal}.`}
           </p>
         </div>
       </div>
       <div className="mt-3 flex gap-1" aria-hidden>
         {Array.from({ length: g.goal }, (_, i) => (
-          <span key={i} className={`h-2 flex-1 rounded-full ${i < g.count ? "bg-leaf" : "bg-mist"}`} />
+          <span key={i} className={`h-2 flex-1 rounded-full ${i < g.count ? "bg-white" : "bg-white/25"}`} />
         ))}
       </div>
       {g.daysThisMonth > 0 && (
-        <p className="mt-3 flex items-center gap-2 border-t border-line pt-3 text-xs font-semibold text-ink">
-          <ClipboardList className="h-4 w-4 shrink-0 text-brand" aria-hidden />
+        <p className="mt-3 flex items-center gap-2 border-t border-white/25 pt-3 text-xs font-semibold">
+          <ClipboardList className="h-4 w-4 shrink-0" aria-hidden />
           Your doctor&apos;s report now has {g.daysThisMonth} {g.daysThisMonth === 1 ? "day" : "days"} of meals.
         </p>
       )}
