@@ -5,7 +5,7 @@ import { ClipboardList, ThumbsUp, UtensilsCrossed } from "lucide-react";
 import { INTAKE_CHANGED, savedMealDays } from "@/lib/history";
 import { localDayKey } from "@/lib/mealtime";
 import { useSugarTargets } from "@/lib/sugarTargetsStore";
-import { weeklyGoal, type WeeklyGoal as Goal } from "@/lib/weeklyGoal";
+import { percentDone, weeklyGoal, type WeeklyGoal as Goal } from "@/lib/weeklyGoal";
 
 const meals = (n: number) => `${n} ${n === 1 ? "meal" : "meals"}`;
 
@@ -15,11 +15,11 @@ const meals = (n: number) => `${n} ${n === 1 ? "meal" : "meals"}`;
  * real one: how many days of meals the doctor's report now holds.
  *
  * All green, and mounted twice on Today (founder, 2026-12-23): `top` shows once
- * their sugar targets are set, so saving them moves this card to the top of
- * the page; until then the `below` one shows. Never both.
+ * the sugar-target questions are saved OR skipped, so either moves this card to
+ * the top of the page; until then the `below` one shows. Never both.
  */
 export default function WeeklyGoal({ place }: { place: "top" | "below" }) {
-  const { targets, ready } = useSugarTargets();
+  const { targets, ready, asked } = useSugarTargets();
   const [g, setG] = useState<Goal | null>(null);
   useEffect(() => {
     let live = true;
@@ -34,7 +34,7 @@ export default function WeeklyGoal({ place }: { place: "top" | "below" }) {
       window.removeEventListener(INTAKE_CHANGED, load);
     };
   }, []);
-  if (!g || !ready || (place === "top") !== !!targets) return null;
+  if (!g || !ready || (place === "top") !== (!!targets || asked)) return null;
   const Icon = g.reached ? ThumbsUp : UtensilsCrossed;
   return (
     <section
@@ -48,12 +48,16 @@ export default function WeeklyGoal({ place }: { place: "top" | "below" }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold">
-            {g.reached ? `Well done! You saved ${meals(g.count)} this week.` : `This week's goal: save ${meals(g.goal)}`}
+            {g.reached ? `Well done! You saved ${meals(g.count)} this week.` : `This Week's Goal: Save ${g.goal} Meals`}
           </p>
           <p className="text-xs">
             {g.reached ? `Next week's goal: save ${meals(g.next)}.` : `You have saved ${g.count} of ${g.goal}.`}
           </p>
         </div>
+        <p className="shrink-0 text-right leading-tight">
+          <span className="block font-display text-xl font-bold">{percentDone(g.count, g.goal)}</span>
+          <span className="block text-[11px] font-semibold">complete</span>
+        </p>
       </div>
       <div className="mt-3 flex gap-1" aria-hidden>
         {Array.from({ length: g.goal }, (_, i) => (

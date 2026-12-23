@@ -1,8 +1,8 @@
 "use client";
 
 import SugarTargetsForm from "./SugarTargetsForm";
-import { TARGETS_ASKED_KEY } from "./SugarTargetsAsk";
-import { useSugarTargets } from "@/lib/sugarTargetsStore";
+import { markTargetsAsked, useSugarTargets } from "@/lib/sugarTargetsStore";
+import { trackUsage } from "@/lib/usage";
 import { NUT_ALL, NUT_NONE, NUT_OPTIONS, nutAllergyLabel } from "@/lib/nutAllergy";
 import { useEffect, useState } from "react";
 import { Activity, ArrowLeft, Check, ChevronRight, Clock, HeartPulse, Pill, ShieldAlert, Ruler, Target, UserRound, Utensils, type LucideIcon } from "lucide-react";
@@ -396,11 +396,7 @@ export default function PersonalizationSettings({
     setStep(null);
   };
   const afterTargets = () => {
-    try {
-      localStorage.setItem(TARGETS_ASKED_KEY, "1");
-    } catch {
-      /* it will be offered once more on Today */
-    }
+    markTargetsAsked();
     setAskTargets(false);
     requestAnimationFrame(() =>
       document.getElementById("my-details-card")?.scrollIntoView({ behavior: "smooth", block: "start" }),
@@ -702,7 +698,11 @@ export default function PersonalizationSettings({
   // Saved for the first time just now: the sugar targets, on their own, before
   // the summary (founder, 2026-12-23). Never while they are already set.
   if (askTargets && targetsReady && !targets) {
-    return <SugarTargetsForm onDone={afterTargets} onSkip={afterTargets} />;
+    return <SugarTargetsForm onDone={afterTargets} onSkip={() => {
+          void trackUsage("targets_skipped");
+          afterTargets();
+        }}
+      />;
   }
 
   // ---- The summary -------------------------------------------------------------

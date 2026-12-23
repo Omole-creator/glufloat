@@ -28,6 +28,7 @@ export type UsageEvent =
   | "installed_android" // opened /app from the installed app (trackInstalledOpen)
   | "installed_iphone"
   | "installed_computer"
+  | "targets_skipped" // "Not now" on the blood sugar target questions
   | "eating_now_tap"; // "Eating now? Save it and test your sugar." on Planned meals
 
 export async function trackUsage(event: UsageEvent): Promise<void> {

@@ -1019,7 +1019,7 @@ export default function AppPage() {
               actually lands on screen (see the effect above). */}
           <div id="dashboard-panel" className="mt-4 scroll-mt-24 space-y-4">
             <div className={activeTab === "todaysmeal" ? "space-y-4" : "hidden"}>
-              {/* This week's goal sits here once their sugar targets are set. */}
+              {/* This week's goal sits here once the sugar targets are saved or skipped. */}
               <WeeklyGoal place="top" />
 
               {/* A meal test waiting for its 2-hour check comes first: it has a

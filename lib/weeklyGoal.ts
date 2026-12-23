@@ -26,6 +26,11 @@ export interface WeeklyGoal {
   daysThisMonth: number;
 }
 
+/** "33.3%" for 1 of 3, "20%" for 1 of 5, never past "100%". */
+export function percentDone(count: number, goal: number): string {
+  return `${Math.round(Math.min(1, count / goal) * 1000) / 10}%`;
+}
+
 /** Monday of the week a day falls in. */
 export function mondayOf(day: string): string {
   const d = new Date(`${day}T12:00:00Z`);
@@ -33,28 +38,38 @@ export function mondayOf(day: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function weeklyGoal(meals: SavedMeal[], today: string): WeeklyGoal {
+/** Every week with a saved meal, oldest first: that week's goal and whether it was met (also /admin). */
+export function goalWeeks(meals: SavedMeal[]): { week: string; goal: number; count: number; reached: boolean }[] {
   const perWeek = new Map<string, Set<string>>();
-  const monthDays = new Set<string>();
   for (const m of meals) {
     const w = mondayOf(m.day);
     if (!perWeek.has(w)) perWeek.set(w, new Set());
     perWeek.get(w)!.add(`${m.day}:${m.meal}`);
-    if (m.day.slice(0, 7) === today.slice(0, 7)) monthDays.add(m.day);
   }
-  const thisWeek = mondayOf(today);
   let level = 0;
-  for (const w of [...perWeek.keys()].sort()) {
-    if (w >= thisWeek) break;
-    if (perWeek.get(w)!.size >= GOAL_STEPS[level] && level < GOAL_STEPS.length - 1) level += 1;
-  }
-  const count = perWeek.get(thisWeek)?.size ?? 0;
+  return [...perWeek.keys()].sort().map((week) => {
+    const goal = GOAL_STEPS[level];
+    const count = perWeek.get(week)!.size;
+    const reached = count >= goal;
+    if (reached && level < GOAL_STEPS.length - 1) level += 1;
+    return { week, goal, count, reached };
+  });
+}
+
+export function weeklyGoal(meals: SavedMeal[], today: string): WeeklyGoal {
+  const month = today.slice(0, 7);
+  const thisWeek = mondayOf(today);
+  const weeks = goalWeeks(meals);
+  const before = weeks.filter((w) => w.week < thisWeek);
+  // Each met goal moves up one step; a missed one, or an empty week, stays.
+  const level = Math.min(before.filter((w) => w.reached).length, GOAL_STEPS.length - 1);
   const goal = GOAL_STEPS[level];
+  const count = weeks.find((w) => w.week === thisWeek)?.count ?? 0;
   return {
     goal,
     count,
     reached: count >= goal,
     next: GOAL_STEPS[Math.min(level + 1, GOAL_STEPS.length - 1)],
-    daysThisMonth: monthDays.size,
+    daysThisMonth: new Set(meals.filter((m) => m.day.slice(0, 7) === month).map((m) => m.day)).size,
   };
 }

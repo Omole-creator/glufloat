@@ -58,12 +58,35 @@ export async function saveTargets(t: SugarTargets): Promise<boolean> {
   }
 }
 
-/** The targets, kept fresh. `ready` is false until the first answer. */
-export function useSugarTargets(): { targets: SugarTargets | null; ready: boolean } {
-  const [state, setState] = useState<{ targets: SugarTargets | null; ready: boolean }>({ targets: null, ready: false });
+/** This phone was asked once and answered or tapped "Not now". */
+const ASKED_KEY = "gf_sugar_targets_asked";
+
+export function targetsAsked(): boolean {
+  try {
+    return localStorage.getItem(ASKED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Remember it, and tell the page (the goal card moves to the top). */
+export function markTargetsAsked(): void {
+  try {
+    localStorage.setItem(ASKED_KEY, "1");
+  } catch {
+    /* it is offered once more on Today */
+  }
+  window.dispatchEvent(new Event(TARGETS_CHANGED));
+}
+
+type TargetState = { targets: SugarTargets | null; ready: boolean; asked: boolean };
+
+/** The targets, kept fresh. `asked` is true once skipped too. `ready` is false until the first answer. */
+export function useSugarTargets(): TargetState {
+  const [state, setState] = useState<TargetState>({ targets: null, ready: false, asked: false });
   useEffect(() => {
     let live = true;
-    const load = () => void readTargets().then((targets) => live && setState({ targets, ready: true }));
+    const load = () => void readTargets().then((targets) => live && setState({ targets, ready: true, asked: targetsAsked() }));
     load();
     window.addEventListener(TARGETS_CHANGED, load);
     return () => {

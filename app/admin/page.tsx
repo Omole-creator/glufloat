@@ -26,6 +26,7 @@ import { displayLabel } from "@/lib/foodName";
 import { chatStats } from "@/lib/chatChase";
 import { waitLabel } from "@/lib/chat";
 import { plannedStats, type PlannedRow, type CheckRow } from "@/lib/plannedStats";
+import { targetStats, type MealRow, type TargetRow, type TestRow } from "@/lib/targetStats";
 import { installStats } from "@/lib/installStats";
 import { isExtraFood } from "@/lib/nextMeal";
 
@@ -256,6 +257,23 @@ export default async function AdminPage({
   );
   const eatingNowTaps = UP.filter((u) => u.event === "eating_now_tap");
 
+  // ---- Sugar targets and the weekly goal (lib/targetStats.ts) --------------
+  const [targetRows, testRows, goalMeals] = await Promise.all([
+    fetchAll<TargetRow>(() => admin.from("profiles").select("id,sugar_targets").not("sugar_targets", "is", null)),
+    fetchAll<TestRow>(() =>
+      admin.from("glucose_readings").select("user_id,mgdl,context,taken_at,meal_check_id,meal_checks(checked_at,started_at)") as never,
+    ),
+    fetchAll<MealRow>(() => admin.from("meal_checks").select("user_id,checked_at,meal")),
+  ]);
+  const goals = targetStats(
+    targetRows.rows.filter((r) => real(r.id)),
+    testRows.rows.filter((r) => real(r.user_id)),
+    goalMeals.rows.filter((r) => real(r.user_id)),
+    U.filter((u) => u.event === "targets_skipped" && u.user_id).map((u) => u.user_id!),
+    (at) => inPeriod(at, period),
+    new Date(),
+  );
+
   // ---- The installed app (lib/installStats.ts) -----------------------------
   const installs = installStats(U, (at) => inPeriod(at, period));
 
@@ -365,6 +383,7 @@ export default async function AdminPage({
           { id: "usage", label: "How they use it" },
           { id: "installed", label: "Installed app" },
           { id: "planned", label: "Planned meals" },
+          { id: "goals", label: "Targets and goals" },
           { id: "chats", label: "Chats" },
           { id: "comeback", label: "Do they come back?" },
           { id: "sugar", label: "Sugar tests" },
@@ -499,6 +518,31 @@ export default async function AdminPage({
             label={'"Eating now?" taps'}
             value={eatingNowTaps.length.toLocaleString()}
             sub={`${new Set(eatingNowTaps.map((u) => u.user_id)).size} people`}
+          />
+        </div>
+      </AdminSection>
+
+      <AdminSection id="goals" title="Sugar targets and weekly goals" sub={period.label}>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <AdminTile
+            label="People who saved targets · all time"
+            value={goals.withTargets.toLocaleString()}
+            sub={`${goals.withTargets - goals.doctor} standard · ${goals.doctor} from their doctor · ${goals.skipped} skipped`}
+          />
+          <AdminTile
+            label="Tests inside their target"
+            value={goals.compared ? `${goals.inside} of ${goals.compared}` : "—"}
+            sub={goals.compared ? `${goals.insidePeople} ${goals.insidePeople === 1 ? "person" : "people"}` : "No tests to compare yet"}
+          />
+          <AdminTile
+            label="Met the goal this week"
+            value={goals.metThisWeek.toLocaleString()}
+            sub={`of ${goals.savingThisWeek} saving meals this week`}
+          />
+          <AdminTile
+            label="Weekly goals met"
+            value={goals.goalsMet.toLocaleString()}
+            sub={`${goals.metPeople} ${goals.metPeople === 1 ? "person" : "people"}`}
           />
         </div>
       </AdminSection>

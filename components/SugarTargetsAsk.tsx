@@ -3,10 +3,9 @@
 import { useEffect, useState } from "react";
 import { PERSONALIZATION_CHANGED, readPersonalizationProfile } from "@/lib/personalizationProfile";
 import { detailsMissing } from "@/lib/detailsDone";
-import { useSugarTargets } from "@/lib/sugarTargetsStore";
+import { markTargetsAsked, targetsAsked, useSugarTargets } from "@/lib/sugarTargetsStore";
+import { trackUsage } from "@/lib/usage";
 import SugarTargetsForm from "./SugarTargetsForm";
-
-export const TARGETS_ASKED_KEY = "gf_sugar_targets_asked";
 
 /**
  * The sugar-target question on Today, once, for somebody who filled in My
@@ -18,13 +17,7 @@ export default function SugarTargetsAsk({ personalize, onDone }: { personalize: 
   const [due, setDue] = useState(false);
 
   useEffect(() => {
-    let asked = false;
-    try {
-      asked = localStorage.getItem(TARGETS_ASKED_KEY) === "1";
-    } catch {
-      /* storage blocked: ask */
-    }
-    if (asked) return;
+    if (targetsAsked()) return;
     // Read once on opening: a save made now is met on My details itself.
     void readPersonalizationProfile().then((p) => setDue(!detailsMissing(p, personalize)));
     const off = () => setDue(false);
@@ -37,12 +30,10 @@ export default function SugarTargetsAsk({ personalize, onDone }: { personalize: 
     <SugarTargetsForm
       onDone={onDone}
       onSkip={() => {
-        try {
-          localStorage.setItem(TARGETS_ASKED_KEY, "1");
-        } catch {
-          /* it will ask again */
-        }
+        void trackUsage("targets_skipped");
+        markTargetsAsked();
         setDue(false);
+        onDone?.();
       }}
     />
   );
