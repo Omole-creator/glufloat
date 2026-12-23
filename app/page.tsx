@@ -14,6 +14,7 @@ import { HeroLanding } from "@/components/ui/hero-1";
 import { Testimonials } from "@/components/ui/testimonial-v2";
 import { Pricing, type PricingPlan } from "@/components/ui/pricing";
 import CountUp from "@/components/CountUp";
+import FlipHeadline from "@/components/home/FlipHeadline";
 import TrialCta from "@/components/TrialCta";
 import HomeCodeBanner from "@/components/creator/HomeCodeBanner";
 
@@ -105,8 +106,8 @@ export default function Home() {
       <Navbar />
 
       <HeroLanding
-        title="Eat Right With Diabetes. Enjoy Food Again."
-        description="Not sure what to eat with diabetes? Glufloat tells you, every meal. You still eat the food you love. You just eat it the right way."
+        title={<FlipHeadline />}
+        description="Doctors prescribe your medications while Glufloat recommends your meals and generates a food and sugar report for your next appointment."
         announcementBanner={{
           text: "Reviewed by 7 registered dietitians",
           icon: <ShieldCheck className="h-4 w-4 text-leaf-bright" />,

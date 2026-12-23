@@ -10,6 +10,7 @@ import FoldCard from "@/components/FoldCard";
 import AdminTile from "../AdminTile";
 import Compose from "./Compose";
 import AddContact from "./AddContact";
+import AutoEmails from "./AutoEmails";
 import SentEmails from "./SentEmails";
 import DirectEmail, { type DirectFrom, type DirectSent } from "./DirectEmail";
 import { DIRECT_SENDERS } from "@/lib/directEmail";
@@ -116,6 +117,8 @@ export default async function EmailPage() {
       <AdminCard className="mt-4" title="Email one person or organisation" sub="A hospital, an HMO, or anyone. You can attach files.">
         <DirectEmail senders={directFrom} sent={directSent} listReady={directReady} threadReady={threadReady} />
       </AdminCard>
+
+      <AutoEmails />
 
       <SentEmails sent={sent} />
 

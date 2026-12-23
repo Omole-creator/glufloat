@@ -28,6 +28,7 @@ import {
 } from "@/lib/mealTestLog";
 import { trackUsage } from "@/lib/usage";
 import { showToast } from "./Toast";
+import TargetResult, { TargetLine } from "./TargetResult";
 
 /** "1 hour 20 minutes", said the way a person says it. */
 function wait(mins: number): string {
@@ -288,6 +289,14 @@ export default function MealTestDue({ onOpenReport }: { onOpenReport: () => void
             )}
           </dl>
 
+          <TargetResult
+            mgdl={test.after.mgdl}
+            kind="after"
+            minutesAfter={test.minutesAfter}
+            beforeMgdl={test.before?.mgdl}
+            className="mt-3"
+          />
+
           {lastTime && lastTime.after && (
             <div className="mt-3 rounded-2xl border border-line px-4 py-3">
               <p className="text-xs font-semibold text-ink-soft">
@@ -480,6 +489,7 @@ export default function MealTestDue({ onOpenReport }: { onOpenReport: () => void
             <span aria-hidden className="fake-caret" />
           </div>
         </div>
+        <TargetLine kind="after" className="mt-2 text-center" />
         {parsed && <p className="mt-2 text-center text-sm text-ink-soft">{echoLine(parsed)}</p>}
         {refer && (
           <p className="mt-3 rounded-2xl border border-verdict-red/50 bg-verdict-red/5 px-4 py-3 text-sm font-semibold text-ink">

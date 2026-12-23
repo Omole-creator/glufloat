@@ -1,5 +1,8 @@
 "use client";
 
+import SugarTargetsForm from "./SugarTargetsForm";
+import { TARGETS_ASKED_KEY } from "./SugarTargetsAsk";
+import { useSugarTargets } from "@/lib/sugarTargetsStore";
 import { NUT_ALL, NUT_NONE, NUT_OPTIONS, nutAllergyLabel } from "@/lib/nutAllergy";
 import { useEffect, useState } from "react";
 import { Activity, ArrowLeft, Check, ChevronRight, Clock, HeartPulse, Pill, ShieldAlert, Ruler, Target, UserRound, Utensils, type LucideIcon } from "lucide-react";
@@ -242,6 +245,21 @@ export default function PersonalizationSettings({
   /** Saved from the last question just now: the summary shows the calorie
    *  target at the top, with a way on to today's meal (founder, 2026-12-17). */
   const [justSaved, setJustSaved] = useState(false);
+  const [askTargets, setAskTargets] = useState(false);
+  const { targets, ready: targetsReady } = useSugarTargets();
+  // Whatever follows a save (the targets, else the summary) starts at its top.
+  useEffect(() => {
+    if (!justSaved) return;
+    const t = setTimeout(
+      () =>
+        (document.getElementById("sugar-targets") ?? document.getElementById("my-details-card"))?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        }),
+      150,
+    );
+    return () => clearTimeout(t);
+  }, [justSaved]);
   /** The question on screen, or null for the summary. */
   const [step, setStep] = useState<StepId | null>("conditions");
   /** The answers as last saved, to tell "changes not saved yet". */
@@ -374,7 +392,16 @@ export default function PersonalizationSettings({
     setSavedSnap(snapshot);
     showToast("Saved");
     setJustSaved(true);
+    setAskTargets(true);
     setStep(null);
+  };
+  const afterTargets = () => {
+    try {
+      localStorage.setItem(TARGETS_ASKED_KEY, "1");
+    } catch {
+      /* it will be offered once more on Today */
+    }
+    setAskTargets(false);
     requestAnimationFrame(() =>
       document.getElementById("my-details-card")?.scrollIntoView({ behavior: "smooth", block: "start" }),
     );
@@ -670,6 +697,12 @@ export default function PersonalizationSettings({
         )}
       </div>
     );
+  }
+
+  // Saved for the first time just now: the sugar targets, on their own, before
+  // the summary (founder, 2026-12-23). Never while they are already set.
+  if (askTargets && targetsReady && !targets) {
+    return <SugarTargetsForm onDone={afterTargets} onSkip={afterTargets} />;
   }
 
   // ---- The summary -------------------------------------------------------------

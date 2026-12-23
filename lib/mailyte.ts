@@ -265,7 +265,7 @@ export function emailHtml(subject: string, bodyHtml: string): string {
 <tr><td style="background:#1b5faa;padding:18px 24px;color:#ffffff;font-size:20px;font-weight:bold">Glufloat</td></tr>
 <tr><td style="padding:24px;font-size:16px;line-height:1.6">${bodyHtml}</td></tr>
 <tr><td style="padding:16px 24px 24px;font-size:12px;line-height:1.5;color:#5b6b7e;border-top:1px solid #e3e9f1">
-You get this email because you said yes to Glufloat emails.<br>
+You get this email because you have a Glufloat account.<br>
 <a href="${UNSUB_HREF}" style="color:#5b6b7e">Stop these emails</a> &middot; <a href="https://www.glufloat.com" style="color:#5b6b7e">glufloat.com</a>
 </td></tr></table></td></tr></table></body></html>`;
 }
@@ -452,4 +452,76 @@ export async function recentCampaigns(limit = 10, hidden: Set<string> = new Set(
       };
     }),
   );
+}
+
+/* ---- The automatic member emails (lib/memberEmails.ts) -------------------- */
+
+/** Every list the daily job makes starts with this, so it can clear old ones. */
+export const AUTO_LIST_PREFIX = "Glufloat auto ";
+
+/**
+ * One list made for one email on one day, holding exactly these people. A new
+ * list each time means nobody left over from yesterday can ever be on it.
+ * Contacts keep `status_if_new`, so "Stop these emails" always wins. Returns
+ * the list id and the emails that could not be added.
+ */
+export async function makeAutoList(
+  day: string,
+  kind: string,
+  people: { email: string; name: string | null; who: string }[],
+): Promise<{ id: string; failed: string[] }> {
+  const made = await my<ListRow>("/contact-lists", {
+    method: "POST",
+    body: JSON.stringify({ name: `${AUTO_LIST_PREFIX}${day} ${kind} ${Date.now()}`, description: "Made by the daily email job. Deleted after a few days." }),
+  });
+  if (!made.data?.id) throw new Error(`Could not make a list (${made.status}).`);
+  const id = made.data.id;
+  const failed: string[] = [];
+  await eachLimited(people, async (p) => {
+    try {
+      const r = await my<ContactRow>("/contacts", {
+        method: "PUT",
+        body: JSON.stringify({
+          email: p.email,
+          name: p.name ?? undefined,
+          attributes: attrs(p.name, p.who),
+          status_if_new: "subscribed",
+          list_ids: [id],
+          source: "Glufloat app",
+        }),
+      });
+      if (r.status >= 400) failed.push(p.email);
+    } catch {
+      failed.push(p.email);
+    }
+  });
+  return { id, failed };
+}
+
+/** Delete one list the job made. Never throws. */
+export async function deleteList(id: string): Promise<void> {
+  try {
+    await my(`/contact-lists/${id}`, { method: "DELETE" });
+  } catch {
+    /* it is cleared on a later day */
+  }
+}
+
+/** Delete the job's own lists from before `keepFromDay` (YYYY-MM-DD), and no other list. */
+export async function clearAutoLists(keepFromDay: string): Promise<void> {
+  try {
+    const old: string[] = [];
+    for (let page = 1; page <= 10; page++) {
+      const r = await my<{ data?: ListRow[] }>(`/contact-lists?per_page=100&page=${page}`);
+      const rows = r.data?.data ?? [];
+      for (const l of rows) {
+        const m = l.name.startsWith(AUTO_LIST_PREFIX) ? /^(\d{4}-\d{2}-\d{2}) /.exec(l.name.slice(AUTO_LIST_PREFIX.length)) : null;
+        if (m && m[1] < keepFromDay) old.push(l.id);
+      }
+      if (rows.length < 100) break;
+    }
+    for (const id of old) await deleteList(id);
+  } catch {
+    /* tidying only */
+  }
 }

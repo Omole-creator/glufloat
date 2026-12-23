@@ -15,6 +15,7 @@ import {
   Menu,
   Search,
   Stethoscope,
+  Target,
   UserRound,
   UtensilsCrossed,
   X,
@@ -30,7 +31,10 @@ import MonthReport from "@/components/MonthReport";
 import TodaysMeal from "@/components/TodaysMeal";
 import DashboardSnapshot from "@/components/DashboardSnapshot";
 import TodaysExtras from "@/components/TodaysExtras";
-import LogReading from "@/components/LogReading";
+import SugarCard from "@/components/SugarCard";
+import SugarTargetsAsk from "@/components/SugarTargetsAsk";
+import SugarTargetsForm from "@/components/SugarTargetsForm";
+import WeeklyGoal from "@/components/WeeklyGoal";
 import MealTestDue from "@/components/MealTestDue";
 import InviteFriends from "@/components/InviteFriends";
 import MoreSheet from "@/components/more/MoreSheet";
@@ -44,8 +48,6 @@ import { addCode, payWithCode, useCreator } from "@/lib/creatorClient";
 import WeighInReminder from "@/components/WeighInReminder";
 import MedicineNamePrompt from "@/components/MedicineNamePrompt";
 import NutAllergyPrompt from "@/components/NutAllergyPrompt";
-import LogHbA1c from "@/components/LogHbA1c";
-import ReadingNudge from "@/components/ReadingNudge";
 import TypewriterHeadline from "@/components/TypewriterHeadline";
 import CollapsibleCard from "@/components/CollapsibleCard";
 import DashboardBottomNav, { type DashboardTabDef } from "@/components/DashboardBottomNav";
@@ -87,6 +89,7 @@ type DashboardTabId =
   | "search"
   | "meal"
   | "report"
+  | "targets"
   | "dietitian"
   | "invite"
   | "reminders"
@@ -100,7 +103,7 @@ type DashboardTabId =
  */
 // Founder, 2026-12-18: "Planned meals" joins the bar after Today, and Chat
 // moves into More (its unread dot shows on "More").
-const IN_MORE: ReadonlySet<DashboardTabId> = new Set(["meal", "report", "dietitian", "invite", "reminders", "plan", "password"]);
+const IN_MORE: ReadonlySet<DashboardTabId> = new Set(["meal", "report", "targets", "dietitian", "invite", "reminders", "plan", "password"]);
 
 /**
  * How many separate visits this device has made to /app. The "My details"
@@ -165,6 +168,12 @@ const ALL_DASHBOARD_TABS: (DashboardTabDef & { id: DashboardTabId })[] = [
     label: "Doctor's report",
     shortLabel: "Report",
     icon: <ClipboardList className="h-4.5 w-4.5" strokeWidth={2.2} />,
+  },
+  {
+    id: "targets",
+    label: "Blood sugar targets",
+    shortLabel: "Targets",
+    icon: <Target className="h-4.5 w-4.5" strokeWidth={2.2} />,
   },
   {
     id: "dietitian",
@@ -347,6 +356,21 @@ export default function AppPage() {
       setActiveTab("todaysmeal");
       scrollToId("meal-test");
       url.searchParams.delete("mealtest");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch {
+      /* nothing to do */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The "Fill in My details" email opens /app?details=1 (lib/memberEmails.ts).
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("details") !== "1") return;
+      setActiveTab("personalize");
+      scrollToPanel();
+      url.searchParams.delete("details");
       window.history.replaceState(null, "", url.pathname + url.search + url.hash);
     } catch {
       /* nothing to do */
@@ -1017,6 +1041,9 @@ export default function AppPage() {
                   2026-10-07): the answer a person opened the app for. The
                   calorie tile, the first-steps card and the extras now sit
                   under it instead of in front of it. */}
+              {/* Asked once here only of somebody who filled in My details before
+                  the question existed (2026-12-23). */}
+              <SugarTargetsAsk personalize={canUseGoalPersonalization(access)} />
               {/* A hospital patient whose hospital links its own records
                   system: asked once (emr-schema.sql, #46). */}
               <EmrSharePrompt mode="ask" />
@@ -1049,6 +1076,17 @@ export default function AppPage() {
                   2026-12-02: Today showed too much). Reminders and invites are
                   in "More"; the three questions are on My details. */}
 
+              {/* The green sugar card: their targets always in view (2026-12-23). */}
+              <SugarCard
+                onSetTargets={() => selectTab("targets")}
+                onOpenReport={() => {
+                  setActiveTab("report");
+                  scrollToPanel();
+                }}
+              />
+
+              <WeeklyGoal />
+
               <DashboardSnapshot show={canUseGoalPersonalization(access)} />
 
               {/* "Two quick things to start with" (FirstStepsChecklist) was taken off
@@ -1056,30 +1094,6 @@ export default function AppPage() {
                   itself, and its other step, "Eat today's meal", repeated the card. */}
 
               <VarietyNudge onOpenFood={openInSearch} />
-
-              {/* One sugar card (founder, 2026-10-25): the green "I tested my
-                  sugar" button, the nudge as one line inside it (it says "tap
-                  ... above"), and the HbA1c test as a small link at the foot.
-                  It was three separate blocks for one idea. */}
-              <section
-                id="log-reading"
-                aria-label="Sugar tests"
-                className="scroll-mt-24 space-y-3 rounded-[28px] bg-white p-3 shadow-[0_14px_40px_-24px_rgba(12,42,71,0.4)] ring-1 ring-line"
-              >
-                <LogReading />
-                <div className="empty:hidden">
-                  <ReadingNudge
-                    plain
-                    onOpenReport={() => {
-                      setActiveTab("report");
-                      scrollToPanel();
-                    }}
-                  />
-                </div>
-                <div className="px-1 pb-1">
-                  <LogHbA1c link />
-                </div>
-              </section>
 
               {/* A creator's code, during the free week only. */}
               <CreatorCodeToday creator={creator} trial={access.status === "trial"} />
@@ -1167,6 +1181,8 @@ export default function AppPage() {
             <div className={activeTab === "report" ? "" : "hidden"}>
               <MonthReport open={activeTab === "report"} onToggle={() => selectTab("report")} />
             </div>
+
+            {activeTab === "targets" && <SugarTargetsForm onDone={() => selectTab("todaysmeal")} />}
 
             {/* Its own tab with its own icon — never folded into "Doctor's
                 report", even though both are medical-adjacent. Dietitian

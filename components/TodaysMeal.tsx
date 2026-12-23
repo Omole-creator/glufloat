@@ -1,5 +1,6 @@
 "use client";
 
+import { detailsMissing } from "@/lib/detailsDone";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { RefreshCw, ArrowRight, ArrowLeftRight, Sunrise, Sun, Moon, Check, Flame, Route, UserRound, Wheat, ListChecks, Utensils, Plus, ChevronDown, Undo2 } from "lucide-react";
 import FoodIcon from "./FoodIcon";
@@ -84,16 +85,6 @@ function byMeal(list: PlannedRecord[]): Partial<Record<NamedMeal, PlannedRecord>
   const out: Partial<Record<NamedMeal, PlannedRecord>> = {};
   for (const r of list) out[r.meal] = r;
   return out;
-}
-
-/**
- * True until this person has answered what "My details" asks them: the full
- * calorie questions for a tier that has them, else the medicine question
- * (Basic sees only health conditions and medicine). Founder, 2026-10-24.
- */
-function detailsMissing(p: PersonalizationProfile, personalize: boolean): boolean {
-  if (personalize) return !p.sex || !p.ageYears || !p.weightKg || !p.heightCm || !p.activityLevel;
-  return p.medDosesPerDay === null;
 }
 
 /**

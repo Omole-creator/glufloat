@@ -313,3 +313,5 @@ month; Send 500 emails a day; Mail up to 5 mailboxes.
 **#46 `emr-schema.sql`**: the hospital records-system (EMR) link: `hospital_patients.hospital_number / emr_share / emr_share_at`, `emr_keys`, `emr_access_log` (server only). Run AFTER #22. Until it runs, the copy-link button still works and nothing else shows. **Run by the founder 2026-12-08.**
 
 **#47 `planned-meals-schema.sql`**: `planned_meals`, the meals a person chose for a day ("Choose this meal", the Planned meals tab), kept on the account. Until it runs, chosen meals are kept on the phone only and /admin shows "waiting for the database update". **Run by the founder 2026-12-18.**
+
+**#48 `sugar-targets-emails-schema.sql`**: `profiles.sugar_targets` (a person's before-meal and after-meal targets) and `member_emails` (one row per person per day for the automatic 7am emails; its primary key is the one-a-day lock). Until it runs, targets stay on the phone and no automatic email is sent. **Run by the founder 2026-12-23.**

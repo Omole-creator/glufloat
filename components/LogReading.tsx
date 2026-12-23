@@ -21,6 +21,8 @@ import { displayLabel } from "@/lib/foodName";
 import { localDayKey } from "@/lib/mealtime";
 import { trackUsage } from "@/lib/usage";
 import { showToast } from "@/components/Toast";
+import TargetResult, { TargetLine } from "@/components/TargetResult";
+import type { TargetKind } from "@/lib/sugarTargets";
 
 /** How many recent meals to offer. Enough to find the right one, few enough to read. */
 const OFFER = 3;
@@ -75,6 +77,8 @@ export default function LogReading() {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<ParsedReading | null>(null);
   const [problem, setProblem] = useState("");
+  const [savedKind, setSavedKind] = useState<TargetKind | null>(null);
+  const [savedAfter, setSavedAfter] = useState<number | null>(null);
 
   // The recent meals to offer, and whether we still have to ask about keeping
   // readings at all. Both only matter once the card is open.
@@ -151,30 +155,26 @@ export default function LogReading() {
     }
     void trackUsage("reading_logged");
     setNeedConsent(false);
+    // Which target it is compared with: before a meal, or after the meal
+    // they picked, timed from when that meal was saved. Any other test: none.
+    const meal = mealId !== null ? meals.find((m) => m.id === mealId) : undefined;
+    setSavedKind(meal ? "after" : beforeEating ? "before" : null);
+    setSavedAfter(meal ? Math.round((Date.now() - Date.parse(meal.checkedAt)) / 60000) : null);
     setSaved(parsed);
     showToast("Saved");
   };
 
-  // Closed: a filled green button, not a white card. As a card it read as a
-  // heading and people did not know it could be tapped. Green is the action
-  // colour everywhere else in here ("I ate this"), and the arrow says it opens.
+  // Closed: the one white button on the green sugar card (components/SugarCard.tsx,
+  // founder's words, 2026-12-23).
   if (!open) {
     return (
       <button
-        id="log-reading"
+        type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full scroll-mt-24 items-center gap-3 rounded-2xl bg-leaf px-4 py-4 text-left text-white shadow-[0_8px_20px_-8px_rgba(46,204,113,0.55)] transition-transform hover:-translate-y-0.5"
+        className="flex w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 py-3.5 text-[15px] font-bold text-leaf-deep shadow-[0_10px_24px_-12px_rgba(0,0,0,0.5)] transition-transform hover:-translate-y-0.5"
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20">
-          <Droplet className="h-4.5 w-4.5" />
-        </span>
-        <span className="flex-1">
-          <span className="block text-[15px] font-bold">I tested my sugar</span>
-          <span className="block text-xs font-medium text-white/80">
-            Save any test, like your morning test
-          </span>
-        </span>
-        <ChevronRight className="h-5 w-5 shrink-0 text-white/80" strokeWidth={2.5} />
+        Check and save your sugar here
+        <ChevronRight className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden />
       </button>
     );
   }
@@ -186,14 +186,14 @@ export default function LogReading() {
     const refer = dangerLine(saved.mgdl);
     return (
       <div
-        id="log-reading"
-        className="scroll-mt-24 rounded-3xl bg-white p-5 shadow-[0_4px_24px_-12px_rgba(12,42,71,0.22)] ring-1 ring-ink/[0.04]"
+        className="rounded-3xl bg-white p-5 shadow-[0_4px_24px_-12px_rgba(12,42,71,0.22)] ring-1 ring-ink/[0.04]"
       >
         <p className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Check className="h-5 w-5 shrink-0 text-leaf-deep" strokeWidth={3} />
           Saved to your food record.
         </p>
         <p className="mt-1 text-sm text-ink-soft">{echoLine(saved)}</p>
+        {savedKind && <TargetResult mgdl={saved.mgdl} kind={savedKind} minutesAfter={savedAfter} className="mt-3" />}
         {refer && (
           <p className="mt-3 rounded-2xl border border-verdict-red/50 bg-verdict-red/5 px-4 py-3 text-sm font-semibold text-ink">
             {refer}
@@ -221,8 +221,7 @@ export default function LogReading() {
 
   return (
     <div
-      id="log-reading"
-      className="relative scroll-mt-24 rounded-3xl bg-white p-5 shadow-[0_4px_24px_-12px_rgba(12,42,71,0.22)] ring-1 ring-ink/[0.04]"
+      className="relative rounded-3xl bg-white p-5 shadow-[0_4px_24px_-12px_rgba(12,42,71,0.22)] ring-1 ring-ink/[0.04]"
     >
       <button
         onClick={close}
@@ -349,6 +348,8 @@ export default function LogReading() {
           </span>
         </label>
       )}
+
+      {(mealId !== null || beforeEating) && <TargetLine kind={mealId !== null ? "after" : "before"} className="mt-4" />}
 
       <button
         onClick={save}

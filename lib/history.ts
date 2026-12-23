@@ -6,7 +6,7 @@ import { forget, MEALS, shared } from "@/lib/readCache";
 import type { Reading } from "./glucose";
 import type { Verdict } from "./types";
 import { FOODS } from "./search";
-import { currentMeal, type NamedMeal } from "./mealtime";
+import { currentMeal, localDayKey, type NamedMeal } from "./mealtime";
 
 /**
  * A person's own food-check history, saved to their account (meal_checks table,
@@ -685,6 +685,40 @@ export function todaysEaten(): Promise<EatenToday[]> {
 /** Calories eaten today at one meal-time. */
 export function eatenAtMeal(rows: EatenToday[], meal: NamedMeal): number {
   return Math.round(rows.filter((r) => r.meal === meal).reduce((s, r) => s + r.calories, 0));
+}
+
+/**
+ * The day and meal-time of every saved meal, for the weekly goal
+ * (lib/weeklyGoal.ts). Null on a failed read, so the card hides rather than
+ * showing a person zero for a week they did save meals in.
+ */
+export function savedMealDays(): Promise<{ day: string; meal: NamedMeal }[] | null> {
+  return shared(`${MEALS}days`, async () => {
+    try {
+      const supabase = createClient();
+      const out: { day: string; meal: NamedMeal }[] = [];
+      let cols = "checked_at,meal";
+      for (let from = 0; from < 5000; from += 1000) {
+        const read = () =>
+          supabase.from("meal_checks").select(cols).order("checked_at", { ascending: false }).range(from, from + 999);
+        let res = await read();
+        if (res.error && cols !== "checked_at") {
+          cols = "checked_at"; // meal-slot-schema.sql not run
+          res = await read();
+        }
+        if (res.error) return null;
+        const rows = (res.data ?? []) as unknown as { checked_at: string; meal?: string | null }[];
+        for (const r of rows) {
+          const when = new Date(r.checked_at);
+          out.push({ day: localDayKey(when), meal: isNamedMeal(r.meal) ? r.meal : currentMeal(when) });
+        }
+        if (rows.length < 1000) break;
+      }
+      return out;
+    } catch {
+      return null;
+    }
+  });
 }
 
 export function monthStats(): Promise<MonthStats> {

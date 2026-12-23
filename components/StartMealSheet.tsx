@@ -14,6 +14,7 @@ import { enablePush, pushConfigured, pushPermission, pushSupported } from "@/lib
 import { currentMeal, type NamedMeal } from "@/lib/mealtime";
 import { showToast } from "./Toast";
 import { MeasureChips } from "./MeasurePhoto";
+import TargetResult, { TargetLine } from "./TargetResult";
 
 export interface SheetItem {
   food: Food;
@@ -681,6 +682,7 @@ export default function StartMealSheet({
                       <span aria-hidden className="fake-caret" />
                     </div>
                   </div>
+                  <TargetLine kind="before" className="mt-2 text-center" />
                   {parsed && <p className="mt-2 text-center text-sm text-ink-soft">{echoLine(parsed)}</p>}
                   {refer && (
                     <p className="mt-3 rounded-2xl border border-verdict-red/50 bg-verdict-red/5 px-4 py-3 text-sm font-semibold text-ink">
@@ -726,6 +728,8 @@ export default function StartMealSheet({
                     )}
                   </p>
                 </div>
+
+                {started.beforeMgdl !== null && <TargetResult mgdl={started.beforeMgdl} kind="before" className="mt-3" />}
 
                 {pushState === "offer" && (
                   <button

@@ -33,7 +33,8 @@ interface CallToAction {
 }
 
 export interface HeroLandingProps {
-  title: string;
+  /** Plain words, or a ready-made headline (components/home/FlipHeadline.tsx). */
+  title: ReactNode;
   description: string;
   announcementBanner?: AnnouncementBanner;
   callToActions?: CallToAction[];

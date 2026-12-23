@@ -138,7 +138,7 @@ await check("membership badge shows for a subscriber", async () =>
 // The SAVE is deliberately not driven, because it writes a real row to the real
 // account and needs supabase/glucose-schema.sql to have been run. Prove that by
 // hand, and delete the row after.
-await page.getByRole("button", { name: /I tested my sugar/ }).click();
+await page.getByRole("button", { name: "Check and save your sugar here" }).click();
 await page.waitForTimeout(300);
 const readingBox = page.getByLabel("Type the number your meter showed");
 await check("the sugar test box opens", async () => visible(readingBox));

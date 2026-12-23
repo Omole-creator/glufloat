@@ -11,8 +11,7 @@ import { showToast } from "@/components/Toast";
 /**
  * "My doctor gave me a 3-month sugar test number."
  *
- * Optional, and quiet on purpose: a bordered pill under the green "I tested my
- * sugar" button, because most people get this test a few times a year at most.
+ * Optional, and quiet on purpose: a small link at the foot of the green sugar card, because most people get this test a few times a year at most.
  * Like every sugar number in the app, it is saved and shown back, never graded.
  */
 export default function LogHbA1c({ link = false }: { link?: boolean } = {}) {
@@ -70,7 +69,7 @@ export default function LogHbA1c({ link = false }: { link?: boolean } = {}) {
         onClick={() => setOpen(true)}
         className={
           link
-            ? "inline-flex items-center gap-1 rounded-lg px-1 py-1 text-xs font-bold sm:text-sm text-brand underline decoration-brand/30 underline-offset-4 transition-colors hover:decoration-brand"
+            ? "inline-flex items-center gap-1 rounded-lg px-1 py-1 text-xs font-bold sm:text-sm text-white underline decoration-white/50 underline-offset-4 transition-colors hover:decoration-white"
             : "inline-flex items-center gap-1.5 rounded-full border-2 border-brand/30 bg-white px-3.5 py-1.5 text-xs font-bold text-brand transition-colors hover:border-brand hover:bg-brand/5"
         }
       >

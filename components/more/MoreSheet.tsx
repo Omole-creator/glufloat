@@ -15,6 +15,7 @@ const FEATURED_ID = "invite";
 const TINT: Record<string, string> = {
   meal: "bg-brand/10 text-brand",
   report: "bg-[#7c5cff]/10 text-[#5b3fd6]",
+  targets: "bg-leaf/10 text-leaf-deep",
   reminders: "bg-verdict-yellow/20 text-[#9a7400]",
   plan: "bg-leaf/10 text-leaf-deep",
   password: "bg-ink/[0.06] text-ink-soft",
