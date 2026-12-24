@@ -26,8 +26,8 @@ export default function AuthShell({
   side?: "patient" | "hospital";
   /** A small line above the title, e.g. the hospital's name. */
   sideTitle?: string;
-  /** A picture behind the page: above the card on a phone, beside it on a computer. */
-  photo?: string;
+  /** On a computer, a picture beside the card. On a phone, `face` takes the logo's place, so the card never moves down. */
+  photo?: { wide: string; face: string };
 }) {
   const eyebrow = sideTitle ?? (side === "hospital" ? "Glufloat for hospitals" : null);
   return (
@@ -35,24 +35,24 @@ export default function AuthShell({
       <Navbar />
       <main className="relative flex-1 overflow-hidden bg-gradient-to-br from-[#0d3568] via-[#14538f] to-[#1b5faa] px-4 pb-16 pt-24 sm:pt-28">
         {photo && (
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-9 h-[27rem] lg:inset-y-0 lg:left-[42%] lg:h-auto">
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[42%] right-0 hidden lg:block">
             <Image
-              src={photo}
+              src={photo.wide}
               alt=""
               fill
-              priority
-              sizes="(min-width: 1024px) 58vw, 100vw"
-              className="object-cover object-[50%_12%] [mask-image:linear-gradient(to_bottom,transparent,#000_14%,#000_60%,transparent)] lg:object-top lg:[mask-image:linear-gradient(to_right,transparent,#000_35%)]"
+              sizes="(min-width: 1024px) 58vw, 1px"
+              className="object-cover object-top [mask-image:linear-gradient(to_right,transparent,#000_35%)]"
             />
           </div>
         )}
         <div aria-hidden className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-[#2C7BE5]/40 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-40 -right-24 h-[28rem] w-[28rem] rounded-full bg-leaf/25 blur-3xl" />
 
-        <div className={`relative mx-auto w-full max-w-md ${photo ? "pt-56 lg:mx-0 lg:ml-[9%] lg:pt-0" : ""}`}>
+        <div className={`relative mx-auto w-full max-w-md ${photo ? "lg:mx-0 lg:ml-[9%]" : ""}`}>
           <div className="rounded-[28px] bg-white px-6 py-8 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:px-9 sm:py-10">
             <div className="flex justify-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand/[0.07] ring-1 ring-inset ring-brand/10">
+              {photo && <Image src={photo.face} alt="" width={80} height={80} className="h-20 w-20 rounded-full ring-4 ring-brand/15 lg:hidden" />}
+              <span className={`${photo ? "hidden lg:flex" : "flex"} h-14 w-14 items-center justify-center rounded-2xl bg-brand/[0.07] ring-1 ring-inset ring-brand/10`}>
                 <Image src="/logo-mark.png" alt="" width={36} height={36} className="h-9 w-9" />
               </span>
             </div>

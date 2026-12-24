@@ -444,3 +444,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .notice-in { animation: none; }
 }
+
+/* The numbers in "How to earn points" float gently: a phone has no hover. */
+@keyframes number-float { 50% { transform: translateY(-4px); } }
+.number-float { animation: number-float 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .number-float { animation: none; } }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { Banknote, CalendarCheck, CalendarHeart, Check, Droplet, Gift, Trophy, UtensilsCrossed, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Banknote, CalendarHeart, Check, Droplet, Gift, Trophy } from "lucide-react";
 import BankDetailsForm, { type BankOption } from "../BankDetailsForm";
 import { showToast } from "../Toast";
 import BigFlame from "./BigFlame";
@@ -34,11 +34,11 @@ function Ring({ value }: { value: number }) {
 }
 
 /** One way to earn: what to do, how many points, and how far they are. */
-function Way({ icon, title, sub, points, done, of, when }: { icon: ReactNode; title: string; sub: string; points: number; done?: number; of?: number; when?: string }) {
+function Way({ n, title, sub, points, done, of, when }: { n: number; title: string; sub: string; points: number; done?: number; of?: number; when?: string }) {
   return (
-    <li className="flex gap-3.5 py-5 first:pt-0 last:pb-0">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand/[0.08] text-brand" aria-hidden>
-        {icon}
+    <li className="flex gap-3.5 rounded-[20px] bg-white p-4 shadow-[0_8px_22px_-14px_rgba(12,42,71,0.5)] ring-1 ring-line transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_32px_-16px_rgba(27,95,170,0.65)] hover:ring-brand active:-translate-y-1 active:ring-brand motion-reduce:transform-none">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center number-float rounded-full bg-brand font-display text-xl font-bold text-white" style={{ animationDelay: `${n * 0.3}s` }} aria-hidden>
+        {n}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
@@ -331,28 +331,28 @@ export default function MyProgress({ onInvite }: { onInvite: () => void }) {
 
       {r.prizes && <Prizes />}
 
-      <section aria-label="My level" className={card}>
+      <section aria-label="My level" className={`${tile} bg-brand`}>
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className={h2}>Level {next}</h2>
-          <p className="text-[15px] font-semibold text-ink">
+          <h2 className="font-display text-xl font-bold">Level {next}</h2>
+          <p className="text-[15px] font-semibold">
             {r.levelPoints} of {LEVEL_POINTS}
           </p>
         </div>
-        <div className="mt-3 h-3 overflow-hidden rounded-full bg-line" aria-hidden>
-          <div className="h-full rounded-full bg-brand" style={{ width: `${(r.levelPoints / LEVEL_POINTS) * 100}%` }} />
+        <div className="mt-3 h-3 overflow-hidden rounded-full bg-white/25" aria-hidden>
+          <div className="h-full rounded-full bg-white" style={{ width: `${(r.levelPoints / LEVEL_POINTS) * 100}%` }} />
         </div>
-        <p className="mt-3 text-[15px] leading-snug text-ink-soft">
+        <p className="mt-3 text-[15px] leading-snug">
           You complete Level {next} when you earn {LEVEL_POINTS} {r.level ? "more points" : "points"}.
         </p>
       </section>
 
       <section aria-label="How to earn points" className={card}>
         <h2 className={h2}>How to earn points</h2>
-        <ul className="mt-5 divide-y divide-line">
-          <Way icon={<UtensilsCrossed className="h-6 w-6" />} title="Save a meal" sub="Save your breakfast, lunch, and dinner, every day." points={POINTS.meal} done={r.mealsToday} of={3} when="today" />
-          <Way icon={<Droplet className="h-6 w-6" />} title="Save a sugar test" sub={`Save up to ${TESTS_A_WEEK} tests weekly.`} points={POINTS.test} done={week?.tests} of={TESTS_A_WEEK} when="this week" />
+        <ol className="mt-4 space-y-3">
+          <Way n={1} title="Save a meal" sub="Save your breakfast, lunch, and dinner, every day." points={POINTS.meal} done={r.mealsToday} of={3} when="today" />
+          <Way n={2} title="Save a sugar test" sub={`Save up to ${TESTS_A_WEEK} tests weekly.`} points={POINTS.test} done={week?.tests} of={TESTS_A_WEEK} when="this week" />
           <Way
-            icon={<CalendarCheck className="h-6 w-6" />}
+            n={3}
             title={`Be active ${ACTIVE_DAYS_A_WEEK} days a week`}
             sub="You are active when you click the “View details” or “Try another meal” buttons."
             points={POINTS.week}
@@ -360,8 +360,8 @@ export default function MyProgress({ onInvite }: { onInvite: () => void }) {
             of={ACTIVE_DAYS_A_WEEK}
             when="days"
           />
-          <Way icon={<Users className="h-6 w-6" />} title="Invite a friend" sub={`They join and use Glufloat within ${FRIEND_HOURS} hours.`} points={POINTS.friend} />
-        </ul>
+          <Way n={4} title="Invite a friend" sub={`They join and use Glufloat within ${FRIEND_HOURS} hours.`} points={POINTS.friend} />
+        </ol>
         <button type="button" onClick={onInvite} className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-leaf-deep py-4 text-base font-bold text-white">
           <Gift className="h-5 w-5" aria-hidden /> Invite a friend
         </button>
