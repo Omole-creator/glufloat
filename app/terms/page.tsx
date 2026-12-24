@@ -16,7 +16,7 @@ export default function TermsPage() {
     <LegalShell
       eyebrow="The serious part"
       title="Terms of Use"
-      updated="Last updated: 2 December 2026. These terms are between you and Glufloat (&quot;we&quot;, &quot;us&quot;)."
+      updated="Last updated: 24 December 2026. These terms are between you and Glufloat (&quot;we&quot;, &quot;us&quot;)."
     >
       <p>
         By making an account or using the app, you agree to these terms. If
@@ -82,11 +82,44 @@ export default function TermsPage() {
           If you came through a creator&apos;s or a pharmacy&apos;s link or
           code, you get 20% off your first 3 monthly payments.
         </li>
+      </ul>
+
+      <h3>Points and rewards</h3>
+      <ul>
         <li>
-          If you invite a friend and they pay for the first time, we pay you
-          30% of their plan&apos;s monthly price, once for each friend, even if
-          they pay for a year. We pay it to the bank account you give us, 14
-          days after their payment, once you have N1,000 or more to be paid.
+          You earn points for saving meals and sugar tests, being active on 5
+          days of a week, and inviting friends who join with your link and use
+          Glufloat within 72 hours. The app shows the points for each.
+        </li>
+        <li>
+          If you reach 1,000 points within your own 30 days, you can win
+          N20,000. Your points then restart.
+        </li>
+        <li>
+          The person with the most points in a calendar month, with at least
+          1,000, wins a glucometer or test strips. When they come first again,
+          they win 30 free days. If people tie, each of them wins.
+        </li>
+        <li>
+          Each phone earns points for one account. Each bank account can
+          receive one N20,000 in 30 days.
+        </li>
+        <li>
+          We check every winner before we pay. We pay within 7 days. If we
+          refuse a prize, we tell you why.
+        </li>
+        <li>
+          False sugar tests, false meals or fake accounts can remove you from
+          the rewards.
+        </li>
+        <li>
+          If a hospital or dietitian gave you Glufloat, the app shows whether
+          you can win prizes. Glufloat decides which hospitals&apos; patients
+          can win.
+        </li>
+        <li>
+          We may change or end the rewards, but never during a 30 days you have
+          already started.
         </li>
       </ul>
 

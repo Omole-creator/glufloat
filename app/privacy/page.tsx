@@ -16,7 +16,7 @@ export default function PrivacyPage() {
     <LegalShell
       eyebrow="The serious part"
       title="Privacy Policy"
-      updated="Last updated: 2 December 2026. Written to follow the Nigeria Data Protection Act 2023 (NDPA). Glufloat is the data controller."
+      updated="Last updated: 24 December 2026. Written to follow the Nigeria Data Protection Act 2023 (NDPA). Glufloat is the data controller."
     >
       <h2>1. Who we are</h2>
       <p>
@@ -68,9 +68,15 @@ export default function PrivacyPage() {
           card number.
         </li>
         <li>
-          Bank details: if you invite friends and want to be paid, you give us
-          your bank, account number and the name on the account. Paystack reads
-          the name on the account to check it. We use it only to pay you.
+          Points and rewards: we work out your points from what you save and
+          tap. Other members see only the first two letters of your first name
+          and your points. You can hide your name at any time. We keep a small
+          cookie on your phone so each phone earns for one account.
+        </li>
+        <li>
+          If you win a prize, you give us your bank details, or your phone
+          number and address. Paystack reads the name on the bank account to
+          check it. We use these only to send your prize.
         </li>
         <li>
           Meal reminders: if you turn them on, your phone gives us an address
