@@ -67,7 +67,7 @@ for (const [width, height] of [
     await page.waitForTimeout(1200);
     const sheet = page.getByRole("dialog", { name: /details/ });
     ok(`${width}: View details opens its own screen`, (await sheet.count()) === 1);
-    ok(`${width}: later meal cannot be saved yet`, (await sheet.getByRole("button", { name: /I ate this meal/ }).count()) === 0);
+    ok(`${width}: later meal cannot be saved yet`, (await sheet.getByRole("button", { name: /Click to save/ }).count()) === 0);
     ok(`${width}: and says when to save it`, (await sheet.getByText("open it again to save it", { exact: false }).count()) > 0);
     await page.screenshot({ path: `${OUT}/day-plan-later-details-${width}.png` });
     await sheet.getByRole("button", { name: "Close meal details" }).click();
@@ -173,7 +173,7 @@ for (const [width, height] of [
     await eat.click();
     await page.waitForTimeout(1200);
     const sh = page.getByRole("dialog", { name: /details/ });
-    ok(`${width}: Eating now opens the meal with its save button`, (await sh.getByRole("button", { name: /I ate this meal/ }).count()) === 1);
+    ok(`${width}: Eating now opens the meal with its save button`, (await sh.getByRole("button", { name: /Click to save/ }).count()) === 1);
     await sh.getByRole("button", { name: "Close meal details" }).click();
     await page.waitForTimeout(400);
   }

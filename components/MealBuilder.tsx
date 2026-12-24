@@ -145,14 +145,14 @@ export default function MealBuilder({
   }, [result.verdict, items.length]);
 
   // Building a meal is NOT eating it, so nothing is saved automatically. The
-  // person logs the plate to their food record only by tapping "I ate this meal".
+  // person logs the plate to their food record only by tapping "Click to save".
   const [ate, setAte] = useState(false);
   // Any change to the plate clears a previous "eaten" tick, so an edited meal can
   // be logged again.
   useEffect(() => {
     setAte(false);
   }, [items]);
-  // "I ate this meal" opens the save sheet (StartMealSheet): how much, and
+  // "Click to save" opens the save sheet (StartMealSheet): how much, and
   // whether they are about to eat (a meal test, with a sugar test before and 2
   // hours after) or already ate. The sheet does the saving; this records what
   // the builder alone knows, the blue-card plate it came from.
@@ -214,6 +214,31 @@ export default function MealBuilder({
         {items.map((i) => (
           <PortionMini key={i.food.id} food={i.food} />
         ))}
+      </div>
+      {/* Straight under the last photo, not at the end of the card (founder, 2026-12-24). */}
+      <div className="mt-4">
+        {laterMeal ? (
+          /* A meal planned for later today (the day's plan on the blue
+             card): it is saved, with its sugar test, when it is eaten. */
+          <p className="flex items-start gap-2.5 rounded-2xl bg-brand/[0.06] px-4 py-3.5 text-sm font-semibold leading-relaxed text-brand-deep ring-1 ring-inset ring-brand/15">
+            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
+            This is your {laterMeal} for later today. When it is time to eat it, open it again to save it and test your sugar.
+          </p>
+        ) : ate ? (
+          <span className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-verdict-green/50 bg-verdict-green/10 px-5 py-4 text-sm font-bold text-leaf-deep">
+            <Check className="h-4 w-4" strokeWidth={3} /> Added to your food
+          </span>
+        ) : (
+          <button
+            onClick={logEaten}
+            className="cta-pulse flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-leaf to-leaf-deep px-5 py-4 text-base font-bold text-white transition-transform hover:-translate-y-0.5 active:translate-y-0"
+          >
+            <Utensils className="h-5 w-5" /> Click to save
+            <span aria-hidden className="tap-bob ml-1">
+              <Pointer className="h-5 w-5" strokeWidth={2.4} />
+            </span>
+          </button>
+        )}
       </div>
     </section>
   );
@@ -519,29 +544,7 @@ export default function MealBuilder({
             )}
 
             {showVerdict && (
-              <div className="space-y-2.5 border-t border-line pt-5">
-                {laterMeal ? (
-                  /* A meal planned for later today (the day's plan on the blue
-                     card): it is saved, with its sugar test, when it is eaten. */
-                  <p className="flex items-start gap-2.5 rounded-2xl bg-brand/[0.06] px-4 py-3.5 text-sm font-semibold leading-relaxed text-brand-deep ring-1 ring-inset ring-brand/15">
-                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
-                    This is your {laterMeal} for later today. When it is time to eat it, open it again to save it and test your sugar.
-                  </p>
-                ) : ate ? (
-                  <span className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-verdict-green/50 bg-verdict-green/10 px-5 py-4 text-sm font-bold text-leaf-deep">
-                    <Check className="h-4 w-4" strokeWidth={3} /> Added to your food
-                  </span>
-                ) : (
-                  <button
-                    onClick={logEaten}
-                    className="cta-pulse flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-leaf to-leaf-deep px-5 py-4 text-base font-bold text-white transition-transform hover:-translate-y-0.5 active:translate-y-0"
-                  >
-                    <Utensils className="h-5 w-5" /> I ate this meal
-                    <span aria-hidden className="tap-bob ml-1">
-                      <Pointer className="h-5 w-5" strokeWidth={2.4} />
-                    </span>
-                  </button>
-                )}
+              <div className="empty:hidden">
                 <StartMealSheet
                   open={sheetOpen}
                   onClose={() => setSheetOpen(false)}

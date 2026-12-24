@@ -397,7 +397,7 @@ export default function MealTestDue({ onOpenReport }: { onOpenReport: () => void
 
         <button
           onClick={close}
-          className="mt-5 text-xs font-semibold text-ink-soft underline-offset-2 hover:text-ink hover:underline"
+          className="mt-5 w-full rounded-full border-2 border-brand bg-white px-5 py-3 text-sm font-bold text-brand transition-colors hover:bg-brand/5"
         >
           Stop this meal test
         </button>

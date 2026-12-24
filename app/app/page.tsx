@@ -71,6 +71,7 @@ import {
   type Tier,
 } from "@/lib/account";
 import { trackAppOpen, trackInstalledOpen } from "@/lib/usage";
+import { ensurePush } from "@/lib/push";
 import { accessOnce, clearAccessCache } from "@/lib/useAccess";
 import { checkBackMessage, localDayKey, type NamedMeal } from "@/lib/mealtime";
 import { readPlanned } from "@/lib/plannedMeals";
@@ -474,6 +475,8 @@ export default function AppPage() {
         // hour, so a reload is not a second visit.
         trackAppOpen();
         trackInstalledOpen();
+        // A phone that already allowed reminders is checked and repaired quietly.
+        void ensurePush();
         // The calorie-setup hint only means anything for someone who can
         // actually use "Fit me" for that (Plus/Dietitian, or a trial
         // previewing it), and only until they have seen it once.

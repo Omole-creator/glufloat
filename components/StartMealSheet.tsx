@@ -349,15 +349,15 @@ export default function StartMealSheet({
           disabled={busy || (!pending && !parsed)}
           className={primary}
         >
-          {busy ? "Saving..." : "Start my meal"}
+          {busy ? "Saving..." : "Save this"}
         </button>
         <button
           type="button"
           onClick={() => start(false)}
           disabled={busy}
-          className="mt-1 w-full rounded-full py-3 text-sm font-semibold text-ink-soft transition-colors hover:text-ink disabled:opacity-50"
+          className="mt-2.5 w-full rounded-full border-2 border-brand bg-white px-5 py-3.5 text-sm font-bold text-brand transition-colors hover:bg-brand/5 disabled:opacity-50"
         >
-          Skip the test this time
+          Skip the test
         </button>
       </>
     );

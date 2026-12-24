@@ -786,8 +786,8 @@ export default function MonthReport({
           <p className="font-display text-base font-bold text-ink">{readOnly ? (items === null ? "Loading..." : "Nothing saved this month") : "Nothing saved yet"}</p>
           {!readOnly && (
             <p className="mx-auto mt-1.5 max-w-xs text-sm leading-relaxed text-ink-soft">
-              When you eat, open a food or your plate and tap{" "}
-              <span className="font-semibold text-leaf-deep">&ldquo;I ate this&rdquo;</span>. It will show up here.
+              When you eat, open your meal and tap{" "}
+              <span className="font-semibold text-leaf-deep">&ldquo;Click to save&rdquo;</span>. It will show up here.
             </p>
           )}
         </div>
@@ -867,7 +867,7 @@ export default function MonthReport({
                 <div className="rounded-2xl bg-mist/70 px-4 py-6 text-center">
                   <p className="text-sm font-bold text-ink">No meal tests yet</p>
                   <p className="mx-auto mt-1 max-w-xs text-sm text-ink-soft">
-                    Next time you eat, tap &ldquo;I ate this&rdquo; and pick &ldquo;I&apos;m about to eat it&rdquo;. We&apos;ll
+                    Next time you eat, tap &ldquo;Click to save&rdquo; and pick &ldquo;I&apos;m about to eat it&rdquo;. We&apos;ll
                     help you test before and 2 hours after.
                   </p>
                 </div>

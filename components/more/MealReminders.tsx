@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Bell, Check } from "lucide-react";
-import { enablePush, pushConfigured, pushPermission, pushSupported } from "@/lib/push";
+import { enablePush, ensurePush, pushConfigured, pushPermission, pushSupported } from "@/lib/push";
 import { checkBackMessage } from "@/lib/mealtime";
 
 type State = "loading" | "on" | "off" | "blocked" | "unsupported";
@@ -21,7 +21,13 @@ export default function MealReminders() {
   useEffect(() => {
     if (!pushSupported() || !pushConfigured()) return setState("unsupported");
     const p = pushPermission();
-    setState(p === "granted" ? "on" : p === "denied" ? "blocked" : "off");
+    if (p !== "granted") return setState(p === "denied" ? "blocked" : "off");
+    // Allowed on the phone is not enough: "on" only once this phone is saved.
+    let live = true;
+    void ensurePush().then((r) => live && setState(r.ok ? "on" : "off"));
+    return () => {
+      live = false;
+    };
   }, []);
 
   const turnOn = async () => {
@@ -34,7 +40,11 @@ export default function MealReminders() {
       setState("blocked");
       return;
     }
-    setMsg("This phone could not turn it on. Please try again later.");
+    setMsg(
+      res.reason === "dismissed"
+        ? "Your phone asks if Glufloat can send you notifications. Tap Allow."
+        : "Reminders did not turn on. Check your internet and try again.",
+    );
   };
 
   return (

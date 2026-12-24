@@ -1,50 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Zap, CheckCircle2 } from "lucide-react";
-import { monthStats, INTAKE_CHANGED, type MonthStats } from "@/lib/history";
+import { Zap } from "lucide-react";
 import { useTodaysCalories } from "@/lib/useTodaysCalories";
 
 /**
- * The dashboard's "at a glance" row — sits directly ABOVE `TodaysMeal`
- * (founder instruction, 2026-08-29), so a person sees the day's scoreboard
- * before the day's answer. Two tiles, one shared visual signature
- * (ProgressRing, always the same brand blue-to-green sweep, never a third
- * colour): calories remaining today, and this month's good meals. **The
- * streak tile was removed 2026-08-29** (founder instruction) — a person's
- * streak still lives on in `HabitStreak`'s own milestone line, this row is
- * just no longer where it is repeated. Never invents a number that was not
- * already computed elsewhere (lib/history.ts's monthStats, lib/tdee.ts's
- * calorie math via `useTodaysCalories` — this is a VIEW on existing data,
- * not new data). **The green extras card no longer lives here** — it moved
- * to its own `TodaysExtras` component, rendered directly under `TodaysMeal`
- * (2026-08-30 instruction), not bundled under this tile row.
- *
- * The calorie tile only renders once sex/age/weight/height/activity are set
- * AND the tier allows it (`show`); the month tile is free on every tier (a
- * person's own count of their own meals) and only renders once there is
- * something to say, so a first-time user is not shown a row of zeros.
+ * Calories left today, under the meal card. Shows only once My details is
+ * filled in and the plan allows it (`show`). The "This month" tile was removed
+ * on 2026-12-24 (founder): the progress screen replaces it.
  */
 export default function DashboardSnapshot({ show }: { show: boolean }) {
-  const [stats, setStats] = useState<MonthStats | null>(null);
   const { target: calTarget, remaining: calRemaining, overPlan } = useTodaysCalories(show);
 
-  useEffect(() => {
-    const refreshMonth = () => monthStats().then(setStats);
-    refreshMonth();
-    window.addEventListener(INTAKE_CHANGED, refreshMonth);
-    return () => window.removeEventListener(INTAKE_CHANGED, refreshMonth);
-  }, []);
-
-  const hasMonth = stats && stats.total > 0;
   const hasCalories = calTarget != null && calRemaining != null;
 
-  if (!hasMonth && !hasCalories) return null;
+  if (!hasCalories) return null;
 
   const tiles: {
     key: string;
     icon: typeof Zap;
-    tone: "blue" | "green";
+    tone: "blue";
     eyebrow: string;
     percent: number;
     ringLabel: string;
@@ -74,30 +48,12 @@ export default function DashboardSnapshot({ show }: { show: boolean }) {
     });
   }
 
-  if (hasMonth) {
-    const share = stats!.total > 0 ? (stats!.green / stats!.total) * 100 : 0;
-    tiles.push({
-      key: "month",
-      icon: CheckCircle2,
-      tone: "green",
-      eyebrow: "This month",
-      percent: share,
-      ringLabel: `${Math.round(share)}%`,
-      value: `${stats!.green}`,
-      unit: stats!.green === 1 ? "good meal" : "good meals",
-    });
-  }
-
   const TONE = {
     blue: { chip: "bg-brand/10 text-brand ring-brand/15" },
-    green: { chip: "bg-leaf/10 text-leaf-deep ring-leaf/15" },
   } as const;
 
   return (
-    // Always horizontal, even on a phone (founder instruction) — with just 2
-    // tiles left after removing the streak, there is room to keep them side
-    // by side at every width rather than stacking.
-    <div className={`grid gap-3 ${tiles.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+    <div className="grid gap-3">
       {tiles.map((t) => {
         const Icon = t.icon;
         const tone = TONE[t.tone];

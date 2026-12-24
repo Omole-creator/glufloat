@@ -9,12 +9,12 @@ const FEEDBACK_EMAIL = "glufloat@gmail.com";
 const KEY = "glufloat_feedback_v1";
 const DELAY_MS = 2 * 60 * 1000; // show once, two minutes into the visit
 // Founder, 2026-12-17: not in the first days. Ask only once somebody has had
-// Glufloat for two weeks, so they have something real to tell us.
-const MIN_ACCOUNT_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+// Glufloat for 10 days (was 14 until 2026-12-24), so they have something real to tell us.
+const MIN_ACCOUNT_AGE_MS = 10 * 24 * 60 * 60 * 1000;
 
 /**
  * A gentle one-time feedback ask. It appears two minutes into a visit, and only
- * once the account is at least 14 days old (counted from sign-up).
+ * once the account is at least 10 days old (counted from sign-up).
  * There is no backend: "Send" opens the visitor's own email app with the note
  * pre-filled to our address, so no extra software or service is needed.
  */
