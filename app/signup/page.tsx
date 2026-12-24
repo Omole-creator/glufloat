@@ -95,7 +95,7 @@ export default function SignUpPage() {
 
   return (
     <AuthShell
-      photo={{ wide: "/img/signup-doctor-smiling.jpg", face: "/img/signup-doctor-face.jpg" }}
+      photo="signup"
       title={path === "me" ? "Start your free trial" : path === "hospital" ? "Glufloat for your hospital" : "Glufloat for dietitians"}
       subtitle={
         path === "me"
@@ -105,7 +105,7 @@ export default function SignUpPage() {
             : "Support your patients between visits, and see their meals and sugar tests from your own dashboard."
       }
     >
-      <div role="tablist" aria-label="Who is this account for?" className="mb-6 grid grid-cols-3 gap-1 rounded-2xl bg-mist p-1">
+      <div role="tablist" aria-label="Who is this account for?" className="mb-3 grid grid-cols-3 gap-1 rounded-2xl bg-mist p-1">
         {[
           { id: "me" as const, label: "Personal account", icon: UserRound },
           { id: "hospital" as const, label: "Hospital or clinic", icon: Hospital },
@@ -117,7 +117,7 @@ export default function SignUpPage() {
             role="tab"
             aria-selected={path === t.id}
             onClick={() => setPath(t.id)}
-            className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-[13px] font-bold leading-tight transition-all sm:text-sm ${
+            className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-[13px] font-bold leading-tight transition-all sm:text-sm ${
               path === t.id ? "bg-white text-ink shadow-[0_4px_14px_-6px_rgba(12,42,71,0.35)]" : "text-ink-soft hover:text-ink"
             }`}
           >
@@ -181,8 +181,9 @@ export default function SignUpPage() {
         </div>
       ) : (
       <>
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} className="space-y-2">
         <Field
+          compact
           label="Your name"
           icon={UserRound}
           value={name}
@@ -191,6 +192,7 @@ export default function SignUpPage() {
           autoComplete="name"
         />
         <Field
+          compact
           label="Email"
           ariaLabel="Your email"
           icon={Mail}
@@ -203,6 +205,7 @@ export default function SignUpPage() {
           spellCheck={false}
         />
         <Field
+          compact
           label="Phone number"
           ariaLabel="Your phone number"
           icon={Phone}
@@ -214,6 +217,7 @@ export default function SignUpPage() {
           autoComplete="tel"
         />
         <Field
+          compact
           label="Choose a password"
           icon={Lock}
           password
@@ -222,18 +226,18 @@ export default function SignUpPage() {
           required
           minLength={6}
           autoComplete="new-password"
-          hint="6 or more letters or numbers."
+          hint="6 or more"
         />
         <label className="block">
-          <span className="text-sm font-semibold text-ink">What are you?</span>
-          <span className="relative mt-1.5 block">
+          <span className="relative block">
+            <span className="pointer-events-none absolute left-4 top-1.5 z-10 text-[13px] font-semibold text-ink">What are you?</span>
             <select
               value={userType}
               onChange={(e) => setUserType(e.target.value as UserType | "")}
               required
               aria-label="What are you?"
-              className={`h-14 w-full appearance-none rounded-2xl border-2 border-line bg-[#fbfcfe] pl-4 pr-12 text-base outline-none transition-colors focus:border-brand focus:bg-white ${
-                userType ? "text-ink" : "text-ink-soft/70"
+              className={`h-14 w-full appearance-none rounded-2xl border-2 border-line bg-white pl-3.5 pr-12 pt-5 text-base outline-none transition-colors focus:border-brand focus:bg-white ${
+                userType ? "text-ink" : "text-ink-soft"
               }`}
             >
               <option value="">Tap to choose</option>
@@ -257,10 +261,10 @@ export default function SignUpPage() {
             Create account and start
           </SubmitButton>
         </div>
-        <p className="text-center text-xs text-ink-soft">No card needed · 7 days free · Cancel anytime</p>
+        <p className="text-center text-[13px] font-semibold text-ink">No card needed · 7 days free · Cancel anytime</p>
       </form>
 
-      <p className="mt-6 text-center text-sm text-ink-soft">
+      <p className="mt-1.5 text-center text-sm text-ink">
         Already have an account?{" "}
         <Link href="/signin" className="font-semibold text-brand hover:underline">
           Sign in

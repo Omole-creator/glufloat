@@ -82,6 +82,7 @@ import PlannedMeals from "@/components/PlannedMeals";
 import { ADD_READING_FOR } from "@/lib/glucoseLog";
 import { readPersonalizationProfile } from "@/lib/personalizationProfile";
 import type { Food } from "@/lib/types";
+import PhotoBackdrop from "@/components/PhotoBackdrop";
 import { getFood } from "@/lib/search";
 import { BLOG_FOOD_KEY } from "@/lib/blogMeals";
 
@@ -593,7 +594,7 @@ export default function AppPage() {
     return (
           <>
             {YEARLY_ENABLED && (
-              <div className="mt-6">
+              <div className="mt-4">
                 <BillingToggle yearly={payYearly} onChange={setPayYearly} />
               </div>
             )}
@@ -609,7 +610,7 @@ export default function AppPage() {
               <p className="mt-5 text-sm text-ink-soft">Your 20% off with code {creator.code} is on the monthly plans.</p>
             )}
             {codePayErr && <p className="mt-3 text-sm font-semibold text-verdict-red">{codePayErr}</p>}
-            <div className="mt-6 space-y-3">
+            <div className="mt-4 space-y-2.5">
               {creator?.prices && !showYearly
                 ? TIER_COPY.map((t) => (
                     <button
@@ -620,8 +621,8 @@ export default function AppPage() {
                         const e = await payWithCode(t.tier);
                         if (e) setCodePayErr(e);
                       }}
-                      className={`block w-full rounded-2xl border p-4 text-left transition-colors ${
-                        t.tier === currentTier ? "border-brand bg-brand/5" : "border-line hover:border-brand/40"
+                      className={`block w-full rounded-2xl border-2 bg-white p-3.5 text-left transition-colors ${
+                        t.tier === currentTier ? "border-brand" : "border-line hover:border-brand/40"
                       }`}
                     >
                       {t.tier === currentTier && tag && (
@@ -640,9 +641,9 @@ export default function AppPage() {
                 <a
                   key={t.tier}
                   href={withEmail((showYearly ? PAYSTACK_YEARLY_URLS : PAYSTACK_URLS)[t.tier])}
-                  className={`block rounded-2xl border p-4 text-left transition-colors ${
+                  className={`block rounded-2xl border-2 bg-white p-3.5 text-left transition-colors ${
                     t.tier === currentTier
-                      ? "border-brand bg-brand/5"
+                      ? "border-brand"
                       : "border-line hover:border-brand/40"
                   }`}
                 >
@@ -688,8 +689,9 @@ export default function AppPage() {
     return (
       <>
         <Navbar />
-        <main className="flex flex-1 items-center justify-center bg-mist px-4 pb-24 pt-28">
-          <div className="w-full max-w-md rounded-2xl border border-line bg-white p-8 text-center shadow-[0_16px_40px_-18px_rgba(12,45,77,0.35)]">
+        <main className="relative flex flex-1 items-start justify-center bg-[#0b2e5c] px-4 pb-16 pt-44 sm:pt-48 lg:justify-start lg:pl-[9%] lg:pt-28">
+          <PhotoBackdrop photo="plan" />
+          <div className="relative w-full max-w-md rounded-[28px] bg-white/80 ring-1 ring-white/60 backdrop-blur-xl px-4 py-5 text-center shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:p-7">
             {/* Somebody who paid us last month must never be told their free trial
                 is over. `lapsed` is how getAccess tells the two apart. */}
             <h1 className="font-display text-2xl font-bold text-ink">
@@ -862,15 +864,15 @@ export default function AppPage() {
         access.status === "trial" &&
         createPortal(
           <div
-            className="fixed inset-0 z-[95] flex items-center justify-center overflow-y-auto bg-ink/40 p-4"
-            onClick={() => setShowPayNow(false)}
+            className="fixed inset-0 z-[95] overflow-y-auto bg-[#0b2e5c]"
           >
+          <div className="relative flex min-h-full items-start justify-center px-4 pb-10 pt-40 sm:pt-48 lg:justify-start lg:pl-[9%] lg:pt-20">
+            <PhotoBackdrop photo="plan" />
             <div
               role="dialog"
               aria-modal="true"
               aria-labelledby="pay-now-title"
-              onClick={(e) => e.stopPropagation()}
-              className="relative my-auto w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-[0_24px_60px_-20px_rgba(12,42,71,0.6)] sm:p-8"
+              className="relative w-full max-w-md rounded-[28px] bg-white/80 ring-1 ring-white/60 backdrop-blur-xl px-4 py-5 text-center shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:p-7"
             >
               <button
                 type="button"
@@ -889,6 +891,7 @@ export default function AppPage() {
               </p>
               {planPicker(premiumOnly ? null : "plus", "Recommended")}
             </div>
+          </div>
           </div>,
           document.body,
         )}
@@ -1236,7 +1239,9 @@ export default function AppPage() {
                 one under the greeting, and two copies confuse a screen reader. */}
             {activeTab === "plan" && (
             <div>
-              <section aria-label="My plan" className="rounded-[28px] bg-white p-5 text-center ring-1 ring-line sm:p-6">
+              <section aria-label="My plan" className="relative overflow-hidden rounded-[28px] bg-[#0b2e5c] px-3 pb-3 pt-40 text-center sm:px-6 sm:pb-6 sm:pt-52 lg:pt-6">
+                <PhotoBackdrop photo="plan" />
+                <div className="relative mx-auto max-w-md rounded-[22px] bg-white/80 ring-1 ring-white/60 backdrop-blur-xl px-4 py-5 lg:mx-0">
                 <h2 className="font-display text-lg font-bold text-ink">My plan</h2>
                 <p className={`mx-auto mt-3 inline-block rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}>{badge.label}</p>
                 {hospital ? (
@@ -1254,6 +1259,7 @@ export default function AppPage() {
                     )}
                   </>
                 )}
+                </div>
               </section>
             </div>
             )}
