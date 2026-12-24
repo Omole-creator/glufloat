@@ -315,3 +315,5 @@ month; Send 500 emails a day; Mail up to 5 mailboxes.
 **#47 `planned-meals-schema.sql`**: `planned_meals`, the meals a person chose for a day ("Choose this meal", the Planned meals tab), kept on the account. Until it runs, chosen meals are kept on the phone only and /admin shows "waiting for the database update". **Run by the founder 2026-12-18.**
 
 **#48 `sugar-targets-emails-schema.sql`**: `profiles.sugar_targets` (a person's before-meal and after-meal targets) and `member_emails` (one row per person per day for the automatic 7am emails; its primary key is the one-a-day lock). Until it runs, targets stay on the phone and no automatic email is sent. **Run by the founder 2026-12-23.**
+
+**#49 `rewards-schema.sql`**: points and rewards (`reward_devices`, `reward_prefs`, `reward_claims`, `hospitals.rewards_cash`, and the `rewards` switch in `app_settings`, OFF to begin with). Running it changes nothing for members: turn the rewards on in Admin > Rewards. Until it runs, that page says "waiting for the database update". **Run by the founder 2026-12-24.**

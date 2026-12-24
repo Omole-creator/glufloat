@@ -16,6 +16,7 @@
  * which pays health workers money. The two never touch each other: a person can
  * arrive through a nurse's link and a friend's link, and both are credited.
  */
+import { rewardSettings } from "./rewardsServer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { TRIAL_DAYS } from "@/lib/trial";
 import { inviteEarningKobo } from "@/lib/inviteEarnings";
@@ -138,6 +139,9 @@ export async function rewardInviter(
       .eq("referred_user_id", payerId)
       .maybeSingle();
     if (error || !ref) return;
+    // Points replaced the invite money (founder, 2026-12-24), from the moment
+    // the rewards are switched on. Friends count in lib/rewardsServer.ts.
+    if ((await rewardSettings(admin))?.on) return;
     const inviter = ref.referrer_user_id as string;
     const now = Date.now();
 

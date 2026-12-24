@@ -35,6 +35,9 @@ import SugarCard from "@/components/SugarCard";
 import SugarTargetsAsk from "@/components/SugarTargetsAsk";
 import SugarTargetsForm from "@/components/SugarTargetsForm";
 import WeeklyGoal from "@/components/WeeklyGoal";
+import MyProgress from "@/components/rewards/MyProgress";
+import Celebration from "@/components/rewards/Celebration";
+import { useRewards, useRewardsSync } from "@/lib/rewardsStore";
 import MealTestDue from "@/components/MealTestDue";
 import InviteFriends from "@/components/InviteFriends";
 import MoreSheet from "@/components/more/MoreSheet";
@@ -104,6 +107,9 @@ type DashboardTabId =
 // Founder, 2026-12-18: "Planned meals" joins the bar after Today, and Chat
 // moves into More (its unread dot shows on "More").
 const IN_MORE: ReadonlySet<DashboardTabId> = new Set(["meal", "report", "targets", "dietitian", "invite", "reminders", "plan", "password"]);
+// With the rewards on (founder, 2026-12-24): Today, Planned, Search, Invite,
+// More. "My details" moves into More and Invite comes out of it.
+const IN_MORE_REWARDS: ReadonlySet<DashboardTabId> = new Set(["personalize", "meal", "report", "targets", "dietitian", "reminders", "plan", "password"]);
 
 /**
  * How many separate visits this device has made to /app. The "My details"
@@ -272,7 +278,15 @@ export default function AppPage() {
   // The app ALWAYS opens on Today (UX review, 2026-10-07). It used to reopen
   // on whichever tab was used last, so somebody who looked at the report
   // yesterday came back to it today and thought their meal had gone.
-  const setActiveTab = (id: DashboardTabId) => setActiveTabState(id);
+  // "Today's meals | My progress" on Today. Anything that opens a section opens
+  // the meals side, so a form or a reminder is never hidden behind My progress.
+  const rewards = useRewards();
+  useRewardsSync(!!access && (access.status === "trial" || access.status === "subscribed"));
+  const [progress, setProgress] = useState(false);
+  const setActiveTab = (id: DashboardTabId) => {
+    setActiveTabState(id);
+    setProgress(false);
+  };
 
   // Every tab's content now lives in the one `#dashboard-panel` container —
   // there is no longer a separate always-visible zone or a special-cased
@@ -725,8 +739,9 @@ export default function AppPage() {
   );
   // A phone's bottom bar: the daily sections, then "More" (lit while one of
   // its sections is open).
+  const inMore = rewards.on ? IN_MORE_REWARDS : IN_MORE;
   const bottomTabs: DashboardTabDef[] = [
-    ...dashboardTabs.filter((t) => !IN_MORE.has(t.id as DashboardTabId)),
+    ...dashboardTabs.filter((t) => !inMore.has(t.id as DashboardTabId)),
     {
       id: "more",
       label: "More",
@@ -736,9 +751,9 @@ export default function AppPage() {
       dot: dashboardTabs.some((t) => t.id === "dietitian" && t.dot),
     },
   ];
-  const bottomActive = IN_MORE.has(activeTab) || moreOpen ? "more" : activeTab;
+  const bottomActive = inMore.has(activeTab) || moreOpen ? "more" : activeTab;
   const moreItems = dashboardTabs
-    .filter((t) => IN_MORE.has(t.id as DashboardTabId))
+    .filter((t) => inMore.has(t.id as DashboardTabId))
     .map((t) => ({
       id: t.id,
       label: t.label,
@@ -884,7 +899,7 @@ export default function AppPage() {
           is either blue or green, never a neutral dark card). Shown once per
           device. Dismissed by its own close button, tapping "My details" in the
           bottom nav, or tapping the backdrop. */}
-      {showFitMeHint && (
+      {showFitMeHint && !rewards.on && (
         <div
           className="fixed inset-0 z-40 flex items-center justify-center bg-ink/40 p-4"
           onClick={dismissFitMeHint}
@@ -1021,9 +1036,25 @@ export default function AppPage() {
               which now also switches back to "todaysmeal" so the opened form
               actually lands on screen (see the effect above). */}
           <div id="dashboard-panel" className="mt-4 scroll-mt-24 space-y-4">
-            <div className={activeTab === "todaysmeal" ? "space-y-4" : "hidden"}>
+            {rewards.on && activeTab === "todaysmeal" && (
+              <div role="group" aria-label="Today" className="grid grid-cols-2 gap-1 rounded-full bg-white p-1 ring-1 ring-line">
+                {[false, true].map((p) => (
+                  <button
+                    key={String(p)}
+                    type="button"
+                    aria-pressed={progress === p}
+                    onClick={() => setProgress(p)}
+                    className={`rounded-full px-2 py-3 text-[15px] font-bold transition-colors ${progress === p ? "bg-brand text-white" : "text-ink-soft"}`}
+                  >
+                    {p ? "My progress" : "Today\u2019s meals"}
+                  </button>
+                ))}
+              </div>
+            )}
+            {rewards.on && activeTab === "todaysmeal" && progress && <MyProgress onInvite={() => selectTab("invite")} />}
+            <div className={activeTab === "todaysmeal" && !(rewards.on && progress) ? "space-y-4" : "hidden"}>
               {/* This week's goal sits here once the sugar targets are saved or skipped. */}
-              <WeeklyGoal place="top" />
+              {!rewards.on && <WeeklyGoal place="top" />}
 
               {/* A meal test waiting for its 2-hour check comes first: it has a
                   clock on it, and nothing else on this screen does. Renders
@@ -1083,7 +1114,7 @@ export default function AppPage() {
                 }}
               />
 
-              <WeeklyGoal place="below" />
+              {!rewards.on && <WeeklyGoal place="below" />}
 
               <DashboardSnapshot show={canUseGoalPersonalization(access)} />
 
@@ -1239,6 +1270,15 @@ export default function AppPage() {
       <div className="md:hidden">
         <DashboardBottomNav tabs={bottomTabs} active={bottomActive} onSelect={selectTab} />
       </div>
+      {rewards.on && (
+        <Celebration
+          onProgress={() => {
+            setActiveTab("todaysmeal");
+            setProgress(true);
+            scrollToPanel();
+          }}
+        />
+      )}
       <MoreSheet
         open={moreOpen}
         items={moreItems}

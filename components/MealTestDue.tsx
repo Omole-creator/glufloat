@@ -28,6 +28,7 @@ import {
 } from "@/lib/mealTestLog";
 import { trackUsage } from "@/lib/usage";
 import { showToast } from "./Toast";
+import SugarNotice from "./rewards/SugarNotice";
 import TargetResult, { TargetLine } from "./TargetResult";
 
 /** "1 hour 20 minutes", said the way a person says it. */
@@ -177,6 +178,8 @@ export default function MealTestDue({ onOpenReport }: { onOpenReport: () => void
   const [active, setActive] = useState<ActiveMealTest | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [typed, setTyped] = useState("");
+  // The box was tapped: now is the moment to ask for a true number.
+  const [testing, setTesting] = useState(false);
   const [needConsent, setNeedConsent] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -468,6 +471,7 @@ export default function MealTestDue({ onOpenReport }: { onOpenReport: () => void
           <TwoTests before={beforeText} after="Now" afterActive tone="white" />
         </div>
 
+        <SugarNotice when={testing} />
         <label htmlFor="gf-after" className="mt-5 block text-sm font-semibold text-ink">
           Your sugar 2 hours after eating
         </label>
@@ -476,6 +480,7 @@ export default function MealTestDue({ onOpenReport }: { onOpenReport: () => void
           <div className="relative">
             <input
             id="gf-after"
+            onFocus={() => setTesting(true)}
             value={typed}
             onChange={(e) => {
               setTyped(e.target.value);

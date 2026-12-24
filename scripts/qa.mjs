@@ -97,6 +97,10 @@ for (const [label, width, height] of [
 
 // ---- 2. sign in as the QA member ------------------------------------------
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+// Points (rewards): the QA account sees the sugar notice and the "well done"
+// screen. Close them the way a person would, whenever they come up.
+await page.addLocatorHandler(page.getByRole("button", { name: "I understand", exact: true }), (b) => b.click());
+await page.addLocatorHandler(page.locator("#well-done-title"), () => page.getByRole("button", { name: "Continue", exact: true }).click());
 await page.goto(`${BASE}/signin`, { waitUntil: "networkidle" });
 await page.getByLabel("Your email").fill(QA_EMAIL);
 await page.getByLabel("Your password").fill(QA_PASSWORD);

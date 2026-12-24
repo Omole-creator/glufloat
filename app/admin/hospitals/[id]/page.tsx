@@ -14,6 +14,7 @@ import type { DocumentForPdf } from "@/lib/hospitalPdf";
 import HospitalAdminPanel from "./HospitalAdminPanel";
 import HospitalEditCard from "./HospitalEditCard";
 import EmrKeysCard from "./EmrKeysCard";
+import RewardsSwitch from "./RewardsSwitch";
 import RequestActions from "../RequestActions";
 
 export const dynamic = "force-dynamic";
@@ -111,6 +112,8 @@ export default async function HospitalAdminDetail({ params }: { params: Promise<
       </div>
       <div className="mt-6">
         <HospitalEditCard hospital={h} />
+        {/* Missing until rewards-schema.sql (#49) has run. */}
+        {typeof h.rewards_cash === "boolean" && <RewardsSwitch hospitalId={h.id} on={h.rewards_cash} pilot={h.status !== "active"} />}
       </div>
       {(h.kind ?? "hospital") === "hospital" && (
         <div className="mt-6">

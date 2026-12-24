@@ -14,6 +14,7 @@ import { enablePush, pushConfigured, pushPermission, pushSupported } from "@/lib
 import { currentMeal, type NamedMeal } from "@/lib/mealtime";
 import { showToast } from "./Toast";
 import { MeasureChips } from "./MeasurePhoto";
+import SugarNotice from "./rewards/SugarNotice";
 import TargetResult, { TargetLine } from "./TargetResult";
 
 export interface SheetItem {
@@ -660,6 +661,7 @@ export default function StartMealSheet({
                 </div>
               ) : (
                 <>
+                  <SugarNotice when />
                   {/* Shaped like the screen of a sugar meter, so it is plain
                       which number goes here. */}
                   <label htmlFor="gf-before" className="block text-sm font-semibold text-ink">

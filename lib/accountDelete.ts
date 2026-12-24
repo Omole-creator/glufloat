@@ -143,6 +143,9 @@ export async function deleteOwnAccount(admin: SupabaseClient, uid: string, email
   // Messages they wrote to patients stay in the patient's chat, unnamed.
   await admin.from("chat_messages").update({ sender_name: "Former care team member" }).eq("sender_id", uid).neq("sender_role", "patient");
 
+  // A prize already given stays as a money record, without who it went to.
+  await admin.from("reward_claims").update({ delivery: null, paid_account: null }).eq("user_id", uid);
+
   // Payments stay for the accounts, without their email.
   await admin.from("payments").update({ email: null }).eq("user_id", uid);
   // Same address in any case; % and _ are escaped so ilike matches it exactly.

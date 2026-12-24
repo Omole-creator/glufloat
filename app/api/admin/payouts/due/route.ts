@@ -21,6 +21,7 @@ export async function GET() {
   const admin = createAdminClient();
   let payouts = 0;
   let creators = 0;
+  let rewards = 0;
   try {
     const weekStart = weekStartWAT(new Date()).toISOString();
     const [earn, pays] = await Promise.all([
@@ -40,5 +41,12 @@ export async function GET() {
   } catch {
     /* nothing due */
   }
-  return NextResponse.json({ payouts, creators });
+  try {
+    // A winner is waiting to be checked (promised within 7 days).
+    const { count } = await admin.from("reward_claims").select("id", { count: "exact", head: true }).eq("status", "waiting").not("user_id", "is", null);
+    rewards = count ?? 0;
+  } catch {
+    /* nothing due */
+  }
+  return NextResponse.json({ payouts, creators, rewards });
 }

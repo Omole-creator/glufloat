@@ -31,9 +31,14 @@ export type UsageEvent =
   | "targets_skipped" // "Not now" on the blood sugar target questions
   | "eating_now_tap"; // "Eating now? Save it and test your sugar." on Planned meals
 
+/** Fired once a tap that counts as activity is saved (lib/rewardsStore.ts listens). */
+export const ACTIVITY = "glufloat:activity";
+
 export async function trackUsage(event: UsageEvent): Promise<void> {
   try {
     await createClient().from("usage_events").insert({ event });
+    // These two make today an active day (lib/points.ts).
+    if (event === "check_this_meal" || event === "meal_reroll") window.dispatchEvent(new Event(ACTIVITY));
   } catch {
     /* never break the app over a metric */
   }

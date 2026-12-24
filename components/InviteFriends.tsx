@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Gift, Wallet } from "lucide-react";
 import { showToast } from "./Toast";
+import InvitePoints from "./rewards/InvitePoints";
+import { useRewards } from "@/lib/rewardsStore";
 import BankDetailsForm, { type BankOption, type SavedBank } from "./BankDetailsForm";
 import {
   INVITE_MIN_PAYOUT_KOBO,
@@ -40,6 +42,7 @@ function day(iso: string): string {
  * lib/useInviteAttach.ts.
  */
 export default function InviteFriends({ active }: { active: boolean }) {
+  const { on: points } = useRewards();
   const [info, setInfo] = useState<Info | null>(null);
   const [failed, setFailed] = useState(false);
   const [banks, setBanks] = useState<BankOption[]>([]);
@@ -91,9 +94,15 @@ export default function InviteFriends({ active }: { active: boolean }) {
     }
   };
   const t = info.totals;
+  // Points replaced the invite money (founder, 2026-12-24). Money already
+  // earned before that still shows below until it is paid.
+  const money = !points || (!!t && t.waiting + t.ready + t.paid > 0);
 
   return (
     <div className="space-y-4">
+      {points ? (
+        <InvitePoints link={info.link} copied={copied} onCopy={copy} message={message} />
+      ) : (
       <section
         aria-label="Invite a friend"
         className="relative overflow-hidden rounded-[28px] bg-white p-5 shadow-[0_14px_40px_-22px_rgba(12,42,71,0.4)] ring-1 ring-line sm:p-6"
@@ -151,8 +160,9 @@ export default function InviteFriends({ active }: { active: boolean }) {
           </p>
         )}
       </section>
+      )}
 
-      {info.cash && t && (
+      {info.cash && t && money && (
         <section aria-label="My rewards" className="rounded-[28px] bg-white p-5 ring-1 ring-line sm:p-6">
           <div className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10 text-brand">
@@ -196,12 +206,12 @@ export default function InviteFriends({ active }: { active: boolean }) {
         </section>
       )}
 
-      {info.cash && banks.length === 0 && (
+      {info.cash && money && banks.length === 0 && (
         <section className="rounded-2xl border border-[#e3e9f1] bg-white p-5 text-sm text-ink-soft sm:p-6">
           Loading the list of banks...
         </section>
       )}
-      {info.cash && banks.length > 0 && (
+      {info.cash && money && banks.length > 0 && (
         <BankDetailsForm
           banks={banks}
           endpoint="/api/referral/bank"

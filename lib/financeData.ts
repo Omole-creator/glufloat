@@ -14,7 +14,7 @@ import type { FinanceInput } from "@/lib/finance";
  */
 export async function loadFinance(): Promise<{ input: FinanceInput; ready: boolean }> {
   const admin = createAdminClient();
-  const [profiles, subs, payments, commissions, payouts, expenses, income, loans, careFees, carePayouts, creatorFees, creatorPayouts, inviteFees] = await Promise.all([
+  const [profiles, subs, payments, commissions, payouts, expenses, income, loans, careFees, carePayouts, creatorFees, creatorPayouts, inviteFees, prizes] = await Promise.all([
     fetchAll<{ id: string; email: string }>(() => admin.from("profiles").select("id,email")),
     fetchAll<{ user_id: string; status: string; current_period_end: string | null; amount: number | null }>(
       () => admin.from("subscriptions").select("user_id,status,current_period_end,amount"),
@@ -61,6 +61,11 @@ export async function loadFinance(): Promise<{ input: FinanceInput; ready: boole
     fetchAll<{ referred_user_id: string | null; amount_kobo: number; created_at: string; paid_at: string | null }>(() =>
       admin.from("invite_earnings").select("referred_user_id,amount_kobo,created_at,paid_at"),
     ),
+    // Cash rewards paid to members (supabase/rewards-schema.sql). A cost on the
+    // day it is paid: until then Glufloat may still refuse it.
+    fetchAll<{ amount_kobo: number; decided_at: string }>(() =>
+      admin.from("reward_claims").select("amount_kobo,decided_at").eq("status", "paid").eq("prize", "cash"),
+    ),
   ]);
 
   const internal = new Set(profiles.rows.filter((p) => isInternalEmail(p.email)).map((p) => p.id));
@@ -86,12 +91,14 @@ export async function loadFinance(): Promise<{ input: FinanceInput; ready: boole
       ...careFees.rows.filter((c) => real(c.patient_user_id)).map((c) => ({ at: new Date(c.earned_at).getTime(), amount: Number(c.amount) })),
       ...creatorFees.rows.filter((c) => real(c.user_id)).map((c) => ({ at: new Date(c.earned_at).getTime(), amount: Number(c.amount) })),
       ...inviteFees.rows.filter((c) => real(c.referred_user_id)).map((c) => ({ at: new Date(c.created_at).getTime(), amount: Number(c.amount_kobo) })),
+      ...prizes.rows.map((c) => ({ at: new Date(c.decided_at).getTime(), amount: Number(c.amount_kobo) })),
     ],
     payouts: [
       ...payouts.rows.map((p) => ({ at: new Date(p.paid_at).getTime(), amount: p.amount })),
       ...carePayouts.rows.filter((p) => p.status === "paid").map((p) => ({ at: new Date(p.created_at).getTime(), amount: Number(p.amount) })),
       ...creatorPayouts.rows.map((p) => ({ at: new Date(p.created_at).getTime(), amount: Number(p.amount) })),
       ...inviteFees.rows.filter((p) => p.paid_at).map((p) => ({ at: new Date(p.paid_at as string).getTime(), amount: Number(p.amount_kobo) })),
+      ...prizes.rows.map((c) => ({ at: new Date(c.decided_at).getTime(), amount: Number(c.amount_kobo) })),
     ],
     expenses: expenses.rows,
     income: income.rows,

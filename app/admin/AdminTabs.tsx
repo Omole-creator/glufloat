@@ -19,6 +19,7 @@ import {
   Wallet,
   Megaphone,
   BadgePercent,
+  Trophy,
 } from "lucide-react";
 
 /**
@@ -40,6 +41,7 @@ const GROUPS = [
       { href: "/admin/finance/expenses", label: "Expenses", icon: Receipt },
       { href: "/admin/finance/loans", label: "Founder loans", icon: Landmark },
       { href: "/admin/payouts", label: "Payouts", icon: Wallet },
+      { href: "/admin/rewards", label: "Rewards", icon: Trophy },
     ],
   },
   {
@@ -82,10 +84,11 @@ function useDue(): Set<string> {
     let live = true;
     fetch("/api/admin/payouts/due")
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { payouts?: number; creators?: number } | null) => {
+      .then((d: { payouts?: number; creators?: number; rewards?: number } | null) => {
         const s = new Set<string>();
         if (d?.payouts) s.add("/admin/payouts");
         if (d?.creators) s.add("/admin/creator-partners");
+        if (d?.rewards) s.add("/admin/rewards");
         dueCache = { at: Date.now(), due: s };
         if (live) setDue(s);
       })

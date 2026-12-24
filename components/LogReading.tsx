@@ -21,6 +21,7 @@ import { displayLabel } from "@/lib/foodName";
 import { localDayKey } from "@/lib/mealtime";
 import { trackUsage } from "@/lib/usage";
 import { showToast } from "@/components/Toast";
+import SugarNotice from "./rewards/SugarNotice";
 import TargetResult, { TargetLine } from "@/components/TargetResult";
 import type { TargetKind } from "@/lib/sugarTargets";
 
@@ -223,6 +224,7 @@ export default function LogReading() {
     <div
       className="relative rounded-3xl bg-white p-5 shadow-[0_4px_24px_-12px_rgba(12,42,71,0.22)] ring-1 ring-ink/[0.04]"
     >
+      <SugarNotice when />
       <button
         onClick={close}
         aria-label="Close the sugar test box"

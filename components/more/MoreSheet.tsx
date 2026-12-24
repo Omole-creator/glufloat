@@ -13,6 +13,7 @@ const FEATURED_ID = "invite";
 
 /** A soft tint per section, so the list is easy to scan. */
 const TINT: Record<string, string> = {
+  personalize: "bg-brand/10 text-brand",
   meal: "bg-brand/10 text-brand",
   report: "bg-[#7c5cff]/10 text-[#5b3fd6]",
   targets: "bg-leaf/10 text-leaf-deep",

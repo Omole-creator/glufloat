@@ -112,6 +112,12 @@ export async function PATCH(request: Request) {
     await admin.from("hospitals").update(patch).eq("id", id);
     return NextResponse.json({ ok: true });
   }
+  // Prizes for this hospital's patients, on or off (rewards-schema.sql, #49).
+  if (action === "rewards") {
+    const { error } = await admin.from("hospitals").update({ rewards_cash: body.on === true }).eq("id", id);
+    if (error) return NextResponse.json({ error: "This did not save. Has rewards-schema.sql been run?" }, { status: 503 });
+    return NextResponse.json({ ok: true });
+  }
   return NextResponse.json({ error: "Unknown action." }, { status: 400 });
 }
 
