@@ -14,6 +14,7 @@ import { ChevronRight,
   Clock,
   Menu,
   Search,
+  Star,
   Stethoscope,
   Target,
   UserRound,
@@ -943,12 +944,29 @@ export default function AppPage() {
               <DashboardLeftNav tabs={dashboardTabs} active={activeTab} onSelect={selectTab} />
             </div>
             <div className="min-w-0 md:flex-1">
-          {/* Their plan, top left. The greeting and "Eat the food you love, the
+          {/* The levels they have completed, top left, so a finished level is never
+              lost; their plan, top right (founder, 2026-12-25). The greeting and "Eat the food you love, the
               right way" above the meals were taken out (founder, 2026-12-23). */}
           <h1 className="sr-only">Your Glufloat dashboard</h1>
-          <div className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}>
-            <Clock className="h-3.5 w-3.5" />
-            {badge.label}
+          <div className="flex items-center justify-between gap-2">
+            {rewards.on && rewards.data && rewards.data.level > 0 && (
+              <button
+                type="button"
+                aria-label={`You completed Level ${rewards.data.level}. Open your progress`}
+                onClick={() => {
+                  setActiveTab("todaysmeal");
+                  setProgress(true);
+                }}
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-leaf-deep py-1 pl-2 pr-3 text-xs font-bold text-white transition-colors hover:bg-leaf"
+              >
+                <Star className="h-4 w-4 fill-current" aria-hidden />
+                Level {rewards.data.level}
+              </button>
+            )}
+            <div className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}>
+              <Clock className="h-3.5 w-3.5 shrink-0" />
+              {badge.label}
+            </div>
           </div>
           {/* Somebody who wants to pay before the free week is over could not
               find a way (founder, 2026-11-20). A doctor's patient already has

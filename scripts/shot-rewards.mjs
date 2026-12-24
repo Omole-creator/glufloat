@@ -8,7 +8,7 @@ for (const l of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
   const m = /^([A-Z0-9_]+)=(.*)$/.exec(l);
   if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, "");
 }
-const BASE = "http://localhost:3000";
+const BASE = process.env.BASE ?? "http://localhost:3000";
 mkdirSync("qa-shots", { recursive: true });
 let failed = 0;
 const ok = (n, c, d) => {
@@ -61,7 +61,11 @@ async function on() {
   ok("on: the bar", (await names(page)) === "Today,Planned,Search,Invite,More", await names(page));
   ok("on: goal card gone, meals still first", (await page.locator("#weekly-goal").count()) === 0 && (await page.locator("#todays-meal").isVisible()));
   await page.screenshot({ path: "qa-shots/rw-today.png" });
-  await page.getByRole("button", { name: "My progress" }).click();
+  const star = page.getByRole("button", { name: "You completed Level 1. Open your progress" });
+  const plan = page.getByText("Glufloat Premium: active").first();
+  const [sb, pb] = [await star.boundingBox(), await plan.boundingBox()];
+  ok("on: the level star is left, the plan right, one line", sb && pb && sb.x < 30 && sb.x + sb.width < pb.x && pb.x + pb.width > 325 && Math.abs(sb.y - pb.y) < 6, [sb, pb]);
+  await star.click();
   await page.getByText("more points to win").waitFor({ timeout: 8000 });
   ok("on: every prize is shown", (await page.getByText("A glucometer or test strips").isVisible()) && (await page.getByText("30 days free").isVisible()));
   ok("on: progress hides the meals", !(await page.locator("#todays-meal").isVisible()));
@@ -142,6 +146,7 @@ async function others() {
   const state = { now: pilot, posts: [] };
   const { page, errors } = await open(1280, state);
   await page.getByRole("button", { name: "My progress" }).click();
+  ok("no level yet: no star", (await page.getByRole("button", { name: /^You completed Level/ }).count()) === 0);
   await page.getByText("You complete Level 1 when you earn 300 points.").waitFor({ timeout: 8000 });
   ok("no prizes: the money is never mentioned", (await page.getByText("₦20,000").filter({ visible: true }).count()) === 0 && (await page.getByText("A glucometer or test strips").filter({ visible: true }).count()) === 0);
   await page.screenshot({ path: "qa-shots/rw-desktop.png", fullPage: true });
