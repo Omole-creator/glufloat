@@ -689,7 +689,7 @@ export default function AppPage() {
     return (
       <>
         <Navbar />
-        <main className="relative flex flex-1 items-start justify-center bg-[#0b2e5c] px-4 pb-16 pt-44 sm:pt-48 lg:justify-start lg:pl-[9%] lg:pt-28">
+        <main className="relative flex flex-1 items-start justify-center bg-[#0b2e5c] px-4 pb-16 pt-[17.5rem] sm:pt-[22rem] lg:justify-start lg:pl-[9%] lg:pt-28">
           <PhotoBackdrop photo="plan" />
           <div className="relative w-full max-w-md rounded-[28px] bg-white/80 ring-1 ring-white/60 backdrop-blur-xl px-4 py-5 text-center shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:p-7">
             {/* Somebody who paid us last month must never be told their free trial
@@ -866,7 +866,7 @@ export default function AppPage() {
           <div
             className="fixed inset-0 z-[95] overflow-y-auto bg-[#0b2e5c]"
           >
-          <div className="relative flex min-h-full items-start justify-center px-4 pb-10 pt-40 sm:pt-48 lg:justify-start lg:pl-[9%] lg:pt-20">
+          <div className="relative flex min-h-full items-start justify-center px-4 pb-10 pt-[17.5rem] sm:pt-[22rem] lg:justify-start lg:pl-[9%] lg:pt-20">
             <PhotoBackdrop photo="plan" />
             <div
               role="dialog"
@@ -1239,9 +1239,9 @@ export default function AppPage() {
                 one under the greeting, and two copies confuse a screen reader. */}
             {activeTab === "plan" && (
             <div>
-              <section aria-label="My plan" className="relative overflow-hidden rounded-[28px] bg-[#0b2e5c] px-3 pb-3 pt-40 text-center sm:px-6 sm:pb-6 sm:pt-52 lg:pt-6">
-                <PhotoBackdrop photo="plan" />
-                <div className="relative mx-auto max-w-md rounded-[22px] bg-white/80 ring-1 ring-white/60 backdrop-blur-xl px-4 py-5 lg:mx-0">
+              <section aria-label="My plan" className="relative overflow-hidden rounded-[28px] bg-[#0b2e5c] px-3 pb-3 pt-64 text-center sm:px-6 sm:pb-6 sm:pt-[19rem]">
+                <PhotoBackdrop photo="plan" band />
+                <div className="relative mx-auto max-w-md rounded-[22px] bg-white/80 ring-1 ring-white/60 backdrop-blur-xl px-4 py-5">
                 <h2 className="font-display text-lg font-bold text-ink">My plan</h2>
                 <p className={`mx-auto mt-3 inline-block rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}>{badge.label}</p>
                 {hospital ? (

@@ -43,7 +43,7 @@ export default function AuthShell({
           </>
         )}
 
-        <div className={`relative mx-auto w-full max-w-md ${photo ? "pt-[4.75rem] sm:pt-24 lg:mx-0 lg:ml-[8%] lg:pt-0" : ""}`}>
+        <div className={`relative mx-auto w-full max-w-md ${photo ? "pt-[12rem] sm:pt-[15rem] lg:mx-0 lg:ml-[8%] lg:pt-0" : ""}`}>
           <div
             className={`rounded-[28px] shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] ${
               photo ? "bg-white/80 px-4 py-4 ring-1 ring-white/60 backdrop-blur-xl sm:px-7 sm:py-6" : "bg-white px-6 py-8 sm:px-9 sm:py-10"

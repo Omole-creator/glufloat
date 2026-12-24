@@ -36,9 +36,26 @@ export default function SignUpPage() {
   // door is a choice at the very top, not a small link under the form.
   const [path, setPath] = useState<"me" | "hospital" | "dietitian">("me");
 
+  // Two short steps (founder, 2026-12-24), so the card stays small enough for
+  // the photo to show above it. Same questions, same order, one form.
+  const [step, setStep] = useState<1 | 2>(1);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    if (step === 1) {
+      if (phone.replace(/\D/g, "").length < 10) {
+        setErr("Please put a phone number we can reach you on.");
+        return;
+      }
+      if (isPhoneLoginEmail(email)) {
+        setErr("Please use your own email address.");
+        return;
+      }
+      setErr("");
+      setStep(2);
+      return;
+    }
     // A health worker looking at the app and a person living with diabetes are
     // two different numbers. Mixed together they tell you nothing, so this one
     // is not optional.
@@ -182,6 +199,8 @@ export default function SignUpPage() {
       ) : (
       <>
       <form onSubmit={submit} className="space-y-2">
+        <p className="text-center text-[13px] font-semibold text-ink">Step {step} of 2</p>
+        <div className={step === 1 ? "space-y-2" : "hidden"}>
         <Field
           compact
           label="Your name"
@@ -216,6 +235,8 @@ export default function SignUpPage() {
           required
           autoComplete="tel"
         />
+        </div>
+        <div className={step === 2 ? "space-y-2" : "hidden"}>
         <Field
           compact
           label="Choose a password"
@@ -223,7 +244,7 @@ export default function SignUpPage() {
           password
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          required
+          required={step === 2}
           minLength={6}
           autoComplete="new-password"
           hint="6 or more"
@@ -234,7 +255,7 @@ export default function SignUpPage() {
             <select
               value={userType}
               onChange={(e) => setUserType(e.target.value as UserType | "")}
-              required
+              required={step === 2}
               aria-label="What are you?"
               className={`h-14 w-full appearance-none rounded-2xl border-2 border-line bg-white pl-3.5 pr-12 pt-5 text-base outline-none transition-colors focus:border-brand focus:bg-white ${
                 userType ? "text-ink" : "text-ink-soft"
@@ -254,13 +275,26 @@ export default function SignUpPage() {
         {/* A creator's code: a green line after their link, else a folded
             "Have a code?" (components/creator/SignupCode.tsx). */}
         <SignupCode />
+        </div>
 
         <FormError>{err}</FormError>
         <div className="pt-1">
           <SubmitButton busy={busy} busyText="Creating your account..." tone="leaf">
-            Create account and start
+            {step === 1 ? "Next" : "Create account and start"}
           </SubmitButton>
         </div>
+        {step === 2 && (
+          <button
+            type="button"
+            onClick={() => {
+              setErr("");
+              setStep(1);
+            }}
+            className="mx-auto block px-4 py-1 text-sm font-semibold text-brand hover:underline"
+          >
+            Back
+          </button>
+        )}
         <p className="text-center text-[13px] font-semibold text-ink">No card needed · 7 days free · Cancel anytime</p>
       </form>
 
