@@ -689,9 +689,9 @@ export default function AppPage() {
     return (
       <>
         <Navbar />
-        <main className="relative flex flex-1 items-start justify-center bg-[#0b2e5c] px-4 pb-16 pt-[17.5rem] sm:pt-[22rem] lg:justify-start lg:pl-[9%] lg:pt-28">
-          <PhotoBackdrop photo="plan" />
-          <div className="relative w-full max-w-md rounded-[28px] bg-white/80 ring-1 ring-white/60 backdrop-blur-xl px-4 py-5 text-center shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:p-7">
+        <main className="relative flex flex-1 items-start justify-center bg-[#f1f3fb] px-4 pb-16 pt-[57vw] lg:min-h-svh lg:justify-start lg:pl-[9%] lg:pt-28">
+          <PhotoBackdrop />
+          <div className="relative w-full max-w-md rounded-[28px] bg-white/25 ring-1 ring-white/70 px-4 py-5 text-center shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:p-7">
             {/* Somebody who paid us last month must never be told their free trial
                 is over. `lapsed` is how getAccess tells the two apart. */}
             <h1 className="font-display text-2xl font-bold text-ink">
@@ -701,7 +701,7 @@ export default function AppPage() {
                   : "Your month is over."
                 : "Your free trial is over."}
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+            <p className="mx-auto mt-2 w-fit rounded-2xl bg-white/90 px-3 py-1.5 text-sm font-medium leading-snug text-ink">
               {premiumOnly && doctor
                 ? `To get meals in line with your daily calorie target and chat with ${doctor.nurse ? "our dietitian" : doctor.name}, subscribe to Glufloat Premium. Cancel any time.`
                 : "Choose a plan to keep Glufloat. Cancel any time."}
@@ -864,15 +864,15 @@ export default function AppPage() {
         access.status === "trial" &&
         createPortal(
           <div
-            className="fixed inset-0 z-[95] overflow-y-auto bg-[#0b2e5c]"
+            className="fixed inset-0 z-[95] overflow-y-auto bg-[#f1f3fb]"
           >
-          <div className="relative flex min-h-full items-start justify-center px-4 pb-10 pt-[17.5rem] sm:pt-[22rem] lg:justify-start lg:pl-[9%] lg:pt-20">
-            <PhotoBackdrop photo="plan" />
+          <div className="relative flex min-h-full items-start justify-center px-4 pb-10 pt-[57vw] lg:justify-start lg:pl-[9%] lg:pt-20">
+            <PhotoBackdrop />
             <div
               role="dialog"
               aria-modal="true"
               aria-labelledby="pay-now-title"
-              className="relative w-full max-w-md rounded-[28px] bg-white/80 ring-1 ring-white/60 backdrop-blur-xl px-4 py-5 text-center shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:p-7"
+              className="relative w-full max-w-md rounded-[28px] bg-white/25 ring-1 ring-white/70 px-4 py-5 text-center shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:p-7"
             >
               <button
                 type="button"
@@ -885,7 +885,7 @@ export default function AppPage() {
               <h2 id="pay-now-title" className="font-display text-2xl font-bold text-ink">
                 Pay now
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+              <p className="mx-auto mt-2 w-fit rounded-2xl bg-white/90 px-3 py-1.5 text-sm font-medium leading-snug text-ink">
                 You keep your {access.daysLeft} free {access.daysLeft === 1 ? "day" : "days"}. Your paid time starts
                 after {access.daysLeft === 1 ? "it ends" : "they end"}.
               </p>
@@ -1239,16 +1239,16 @@ export default function AppPage() {
                 one under the greeting, and two copies confuse a screen reader. */}
             {activeTab === "plan" && (
             <div>
-              <section aria-label="My plan" className="relative overflow-hidden rounded-[28px] bg-[#0b2e5c] px-3 pb-3 pt-64 text-center sm:px-6 sm:pb-6 sm:pt-[19rem]">
-                <PhotoBackdrop photo="plan" band />
-                <div className="relative mx-auto max-w-md rounded-[22px] bg-white/80 ring-1 ring-white/60 backdrop-blur-xl px-4 py-5">
+              <section aria-label="My plan" className="relative overflow-hidden rounded-[28px] bg-[#f1f3fb] px-3 pb-3 pt-[57%] text-center sm:px-6 sm:pb-6">
+                <PhotoBackdrop band />
+                <div className="relative mx-auto max-w-md rounded-[22px] bg-white/25 ring-1 ring-white/70 px-4 py-5">
                 <h2 className="font-display text-lg font-bold text-ink">My plan</h2>
                 <p className={`mx-auto mt-3 inline-block rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}>{badge.label}</p>
                 {hospital ? (
                   <p className="mt-4 text-sm text-ink-soft">Your diabetes care on Glufloat comes from {hospital.name}.</p>
                 ) : (
                   <>
-                    <p className="mt-4 text-sm leading-relaxed text-ink-soft">
+                    <p className="mx-auto mt-2 w-fit rounded-2xl bg-white/90 px-3 py-1.5 text-sm font-medium leading-snug text-ink">
                       {access.status === "trial"
                         ? "Want to pay now? Your free days stay."
                         : "To renew or change your plan, pick one below. The days you have left are kept."}

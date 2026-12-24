@@ -4,7 +4,7 @@ import SignupCode from "@/components/creator/SignupCode";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Check, ChevronDown, Hospital, Lock, Mail, Phone, Stethoscope, UserRound } from "lucide-react";
+import { Check, ChevronDown, Hospital, Lock, Mail, Stethoscope, UserRound } from "lucide-react";
 import AuthShell from "@/components/auth/AuthShell";
 import { Field, FormError, SubmitButton } from "@/components/auth/Field";
 import { createClient } from "@/lib/supabase/client";
@@ -36,26 +36,9 @@ export default function SignUpPage() {
   // door is a choice at the very top, not a small link under the form.
   const [path, setPath] = useState<"me" | "hospital" | "dietitian">("me");
 
-  // Two short steps (founder, 2026-12-24), so the card stays small enough for
-  // the photo to show above it. Same questions, same order, one form.
-  const [step, setStep] = useState<1 | 2>(1);
-
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    if (step === 1) {
-      if (phone.replace(/\D/g, "").length < 10) {
-        setErr("Please put a phone number we can reach you on.");
-        return;
-      }
-      if (isPhoneLoginEmail(email)) {
-        setErr("Please use your own email address.");
-        return;
-      }
-      setErr("");
-      setStep(2);
-      return;
-    }
     // A health worker looking at the app and a person living with diabetes are
     // two different numbers. Mixed together they tell you nothing, so this one
     // is not optional.
@@ -112,7 +95,7 @@ export default function SignUpPage() {
 
   return (
     <AuthShell
-      photo="signup"
+      photo
       title={path === "me" ? "Start your free trial" : path === "hospital" ? "Glufloat for your hospital" : "Glufloat for dietitians"}
       subtitle={
         path === "me"
@@ -122,7 +105,7 @@ export default function SignUpPage() {
             : "Support your patients between visits, and see their meals and sugar tests from your own dashboard."
       }
     >
-      <div role="tablist" aria-label="Who is this account for?" className="mb-3 grid grid-cols-3 gap-1 rounded-2xl bg-mist p-1">
+      <div role="tablist" aria-label="Who is this account for?" className="mb-1.5 grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 shadow-[0_6px_16px_-10px_rgba(12,42,71,0.55)] lg:mb-3">
         {[
           { id: "me" as const, label: "Personal account", icon: UserRound },
           { id: "hospital" as const, label: "Hospital or clinic", icon: Hospital },
@@ -134,8 +117,8 @@ export default function SignUpPage() {
             role="tab"
             aria-selected={path === t.id}
             onClick={() => setPath(t.id)}
-            className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-[13px] font-bold leading-tight transition-all sm:text-sm ${
-              path === t.id ? "bg-white text-ink shadow-[0_4px_14px_-6px_rgba(12,42,71,0.35)]" : "text-ink-soft hover:text-ink"
+            className={`flex items-center justify-center gap-1.5 rounded-xl px-1 py-1.5 text-[13px] font-bold leading-tight transition-all sm:text-sm ${
+              path === t.id ? "bg-brand text-white" : "text-ink-soft hover:text-ink"
             }`}
           >
             <t.icon className="h-4 w-4 shrink-0" />
@@ -145,7 +128,7 @@ export default function SignUpPage() {
       </div>
 
       {path === "dietitian" ? (
-        <div className="space-y-4">
+        <div className="space-y-4 rounded-2xl bg-white p-4">
           <ul className="space-y-2.5 text-[15px] text-ink">
             {[
               "Your patients get everything in Glufloat Premium",
@@ -171,7 +154,7 @@ export default function SignUpPage() {
           </Link>
         </div>
       ) : path === "hospital" ? (
-        <div className="space-y-4">
+        <div className="space-y-4 rounded-2xl bg-white p-4">
           <ul className="space-y-2.5 text-[15px] text-ink">
             {[
               "Your patients get everything in Glufloat Premium",
@@ -198,18 +181,23 @@ export default function SignUpPage() {
         </div>
       ) : (
       <>
-      <form onSubmit={submit} className="space-y-2">
-        <p className="text-center text-[13px] font-semibold text-ink">Step {step} of 2</p>
-        <div className={step === 1 ? "space-y-2" : "hidden"}>
-        <Field
-          compact
-          label="Your name"
-          icon={UserRound}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-          autoComplete="name"
-        />
+      {/* One page, no "Next" (founder, 2026-12-24). Name and phone share a row
+          so the whole form fits a phone screen without scrolling. */}
+      <form onSubmit={submit} className="space-y-1.5 lg:space-y-3">
+        <div className="grid grid-cols-2 gap-1.5 lg:gap-3">
+          <Field compact label="Your name" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
+          <Field
+            compact
+            label="Phone number"
+            ariaLabel="Your phone number"
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            required
+            autoComplete="tel"
+          />
+        </div>
         <Field
           compact
           label="Email"
@@ -225,86 +213,56 @@ export default function SignUpPage() {
         />
         <Field
           compact
-          label="Phone number"
-          ariaLabel="Your phone number"
-          icon={Phone}
-          type="tel"
-          inputMode="tel"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          required
-          autoComplete="tel"
-        />
-        </div>
-        <div className={step === 2 ? "space-y-2" : "hidden"}>
-        <Field
-          compact
           label="Choose a password"
           icon={Lock}
           password
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          required={step === 2}
+          required
           minLength={6}
           autoComplete="new-password"
           hint="6 or more"
         />
-        <label className="block">
-          <span className="relative block">
-            <span className="pointer-events-none absolute left-4 top-1.5 z-10 text-[13px] font-semibold text-ink">What are you?</span>
-            <select
-              value={userType}
-              onChange={(e) => setUserType(e.target.value as UserType | "")}
-              required={step === 2}
-              aria-label="What are you?"
-              className={`h-14 w-full appearance-none rounded-2xl border-2 border-line bg-white pl-3.5 pr-12 pt-5 text-base outline-none transition-colors focus:border-brand focus:bg-white ${
-                userType ? "text-ink" : "text-ink-soft"
-              }`}
-            >
-              <option value="">Tap to choose</option>
-              {SIGNUP_CHOICES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft/60" />
-          </span>
+        <label className="relative block">
+          <span className="pointer-events-none absolute left-12 top-1 z-10 text-[13px] font-semibold text-ink">What are you?</span>
+          <UserRound aria-hidden className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-ink-soft/55" />
+          <select
+            value={userType}
+            onChange={(e) => setUserType(e.target.value as UserType | "")}
+            required
+            aria-label="What are you?"
+            className={`h-[50px] w-full appearance-none rounded-2xl border-2 border-[#c3d3e4] bg-white pl-11 pr-12 pt-[18px] text-base shadow-[0_6px_16px_-10px_rgba(12,42,71,0.55)] outline-none transition-colors focus:border-brand ${
+              userType ? "text-ink" : "text-ink-soft"
+            }`}
+          >
+            <option value="">Tap to choose</option>
+            {SIGNUP_CHOICES.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown aria-hidden className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft/60" />
         </label>
+
+        <FormError>{err}</FormError>
+        <SubmitButton compact busy={busy} busyText="Creating your account..." tone="leaf">
+          Create account and start
+        </SubmitButton>
+        <p className="text-center text-[13px] font-semibold leading-tight text-ink">No card needed · 7 days free · Cancel anytime</p>
 
         {/* A creator's code: a green line after their link, else a folded
             "Have a code?" (components/creator/SignupCode.tsx). */}
-        <SignupCode />
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-ink">
+          <span>
+            Have an account?{" "}
+            <Link href="/signin" className="font-bold text-brand-deep underline underline-offset-2">
+              Sign in
+            </Link>
+          </span>
+          <SignupCode />
         </div>
-
-        <FormError>{err}</FormError>
-        <div className="pt-1">
-          <SubmitButton busy={busy} busyText="Creating your account..." tone="leaf">
-            {step === 1 ? "Next" : "Create account and start"}
-          </SubmitButton>
-        </div>
-        {step === 2 && (
-          <button
-            type="button"
-            onClick={() => {
-              setErr("");
-              setStep(1);
-            }}
-            className="mx-auto block px-4 py-1 text-sm font-semibold text-brand hover:underline"
-          >
-            Back
-          </button>
-        )}
-        <p className="text-center text-[13px] font-semibold text-ink">No card needed · 7 days free · Cancel anytime</p>
       </form>
-
-      <p className="mt-1.5 text-center text-sm text-ink">
-        Already have an account?{" "}
-        <Link href="/signin" className="font-semibold text-brand hover:underline">
-          Sign in
-        </Link>
-      </p>
-
       </>
       )}
     </AuthShell>

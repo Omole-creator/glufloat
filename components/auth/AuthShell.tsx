@@ -27,15 +27,27 @@ export default function AuthShell({
   side?: "patient" | "hospital";
   /** A small line above the title, e.g. the hospital's name. */
   sideTitle?: string;
-  /** A photo behind the whole page, under a smaller see-through card that fits one phone screen. */
-  photo?: "signup";
+  /**
+   * Sign-up and log-in (founder, 2026-12-24): the photo fills the page and the
+   * card is see-through, so the white coat shows behind the white boxes. The
+   * whole form fits one phone screen, with her face above it: the card starts
+   * just under her chin (0.555 of the photo's width), or higher on a very
+   * short phone. Re-measure at 360x640 after adding anything to either form.
+   */
+  photo?: boolean;
 }) {
   const eyebrow = sideTitle ?? (side === "hospital" ? "Glufloat for hospitals" : null);
   return (
     <>
       <Navbar />
-      <main className="relative flex-1 overflow-hidden bg-gradient-to-br from-[#0d3568] via-[#14538f] to-[#1b5faa] px-4 pb-16 pt-24 sm:pt-28">
-        {photo && <PhotoBackdrop photo={photo} />}
+      <main
+        className={`relative flex-1 overflow-hidden px-4 ${
+          photo
+            ? "min-h-svh bg-[#f1f3fb] pb-4 pt-[min(calc(var(--coat-w)*0.555),max(8.5rem,calc(100svh-27.5rem)))] [--coat-w:max(100vw,60svh)] lg:flex lg:items-center lg:py-24"
+            : "bg-gradient-to-br from-[#0d3568] via-[#14538f] to-[#1b5faa] pb-16 pt-24 sm:pt-28"
+        }`}
+      >
+        {photo && <PhotoBackdrop />}
         {!photo && (
           <>
             <div aria-hidden className="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-[#2C7BE5]/40 blur-3xl" />
@@ -43,10 +55,12 @@ export default function AuthShell({
           </>
         )}
 
-        <div className={`relative mx-auto w-full max-w-md ${photo ? "pt-[12rem] sm:pt-[15rem] lg:mx-0 lg:ml-[8%] lg:pt-0" : ""}`}>
+        <div className={`relative mx-auto w-full max-w-md ${photo ? "lg:mx-0 lg:ml-[8%]" : ""}`}>
           <div
-            className={`rounded-[28px] shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] ${
-              photo ? "bg-white/80 px-4 py-4 ring-1 ring-white/60 backdrop-blur-xl sm:px-7 sm:py-6" : "bg-white px-6 py-8 sm:px-9 sm:py-10"
+            className={`rounded-[28px] ${
+              photo
+                ? "bg-white/20 px-3 py-2.5 ring-1 ring-white/70 sm:px-6 sm:py-6"
+                : "bg-white px-6 py-8 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:px-9 sm:py-10"
             }`}
           >
             {!photo && <div className="flex justify-center">
@@ -57,13 +71,13 @@ export default function AuthShell({
             {eyebrow && (
               <p className="mt-4 text-center text-xs font-bold uppercase tracking-[0.14em] text-brand">{eyebrow}</p>
             )}
-            <h1 className={`${photo ? "text-2xl" : eyebrow ? "mt-1.5 text-[1.75rem]" : "mt-4 text-[1.75rem]"} text-center font-display font-bold leading-tight tracking-tight text-ink`}>
+            <h1 className={`${photo ? "text-[22px] lg:text-3xl" : eyebrow ? "mt-1.5 text-[1.75rem]" : "mt-4 text-[1.75rem]"} text-center font-display font-bold leading-tight tracking-tight text-ink`}>
               {title}
             </h1>
-            {subtitle && <p className="mt-2 text-center text-[15px] leading-relaxed text-ink-soft">{subtitle}</p>}
-            <div className={photo ? "mt-3" : "mt-7"}>{children}</div>
+            {subtitle && <p className={`text-center ${photo ? "mx-auto mt-1 w-fit rounded-2xl bg-white/90 px-3 py-1.5 text-sm font-medium leading-snug text-ink" : "mt-2 text-[15px] leading-relaxed text-ink-soft"}`}>{subtitle}</p>}
+            <div className={photo ? "mt-1.5 lg:mt-4" : "mt-7"}>{children}</div>
           </div>
-          <p className={`mt-5 flex items-center justify-center gap-1.5 text-center text-sm text-white/75 ${photo ? "lg:!text-ink" : ""}`}>
+          <p className={`mt-5 items-center justify-center gap-1.5 text-center text-sm ${photo ? "hidden font-semibold text-ink lg:flex" : "flex text-white/75"}`}>
             <ShieldCheck className="h-4 w-4" /> Built for Nigerian food, checked by dietitians
           </p>
         </div>

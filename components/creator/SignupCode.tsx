@@ -17,6 +17,7 @@ export default function SignupCode() {
   return (
     <div className="text-center">
       <CodeBox
+        className="!text-brand-deep"
         onAdd={async (typed) => {
           const real = await checkCode(typed);
           if (!real) return "We could not find that code. Please check the spelling.";

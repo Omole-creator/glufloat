@@ -12,7 +12,9 @@ import AdminShell from "../AdminShell";
 import AdminTile from "../AdminTile";
 import AdminCard from "../AdminCard";
 import FoldCard from "@/components/FoldCard";
-import { ClaimActions, RewardsPower } from "./RewardActions";
+import BankDetailsForm from "@/components/BankDetailsForm";
+import { listBanks } from "@/lib/paystackBanks";
+import { ClaimActions, DeleteBank, RewardsPower } from "./RewardActions";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +32,7 @@ type Claim = {
   created_at: string;
   decided_at: string | null;
 };
-type Bank = { user_id: string; bank_name: string | null; account_number: string | null; account_name: string | null };
+type Bank = { user_id: string; bank_name: string | null; account_number: string | null; account_name: string | null; updated_at: string | null };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
 const box = "mt-6 rounded-2xl border border-[#e3e9f1] bg-white p-5 text-sm text-ink-soft sm:p-6";
@@ -81,12 +83,19 @@ export default async function RewardsAdminPage() {
       failed = true;
     }
   }
-  const [claims, banks, devices] = await Promise.all([
+  const [claims, banks, devices, owners, bankList] = await Promise.all([
     fetchAll<Claim>(() => admin.from("reward_claims").select("*").order("created_at", { ascending: false }).order("id")),
-    fetchAll<Bank>(() => admin.from("user_bank_accounts").select("user_id,bank_name,account_number,account_name").order("user_id")),
+    fetchAll<Bank>(() => admin.from("user_bank_accounts").select("user_id,bank_name,account_number,account_name,updated_at").order("user_id")),
     fetchAll<{ user_id: string }>(() => admin.from("reward_devices").select("user_id").order("device_id")),
+    fetchAll<{ id: string; name: string | null; email: string | null }>(() => admin.from("profiles").select("id,name,email").order("id")),
+    listBanks(),
   ]);
   const bankOf = new Map(banks.rows.map((b) => [b.user_id, b]));
+  const ownerOf = new Map(owners.rows.map((o) => [o.id, o]));
+  // Everyone who has typed their bank details on the Invite page, newest first.
+  const saved = banks.rows
+    .filter((b) => b.account_number && !isInternalEmail(ownerOf.get(b.user_id)?.email ?? null))
+    .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
   const month = localDayKey().slice(0, 7);
   const real = [...people.values()].filter((p) => !isInternalEmail(p.profile.email));
   const board = real
@@ -175,6 +184,33 @@ export default async function RewardsAdminPage() {
           );
         })}
 
+        <FoldCard title="Members' bank details" meta={String(saved.length)}>
+          {saved.length === 0 ? (
+            <p className="text-sm text-ink-soft">Nobody has saved bank details yet.</p>
+          ) : (
+            <ul className="space-y-4">
+              {saved.map((b) => {
+                const o = ownerOf.get(b.user_id);
+                const name = o?.name || o?.email || "No name";
+                return (
+                  <li key={b.user_id} className="space-y-2">
+                    <BankDetailsForm
+                      banks={bankList}
+                      endpoint="/api/admin/rewards"
+                      extra={{ action: "bank", userId: b.user_id }}
+                      title={name}
+                      saved={{ bankName: b.bank_name, accountShown: b.account_number, accountName: b.account_name }}
+                    />
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-ink-soft">
+                      <DeleteBank userId={b.user_id} name={name} />
+                      {o?.name && o.email} {b.updated_at && `· saved ${day(b.updated_at)}`}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </FoldCard>
         <FoldCard title="This month's list" meta={`${board.length} people`}>
           {board.length === 0 ? (
             <p className="text-sm text-ink-soft">Nobody has points yet this month.</p>

@@ -36,7 +36,7 @@ export function Field({
       {!compact && <span className="text-sm font-semibold text-ink">{label}</span>}
       <span className={`relative block ${compact ? "" : "mt-1.5"}`}>
         {compact && (
-          <span className="pointer-events-none absolute left-12 top-1.5 z-10 text-[13px] font-semibold text-ink">
+          <span className={`pointer-events-none absolute top-1 z-10 text-[13px] font-semibold text-ink ${Icon ? "left-12" : "left-4"}`}>
             {label}
             {hint && <span className="font-normal text-ink-soft"> ({hint})</span>}
           </span>
@@ -48,7 +48,9 @@ export function Field({
           {...input}
           type={password ? (show ? "text" : "password") : input.type}
           aria-label={ariaLabel ?? label}
-          className={`h-14 w-full rounded-2xl border-2 border-line text-base text-ink outline-none transition-colors placeholder:text-ink-soft/45 focus:border-brand focus:bg-white ${compact ? "bg-white pt-5" : "bg-[#fbfcfe]"} ${
+          className={`w-full rounded-2xl border-2 text-base text-ink outline-none transition-colors placeholder:text-ink-soft/45 focus:border-brand focus:bg-white ${
+            compact ? "h-[50px] border-[#c3d3e4] bg-white pt-[18px] shadow-[0_6px_16px_-10px_rgba(12,42,71,0.55)]" : "h-14 border-line bg-[#fbfcfe]"
+          } ${
             Icon ? "pl-12" : "pl-4"
           } ${password ? "pr-12" : "pr-4"}`}
         />
@@ -84,12 +86,15 @@ export function SubmitButton({
   busyText,
   tone = "brand",
   disabled,
+  compact = false,
 }: {
   busy: boolean;
   children: React.ReactNode;
   busyText: string;
   tone?: "brand" | "leaf";
   disabled?: boolean;
+  /** A little shorter, for the forms that must fit one phone screen. */
+  compact?: boolean;
 }) {
   const color =
     tone === "leaf"
@@ -99,7 +104,7 @@ export function SubmitButton({
     <button
       type="submit"
       disabled={busy || disabled}
-      className={`flex h-14 w-full items-center justify-center gap-2 rounded-full px-6 text-base font-bold text-white transition-all hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60 ${color}`}
+      className={`flex ${compact ? "h-12" : "h-14"} w-full items-center justify-center gap-2 rounded-full px-6 text-base font-bold text-white transition-all hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60 ${color}`}
     >
       {busy && <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
       {busy ? busyText : children}

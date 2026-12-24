@@ -65,8 +65,9 @@ function SignInForm() {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form onSubmit={submit} className="space-y-2 lg:space-y-4">
       <Field
+        compact
         label="Email or phone number"
         ariaLabel="Your email or phone number"
         icon={UserRound}
@@ -79,6 +80,7 @@ function SignInForm() {
       />
       <div>
         <Field
+          compact
           label="Password"
           ariaLabel="Your password"
           icon={Lock}
@@ -89,22 +91,19 @@ function SignInForm() {
           autoComplete="current-password"
         />
         <p className="mt-2 text-right text-sm">
-          <Link href="/forgot-password" className="font-semibold text-brand hover:underline">
+          <Link href="/forgot-password" className="font-bold text-brand-deep underline underline-offset-2">
             Forgot your password?
           </Link>
         </p>
       </div>
       <FormError>{err}</FormError>
-      <SubmitButton busy={busy} busyText="Signing you in...">
+      <SubmitButton compact busy={busy} busyText="Signing you in...">
         Sign in
       </SubmitButton>
-      <div className="relative py-1 text-center">
-        <span className="absolute inset-x-0 top-1/2 h-px bg-line" aria-hidden />
-        <span className="relative bg-white px-3 text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft/70">New here?</span>
-      </div>
+      <p className="pt-1 text-center text-sm font-semibold text-ink">New here?</p>
       <Link
         href="/signup"
-        className="flex h-14 w-full items-center justify-center rounded-full border-2 border-line text-base font-bold text-ink transition-colors hover:border-brand hover:text-brand"
+        className="flex h-12 w-full items-center justify-center rounded-full border-2 border-[#c3d3e4] bg-white text-base font-bold text-ink transition-colors hover:border-brand hover:text-brand"
       >
         Start your free trial
       </Link>
@@ -114,7 +113,7 @@ function SignInForm() {
 
 export default function SignInPage() {
   return (
-    <AuthShell title="Welcome back" subtitle="Sign in to open your food checks and Check a meal.">
+    <AuthShell photo title="Welcome back" subtitle="Sign in to open your food checks and Check a meal.">
       {/* useSearchParams needs a Suspense boundary to prerender. */}
       <Suspense fallback={<div className="h-80" />}>
         <SignInForm />

@@ -78,6 +78,7 @@ export default function Navbar() {
   const blueTop =
     pathname === "/" ||
     pathname === "/hospitals" ||
+    pathname === "/contact" ||
     pathname === "/dietitians" ||
     pathname === "/dietitians/start" ||
     pathname === "/dietitians/paid" ||

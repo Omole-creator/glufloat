@@ -69,3 +69,18 @@ export function ClaimActions({ id, name, status, prize, give }: { id: string; na
     </div>
   );
 }
+
+export function DeleteBank({ userId, name }: { userId: string; name: string }) {
+  const { busy, send } = useSend();
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      aria-label={`Delete bank details for ${name}`}
+      className="rounded-full border border-line px-4 py-2 text-xs font-bold text-verdict-red hover:border-verdict-red disabled:opacity-50"
+      onClick={() => confirm(`Delete the bank details for ${name}? They can type them again.`) && void send({ action: "bank_delete", userId })}
+    >
+      {busy ? "..." : "Delete"}
+    </button>
+  );
+}

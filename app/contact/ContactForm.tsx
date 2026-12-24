@@ -38,26 +38,26 @@ export default function ContactForm() {
       </div>
     );
 
-  const box = "mt-1.5 w-full rounded-xl border border-line bg-white px-4 text-base text-ink outline-none transition-colors focus:border-brand";
+  const box = "mt-2 w-full rounded-2xl border-2 border-transparent bg-mist px-4 text-base font-normal text-ink outline-none transition-colors hover:border-line focus:border-brand focus:bg-white";
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
-      className="relative space-y-4"
+      className="relative space-y-5"
     >
-      <label className="block text-sm font-semibold text-ink">
+      <label className="block text-[15px] font-semibold text-ink">
         Your name
-        <input value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" className={`${box} h-12`} />
+        <input value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" className={`${box} h-14`} />
       </label>
-      <label className="block text-sm font-semibold text-ink">
+      <label className="block text-[15px] font-semibold text-ink">
         Your email or phone number
-        <input value={reach} onChange={(e) => setReach(e.target.value)} required autoComplete="email" className={`${box} h-12`} />
+        <input value={reach} onChange={(e) => setReach(e.target.value)} required autoComplete="email" className={`${box} h-14`} />
       </label>
-      <label className="block text-sm font-semibold text-ink">
+      <label className="block text-[15px] font-semibold text-ink">
         Your message
-        <textarea value={message} onChange={(e) => setMessage(e.target.value)} required rows={5} className={`${box} py-3`} />
+        <textarea value={message} onChange={(e) => setMessage(e.target.value)} required rows={6} className={`${box} py-3`} />
       </label>
       {/* A box people never see. A bot fills every box it finds. */}
       <input
@@ -72,7 +72,7 @@ export default function ContactForm() {
       {err && <p className="text-sm font-semibold text-verdict-red">{err}</p>}
       <button
         disabled={busy}
-        className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-leaf px-6 py-3.5 text-base font-bold text-white shadow-[0_14px_30px_-14px_rgba(62,155,79,0.9)] hover:bg-leaf-deep disabled:opacity-60"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-leaf px-6 py-4 text-base font-bold text-white shadow-[0_14px_30px_-14px_rgba(62,155,79,0.9)] hover:bg-leaf-deep disabled:opacity-60"
       >
         <Send className="h-4 w-4" /> {busy ? "Sending..." : "Send message"}
       </button>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Check, Hospital, ShieldCheck, Stethoscope, X } from "lucide-react";
+import { ArrowRight, Check, Hospital, ShieldCheck, Stethoscope } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Reveal from "@/components/Reveal";
@@ -219,65 +219,35 @@ export default function Home() {
       {/* ============ DIFFERENTIATION ============ */}
       <section className="bg-white py-20 sm:py-28">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          {/* The words sit on the picture, like the other photos on this page
-              (founder, 2026-12-18). Same words as before. */}
-          <div className="grid items-stretch gap-5 lg:grid-cols-2">
-            <Reveal direction="left" className="h-full">
-              <div className="relative isolate flex h-full min-h-[34rem] flex-col justify-end overflow-hidden rounded-[28px] shadow-[0_30px_60px_-34px_rgba(11,46,92,0.6)]">
+          {/* The words sit on the picture, like the other photos on this page.
+              The "Other apps / Glufloat" table came out (founder, 2026-12-24). */}
+          <Reveal>
+            <div className="relative isolate overflow-hidden rounded-[32px] bg-[#0b2e5c] shadow-[0_30px_70px_-40px_rgba(11,46,92,0.6)]">
+              <div className="relative sm:absolute sm:inset-y-0 sm:right-0 sm:-z-10 sm:w-[60%]">
                 <Image
-                  src="/img/nigerian-table.jpg"
-                  alt="A woman smiling behind a full Nigerian table: jollof rice, efo riro, swallow, fried plantain and stew"
-                  width={1000}
-                  height={700}
-                  className="absolute inset-0 -z-10 h-full w-full object-cover object-top"
+                  src="/img/home-swallow-egusi.jpg"
+                  alt="A plate of white swallow and egusi soup with meat, cow skin and vegetables"
+                  width={1152}
+                  height={864}
+                  sizes="(max-width: 640px) 100vw, 700px"
+                  className="h-auto w-full object-cover sm:h-full"
                 />
-                <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0b2e5c] from-15% via-[#0b2e5c]/70 via-50% to-transparent to-75%" />
-                <div className="p-7 sm:p-9">
-                  <span className="inline-flex w-fit items-center rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white ring-1 ring-inset ring-white/30">
-                    Why Glufloat
-                  </span>
-                  <h2 className="mt-4 text-balance font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-[2.3rem]">
-                    Other Apps Don&apos;t Know Our Food. Glufloat Does.
-                  </h2>
-                  <p className="mt-4 text-lg leading-relaxed text-white/85">
-                    Most food apps were made abroad. They don&apos;t know what we cook or how we eat it.
-                    Glufloat was made for our food. It knows over 1,500 of them.
-                  </p>
-                </div>
+                <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-r from-[#0b2e5c] to-transparent to-30% sm:block" />
               </div>
-            </Reveal>
-
-            <Reveal direction="right" delay={120} className="h-full">
-              <div className="h-full overflow-hidden rounded-[28px] bg-white ring-1 ring-ink/[0.07] shadow-[0_24px_50px_-32px_rgba(11,46,92,0.45)]">
-                <div className="grid grid-cols-[1.6fr_1fr_1fr] border-b border-ink/[0.06] text-sm font-bold">
-                  <div className="px-5 py-4" />
-                  <div className="px-2 py-4 text-center text-ink-soft">Other apps</div>
-                  <div className="bg-brand px-2 py-4 text-center text-white">Glufloat</div>
-                </div>
-                {[
-                  "Tells you what to eat, every meal",
-                  "Knows the food we really eat",
-                  "Checks your whole plate, not one food",
-                  "Shows you how to fix it, never just no",
-                  "Gives the size in things you can see",
-                  "Shows what each meal did to your sugar",
-                  "Price and payment in naira",
-                ].map((row) => (
-                  <div key={row} className="grid grid-cols-[1.6fr_1fr_1fr] border-b border-ink/[0.05] text-sm last:border-b-0">
-                    <div className="px-5 py-4 font-medium text-ink">{row}</div>
-                    <div className="flex items-center justify-center py-4">
-                      <X className="h-4 w-4 text-ink-soft/40" />
-                    </div>
-                    <div className="flex items-center justify-center bg-brand/[0.05] py-4">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-leaf text-white">
-                        <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                      </span>
-                    </div>
-                  </div>
-                ))}
+              <div className="p-7 sm:flex sm:min-h-[30rem] sm:w-[46%] sm:flex-col sm:justify-center sm:p-12 sm:pr-4">
+                <span className="inline-flex w-fit items-center rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white ring-1 ring-inset ring-white/30">
+                  Why Glufloat
+                </span>
+                <h2 className="mt-4 text-balance font-display text-3xl font-bold leading-tight tracking-tight text-white lg:text-[2.6rem]">
+                  Other Apps Don&apos;t Know Our Food. Glufloat Does.
+                </h2>
+                <p className="mt-4 text-lg leading-relaxed text-white/85">
+                  Most food apps were made abroad. They don&apos;t know what we cook or how we eat it.
+                  Glufloat was made for our food. It knows over 1,500 of them.
+                </p>
               </div>
-            </Reveal>
-          </div>
+            </div>
+          </Reveal>
         </div>
       </section>
 
@@ -291,11 +261,10 @@ export default function Home() {
                 Simple, Fast, And Made For You
               </h2>
             </Reveal>
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-10 grid gap-4 sm:grid-cols-3">
               {[
                 { end: 1500, suffix: "+", unit: "Nigerian foods", label: "and we add more every month" },
                 { end: 7, suffix: "", unit: "registered dietitians", label: "reviewed our food guidance" },
-                { end: 3, suffix: "", unit: "clear colours", label: "green, yellow or red" },
                 { end: 3, suffix: "", unit: "meals picked for you", label: "every single day" },
               ].map((t, i) => (
                 <Reveal key={t.unit} delay={i * 100}>

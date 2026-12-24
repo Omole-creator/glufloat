@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Gift, Wallet } from "lucide-react";
 import { showToast } from "./Toast";
 import InvitePoints from "./rewards/InvitePoints";
-import { useRewards } from "@/lib/rewardsStore";
+import { loadRewards, useRewards } from "@/lib/rewardsStore";
 import BankDetailsForm, { type BankOption, type SavedBank } from "./BankDetailsForm";
 import {
   INVITE_MIN_PAYOUT_KOBO,
@@ -42,7 +42,7 @@ function day(iso: string): string {
  * lib/useInviteAttach.ts.
  */
 export default function InviteFriends({ active }: { active: boolean }) {
-  const { on: points } = useRewards();
+  const { on: points, data: rewards } = useRewards();
   const [info, setInfo] = useState<Info | null>(null);
   const [failed, setFailed] = useState(false);
   const [banks, setBanks] = useState<BankOption[]>([]);
@@ -97,6 +97,10 @@ export default function InviteFriends({ active }: { active: boolean }) {
   // Points replaced the invite money (founder, 2026-12-24). Money already
   // earned before that still shows below until it is paid.
   const money = !points || (!!t && t.waiting + t.ready + t.paid > 0);
+
+  // Prize money is sent to this same account, so the box stays here for anyone
+  // who can win a prize (founder, 2026-12-24: it had gone with the invite money).
+  const bankBox = money || !!rewards?.prizes || !!info.bank;
 
   return (
     <div className="space-y-4">
@@ -206,18 +210,21 @@ export default function InviteFriends({ active }: { active: boolean }) {
         </section>
       )}
 
-      {info.cash && money && banks.length === 0 && (
+      {info.cash && bankBox && banks.length === 0 && (
         <section className="rounded-2xl border border-[#e3e9f1] bg-white p-5 text-sm text-ink-soft sm:p-6">
           Loading the list of banks...
         </section>
       )}
-      {info.cash && money && banks.length > 0 && (
+      {info.cash && bankBox && banks.length > 0 && (
         <BankDetailsForm
           banks={banks}
           endpoint="/api/referral/bank"
           title="Where we send your rewards"
           saved={info.bank ?? { bankName: null, accountShown: null, accountName: null }}
-          onSaved={() => void load()}
+          onSaved={() => {
+            void load();
+            if (points) void loadRewards();
+          }}
         />
       )}
     </div>

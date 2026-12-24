@@ -149,27 +149,16 @@ export default function DayWalkthrough() {
         </div>
       </div>
 
-      {/* The photo, blended with the words (gamms.app style): a real moment,
-          with the line the app opens with. */}
+      {/* The founder's photo, on its own (2026-12-24). */}
       <div className="order-3">
-        <div className="relative overflow-hidden rounded-[28px] shadow-[0_30px_60px_-34px_rgba(11,46,92,0.6)]">
-          <Image
-            src="/img/family-meal.jpg"
-            alt="An older couple laughing together over a meal of grilled chicken, brown rice, fish and vegetables"
-            width={700}
-            height={900}
-            className="h-[22rem] w-full object-cover lg:h-[30rem]"
-          />
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#0b2e5c] via-[#0b2e5c]/45 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 p-6">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-ink shadow">
-              <span className="h-2 w-2 rounded-full bg-verdict-green" /> Good to eat · Picked for you
-            </span>
-            <p className="mt-3 font-display text-2xl font-bold leading-tight text-white">
-              Eat the food you love, the right way.
-            </p>
-          </div>
-        </div>
+        <Image
+          src="/img/home-coat-smile.jpg"
+          alt="A smiling woman in a white coat"
+          width={900}
+          height={1125}
+          sizes="(max-width: 1024px) 100vw, 360px"
+          className="h-auto w-full rounded-[28px] object-cover shadow-[0_30px_60px_-34px_rgba(11,46,92,0.6)]"
+        />
       </div>
     </div>
   );

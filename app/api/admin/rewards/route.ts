@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/adminSession";
 import { createAdminClient } from "@/lib/supabase/server";
 import { giveMonth } from "@/lib/rewardPrizes";
+import { listBanks, resolveAccount } from "@/lib/paystackBanks";
 import { forgetBoard, rewardSettings, saveRewardSettings } from "@/lib/rewardsServer";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,8 @@ const bad = (error: string, status = 400) => NextResponse.json({ error }, { stat
 
 type Claim = { id: string; user_id: string | null; prize: string; status: string; choice: string | null };
 
-/** POST { action: "switch", on } | { action: "paid" | "undo", id } | { action: "refuse", id, reason }. */
+/** POST { action: "switch", on } | { action: "paid" | "undo", id } | { action: "refuse", id, reason }
+ *  | { action: "bank", userId, bankCode, accountNumber } | { action: "bank_delete", userId }. */
 export async function POST(request: Request) {
   if (!(await isAdmin())) return bad("Not allowed", 401);
   const body = await request.json().catch(() => ({}));
@@ -23,6 +25,25 @@ export async function POST(request: Request) {
     const ok = await saveRewardSettings(admin, { on: body.on === true, start: s.start ?? (body.on === true ? new Date().toISOString() : null) });
     forgetBoard();
     return ok ? NextResponse.json({ ok: true }) : bad("This did not save. Try again.", 503);
+  }
+
+  // A member's own bank details, corrected or removed by hand.
+  if (body.action === "bank_delete") {
+    const { error } = await admin.from("user_bank_accounts").delete().eq("user_id", String(body.userId ?? ""));
+    return error ? bad("This did not delete. Try again.", 503) : NextResponse.json({ ok: true });
+  }
+  if (body.action === "bank") {
+    const bank = (await listBanks()).find((b) => b.code === String(body.bankCode ?? ""));
+    if (!bank) return bad("Please choose the bank.");
+    const accountNumber = String(body.accountNumber ?? "").replace(/\D/g, "");
+    const r = await resolveAccount(accountNumber, bank.code);
+    if (!r.ok) return bad(r.error);
+    const { data: done } = await admin
+      .from("user_bank_accounts")
+      .update({ bank_name: bank.name, bank_code: bank.code, account_number: accountNumber, account_name: r.name, updated_at: new Date().toISOString() })
+      .eq("user_id", String(body.userId ?? ""))
+      .select("user_id");
+    return done?.length ? NextResponse.json({ ok: true, accountName: r.name }) : bad("This did not save. Try again.", 503);
   }
 
   const { data } = await admin.from("reward_claims").select("id,user_id,prize,status,choice").eq("id", String(body.id ?? "")).maybeSingle();
