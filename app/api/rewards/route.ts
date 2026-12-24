@@ -119,7 +119,7 @@ export async function POST(request: Request) {
     const choice = body.choice === "strips" ? "strips" : body.choice === "meter" ? "meter" : null;
     const phone = String(body.phone ?? "").trim().slice(0, 40);
     const address = String(body.address ?? "").trim().slice(0, 300);
-    if (!choice) return NextResponse.json({ error: "Pick a meter or strips." }, { status: 400 });
+    if (!choice) return NextResponse.json({ error: "Pick a glucometer or test strips." }, { status: 400 });
     if (phone.replace(/\D/g, "").length < 10) return NextResponse.json({ error: "Type a phone number we can call." }, { status: 400 });
     if (address.length < 10) return NextResponse.json({ error: "Type your full address." }, { status: 400 });
     const { data, error } = await admin

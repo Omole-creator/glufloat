@@ -95,6 +95,7 @@ export default function SignUpPage() {
 
   return (
     <AuthShell
+      photo="/img/signup-doctor-smiling.jpg"
       title={path === "me" ? "Start your free trial" : path === "hospital" ? "Glufloat for your hospital" : "Glufloat for dietitians"}
       subtitle={
         path === "me"

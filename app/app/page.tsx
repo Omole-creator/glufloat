@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
-import { ChevronRight, Flame,
+import { ChevronRight,
   Bell,
   CalendarCheck,
   ClipboardList,
@@ -1037,22 +1037,19 @@ export default function AppPage() {
               actually lands on screen (see the effect above). */}
           <div id="dashboard-panel" className="mt-4 scroll-mt-24 space-y-4">
             {rewards.on && activeTab === "todaysmeal" && (
-              <div role="group" aria-label="Today" className="grid grid-cols-2 gap-2">
+              <div role="group" aria-label="Today" className="grid grid-cols-2 gap-1 rounded-full bg-white p-1 ring-1 ring-line">
                 {[false, true].map((p) => (
                   <button
                     key={String(p)}
                     type="button"
                     aria-pressed={progress === p}
                     onClick={() => setProgress(p)}
-                    className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-2 py-3.5 text-[15px] font-bold transition-transform active:scale-[0.97] ${
-                      progress === p
-                        ? "bg-brand text-white"
-                        : `bg-white ring-2 ring-inset ${p ? "text-leaf-deep ring-leaf shadow-[0_10px_22px_-12px_rgba(62,155,79,0.9)]" : "text-brand ring-brand shadow-[0_10px_22px_-12px_rgba(27,95,170,0.9)]"}`
+                    className={`flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-3 text-[15px] font-bold transition-colors ${
+                      progress === p ? "bg-brand text-white" : p ? "bg-leaf-deep text-white" : "text-ink-soft"
                     }`}
                   >
-                    {p ? <Flame className="h-5 w-5 shrink-0" fill="currentColor" aria-hidden /> : <UtensilsCrossed className="h-5 w-5 shrink-0" aria-hidden />}
                     {p ? "My progress" : "Today\u2019s meals"}
-                    {p && !progress && <ChevronRight className="-mr-1 h-4.5 w-4.5 shrink-0" strokeWidth={3} aria-hidden />}
+                    {p && !progress && <ChevronRight className="h-4.5 w-4.5 shrink-0" strokeWidth={3} aria-hidden />}
                   </button>
                 ))}
               </div>

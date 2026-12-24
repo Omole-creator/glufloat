@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Banknote, CalendarCheck, CalendarHeart, Check, Droplet, Gift, RotateCcw, Trophy, UtensilsCrossed, Users } from "lucide-react";
+import { Banknote, CalendarCheck, CalendarHeart, Check, Droplet, Gift, Trophy, UtensilsCrossed, Users } from "lucide-react";
 import BankDetailsForm, { type BankOption } from "../BankDetailsForm";
 import { showToast } from "../Toast";
 import BigFlame from "./BigFlame";
@@ -10,56 +10,55 @@ import { localDayKey } from "@/lib/mealtime";
 import { loadRewards, useRewards, type RewardClaim, type Rewards } from "@/lib/rewardsStore";
 
 const card = "rounded-[28px] bg-white p-5 shadow-[0_14px_40px_-24px_rgba(12,42,71,0.45)] ring-1 ring-line sm:p-6";
+/** The two solid cards at the top. */
+const tile = "rounded-[28px] p-5 text-white shadow-[0_20px_44px_-26px_rgba(11,46,92,0.8)] sm:p-7";
 const h2 = "font-display text-xl font-bold text-ink";
 const cash = `₦${REWARD_NAIRA.toLocaleString()}`;
 const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 const monthName = (ym: string) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" });
 
-/** Points out of 1,000, white on the green card. */
+/** How far to 1,000, drawn round a cup. */
 function Ring({ value }: { value: number }) {
-  const r = 78;
+  const r = 42;
   const c = 2 * Math.PI * r;
   const done = Math.min(1, value / GOAL_POINTS);
   return (
-    <div className="relative h-36 w-36 shrink-0" role="img" aria-label={`${value} of ${GOAL_POINTS} points`}>
-      <svg viewBox="0 0 180 180" className="h-full w-full -rotate-90" aria-hidden>
-        <circle cx="90" cy="90" r={r} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="20" />
-        {done > 0 && <circle cx="90" cy="90" r={r} fill="none" stroke="#fff" strokeWidth="20" strokeLinecap="round" strokeDasharray={`${c * done} ${c}`} />}
+    <div className="relative h-28 w-28 shrink-0" aria-hidden>
+      <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+        <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="11" />
+        {done > 0 && <circle cx="50" cy="50" r={r} fill="none" stroke="#5fd07a" strokeWidth="11" strokeLinecap="round" strokeDasharray={`${c * done} ${c}`} />}
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center" aria-hidden>
-        <span className="font-display text-4xl font-bold tabular-nums leading-none">{value.toLocaleString()}</span>
-        <span className="mt-1 text-sm font-semibold">points</span>
-      </div>
+      <Trophy className="absolute inset-0 m-auto h-9 w-9" strokeWidth={1.8} />
     </div>
   );
 }
 
 /** One way to earn: what to do, how many points, and how far they are. */
-function Way({ icon, tone, title, sub, points, done, of, when }: { icon: ReactNode; tone: "blue" | "green"; title: string; sub: string; points: number; done?: number; of?: number; when?: string }) {
-  const blue = tone === "blue";
+function Way({ icon, title, sub, points, done, of, when }: { icon: ReactNode; title: string; sub: string; points: number; done?: number; of?: number; when?: string }) {
   return (
-    <li className={`rounded-3xl p-4 ${blue ? "bg-brand/[0.07]" : "bg-leaf/10"}`}>
-      <div className="flex items-center gap-3">
-        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white ${blue ? "bg-brand" : "bg-leaf"}`}>{icon}</span>
-        <p className="min-w-0 flex-1 font-display text-lg font-bold leading-snug text-ink">{title}</p>
-        <p className={`shrink-0 rounded-2xl px-3 py-1.5 text-center leading-none text-white ${blue ? "bg-brand" : "bg-leaf-deep"}`}>
-          <span className="block font-display text-xl font-bold">+{points}</span>
-          <span className="text-[11px] font-semibold">points</span>
-        </p>
-      </div>
-      <p className="mt-2.5 text-base leading-snug text-ink">{sub}</p>
-      {of !== undefined && done !== undefined && (
-        <div className="mt-3 flex items-center gap-2.5">
-          <div className="flex flex-1 gap-1.5" aria-hidden>
-            {Array.from({ length: of }, (_, i) => (
-              <span key={i} className={`h-2.5 flex-1 rounded-full ${i < done ? (blue ? "bg-brand" : "bg-leaf") : "bg-white"}`} />
-            ))}
-          </div>
-          <span className="shrink-0 text-sm font-bold text-ink">
-            {Math.min(done, of)} of {of} {when}
-          </span>
+    <li className="flex gap-3.5 py-5 first:pt-0 last:pb-0">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand/[0.08] text-brand" aria-hidden>
+        {icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <p className="font-display text-[17px] font-bold leading-snug text-ink">{title}</p>
+          <p className="shrink-0 font-display text-[17px] font-bold leading-snug text-leaf-deep">+{points}</p>
         </div>
-      )}
+        <p className="mt-1 text-[15px] leading-snug text-ink-soft">{sub}</p>
+        {of !== undefined && done !== undefined && (
+          <div className="mt-3 flex items-center gap-3">
+            <div className="flex flex-1 gap-1" aria-hidden>
+              {Array.from({ length: of }, (_, i) => (
+                <span key={i} className={`h-2 flex-1 rounded-full ${i < done ? "bg-leaf" : "bg-line"}`} />
+              ))}
+            </div>
+            <span className="shrink-0 text-sm font-semibold text-ink">
+              {Math.min(done, of)} of {of} {when}
+            </span>
+          </div>
+        )}
+      </div>
     </li>
   );
 }
@@ -105,7 +104,7 @@ function Prize({ claim, hasBank }: { claim: RewardClaim; hasBank: boolean }) {
       ? claim.prize === "cash"
         ? `We have sent ${cash} to your bank account.`
         : claim.prize === "meter"
-          ? `We have sent your ${claim.choice === "strips" ? "box of strips" : "sugar meter"}.`
+          ? `We have sent your ${claim.choice === "strips" ? "test strips" : "glucometer"}.`
           : "Your 30 free days have been added."
       : claim.status === "refused"
         ? `We could not give this prize. ${claim.reason ?? ""}`
@@ -113,7 +112,7 @@ function Prize({ claim, hasBank }: { claim: RewardClaim; hasBank: boolean }) {
           ? `We check every winner first, then send ${cash} to your bank account within 7 days.`
           : claim.prize === "meter"
             ? claim.choice
-              ? `We are getting your ${claim.choice === "strips" ? "box of strips" : "sugar meter"} ready. We will call you.`
+              ? `We are getting your ${claim.choice === "strips" ? "test strips" : "glucometer"} ready. We will call you.`
               : "Pick your prize and tell us where to send it."
             : "Your prize is 30 free days on Glufloat. We will add them within 7 days.";
 
@@ -151,7 +150,7 @@ function Prize({ claim, hasBank }: { claim: RewardClaim; hasBank: boolean }) {
                 onClick={() => setChoice(c)}
                 className={`rounded-2xl border-2 px-3 py-4 text-[15px] font-bold ${choice === c ? "border-leaf bg-leaf/10 text-leaf-deep" : "border-line text-ink"}`}
               >
-                {c === "meter" ? "A sugar meter" : "A box of strips"}
+                {c === "meter" ? "A glucometer" : "Test strips"}
               </button>
             ))}
           </div>
@@ -173,31 +172,34 @@ function Prize({ claim, hasBank }: { claim: RewardClaim; hasBank: boolean }) {
   );
 }
 
-/** Everything there is to win. Only for people who can win it (r.prizes). */
+/** Everything there is to win. Only for people who can win it (r.prizes). Words are the founder's. */
 function Prizes() {
   const goal = GOAL_POINTS.toLocaleString();
   const rows = [
-    { icon: <Banknote className="h-7 w-7" />, tone: "bg-leaf-deep", what: cash, how: `Get ${goal} points in ${ROUND_DAYS} days.` },
-    {
-      icon: <Droplet className="h-7 w-7" />,
-      tone: "bg-brand",
-      what: "A sugar meter or strips",
-      how: `Have the most points this month, with ${goal} or more. You pick one.`,
-    },
-    { icon: <CalendarHeart className="h-7 w-7" />, tone: "bg-brand-deep", what: "30 days free", how: "Come first again in another month." },
+    { icon: <Droplet className="h-6 w-6" />, what: "A glucometer or test strips", how: `Have the most points this month. Winner must have at least ${goal} points.` },
+    { icon: <CalendarHeart className="h-6 w-6" />, what: "30 days free", how: "When you come first again the second time." },
   ];
   return (
     <section aria-label="What you can win" className={card}>
       <h2 className={h2}>What you can win</h2>
-      <ul className="mt-4 space-y-4">
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-[20px] bg-leaf/10 p-5">
+        <div>
+          <p className="font-display text-4xl font-bold leading-none tracking-tight text-leaf-deep">{cash}</p>
+          <p className="mt-2 text-[15px] leading-snug text-ink">
+            Get {goal} points in {ROUND_DAYS} days.
+          </p>
+        </div>
+        <Banknote className="h-12 w-12 shrink-0 text-leaf" strokeWidth={1.6} aria-hidden />
+      </div>
+      <ul className="mt-1 divide-y divide-line">
         {rows.map((p) => (
-          <li key={p.what} className="flex items-center gap-3.5">
-            <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white ${p.tone}`} aria-hidden>
+          <li key={p.what} className="flex gap-3.5 py-4 last:pb-0">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand/[0.08] text-brand" aria-hidden>
               {p.icon}
             </span>
             <span className="min-w-0">
-              <span className="block font-display text-lg font-bold leading-snug text-ink">{p.what}</span>
-              <span className="block text-[15px] leading-snug text-ink">{p.how}</span>
+              <span className="block font-display text-[17px] font-bold leading-snug text-ink">{p.what}</span>
+              <span className="mt-1 block text-[15px] leading-snug text-ink-soft">{p.how}</span>
             </span>
           </li>
         ))}
@@ -223,23 +225,20 @@ function Board({ r }: { r: Rewards }) {
     setBusy(false);
   };
   return (
-    <section aria-label="Leaderboard" className="overflow-hidden rounded-[28px] bg-white shadow-[0_14px_40px_-24px_rgba(12,42,71,0.45)] ring-1 ring-line">
-      <div className="flex items-center gap-3 bg-gradient-to-r from-brand-deep to-brand px-5 py-4 text-white">
-        <Trophy className="h-7 w-7 shrink-0" aria-hidden />
-        <h2 className="font-display text-xl font-bold">Points in {monthName(localDayKey().slice(0, 7))}</h2>
-      </div>
-      <ol className="space-y-2 p-4">
+    <section aria-label="Leaderboard" className={card}>
+      <h2 className={h2}>Points in {monthName(localDayKey().slice(0, 7))}</h2>
+      <ol className="mt-3">
         {r.board.map((b, i) => (
-          <li key={i} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${b.me ? "bg-leaf-deep text-white" : "bg-mist text-ink"}`}>
-            <span className={`flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full px-2 font-display text-base font-bold ${MEDAL[b.place - 1] ?? "bg-white text-ink"}`}>
+          <li key={i} className={`flex items-center gap-3 py-3 ${b.me ? "-mx-2 rounded-2xl bg-brand px-2 text-white" : "border-b border-line text-ink"}`}>
+            <span className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-2 font-display text-[15px] font-bold ${MEDAL[b.place - 1] ?? (b.me ? "bg-white/20" : "bg-mist")}`}>
               {b.place}
             </span>
-            <span className="min-w-0 flex-1 truncate text-lg font-bold">{b.name}</span>
-            <span className="shrink-0 font-display text-lg font-bold tabular-nums">{b.points.toLocaleString()}</span>
+            <span className="min-w-0 flex-1 truncate text-base font-semibold">{b.name}</span>
+            <span className="shrink-0 font-display text-base font-bold tabular-nums">{b.points.toLocaleString()}</span>
           </li>
         ))}
       </ol>
-      <button type="button" onClick={hide} disabled={busy} className="mb-4 ml-5 py-1 text-sm font-semibold text-ink-soft underline underline-offset-4">
+      <button type="button" onClick={hide} disabled={busy} className="mt-3 py-1 text-sm font-semibold text-ink-soft underline underline-offset-4">
         {r.hidden ? "Show my name on this list" : "Hide me from this list"}
       </button>
     </section>
@@ -247,9 +246,11 @@ function Board({ r }: { r: Rewards }) {
 }
 
 /**
- * My progress (founder, 2026-12-24, redesigned the same day): the flame and the
- * week on blue, the points and the prize on green, then the level, how to earn,
- * and the month's list. One idea a card, large, few words: many readers are 60.
+ * My progress (founder, 2026-12-24, third design): points first, then the
+ * streak, prizes, level, how to earn, and the month's list. The two top cards
+ * take their shape from 21st.dev's "Learning Streak Tracker"
+ * (21st.dev/@codeandchill/components/ardeo-streak) in Glufloat's blue and
+ * green. Orange is spent on one thing only, the flame.
  */
 export default function MyProgress({ onInvite }: { onInvite: () => void }) {
   const { data: r } = useRewards();
@@ -275,26 +276,47 @@ export default function MyProgress({ onInvite }: { onInvite: () => void }) {
     <div className="space-y-4">
       {(r.claims ?? []).filter((c, i) => c.status === "waiting" || i === 0).map((c) => <Prize key={c.id} claim={c} hasBank={!!r.hasBank} />)}
 
-      <section aria-label="My streak" className="overflow-hidden rounded-[28px] bg-gradient-to-b from-[#1b5faa] to-[#0b2e5c] px-4 pb-6 pt-6 text-center text-white shadow-[0_20px_46px_-24px_rgba(11,46,92,0.9)] sm:px-6">
-        <BigFlame days={r.streak} className={`mx-auto h-52 w-auto ${r.streak ? "drop-shadow-[0_10px_30px_rgba(255,140,30,0.45)]" : ""}`} />
-        <p className="mt-3 font-display text-3xl font-bold leading-tight">
-          {r.streak === 0 ? "Start your streak today" : `${r.streak} ${r.streak === 1 ? "day" : "days"} active`}
+      <section aria-label="My points" className={`${tile} bg-[#0b2e5c]`}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold text-white/80">My points</p>
+            <p className="mt-1 font-display text-[64px] font-bold leading-none tracking-[-0.04em] tabular-nums">{points.toLocaleString()}</p>
+            <p className="mt-1.5 text-[15px] font-semibold text-white/80">of {GOAL_POINTS.toLocaleString()} points</p>
+          </div>
+          <Ring value={points} />
+        </div>
+        <p className="mt-5 border-t border-white/15 pt-4 font-display text-xl font-bold leading-snug">
+          {left <= 0 ? (r.prizes ? `You won ${cash}!` : "You did it!") : `${left.toLocaleString()} more points to ${r.prizes ? `win ${cash}` : "your goal"}`}
         </p>
-        <p className="mt-1 text-base">{r.activeToday ? "You are active today. Well done!" : r.streak ? "Open a meal today to keep it going." : "Open a meal to begin."}</p>
+        <p className="mt-1.5 text-[15px] leading-snug text-white/80">
+          Your points restart every {ROUND_DAYS} days.{r.round && ` Next: ${longDay(r.round.restartDay)}.`}
+        </p>
+      </section>
+
+      <section aria-label="My streak" className={`${tile} bg-leaf-deep`}>
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[15px] font-semibold text-white/85">My streak</p>
+            <p className="mt-1 font-display text-[84px] font-bold leading-[0.9] tracking-[-0.045em] tabular-nums">{r.streak}</p>
+            <p className="mt-2 font-display text-xl font-bold">day streak</p>
+          </div>
+          <BigFlame lit={r.streak > 0} className="h-40 w-auto shrink-0" />
+        </div>
+        <p className="mt-3 text-base leading-snug">
+          {r.activeToday ? "Today is counted. Well done!" : r.streak ? "Open a meal today to keep your streak." : "Open a meal to start your streak."}
+        </p>
         {week && (
-          <>
-            <ol className="mt-5 grid grid-cols-7 gap-1 rounded-3xl bg-white/10 px-2 py-3.5" aria-label="The 7 days of your week">
+          <div className="mt-5 border-t border-white/20 pt-4">
+            <ol className="grid grid-cols-7 gap-1.5" aria-label="The 7 days of your week">
               {week.days.map((d) => (
-                <li key={d.day}>
+                <li key={d.day} className="text-center">
                   <span
-                    className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full ${
-                      d.active ? "bg-[#ffb52b] text-[#5a2500]" : d.day === today ? "ring-[3px] ring-inset ring-white" : "bg-white/20"
-                    }`}
+                    className={`flex h-14 items-center justify-center rounded-xl ${d.active ? "bg-white text-leaf-deep" : "bg-white/15"} ${d.day === today ? "ring-2 ring-white" : ""}`}
                   >
-                    {d.active && <Check className="h-5 w-5" strokeWidth={3.5} aria-hidden />}
-                    <span className="sr-only">{d.active ? "active" : "not active"}</span>
+                    {d.active && <Check className="h-6 w-6" strokeWidth={3.5} aria-hidden />}
+                    <span className="sr-only">{d.active ? "done" : "not done"}</span>
                   </span>
-                  <span className={`mt-1.5 block text-xs ${d.day === today ? "font-bold" : "font-semibold"}`}>
+                  <span className={`mt-1.5 block text-xs ${d.day === today ? "font-bold" : "font-medium text-white/85"}`}>
                     {d.day === today ? "Today" : new Date(`${d.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}
                   </span>
                 </li>
@@ -303,62 +325,33 @@ export default function MyProgress({ onInvite }: { onInvite: () => void }) {
             <p className="mt-4 text-base font-bold">
               {week.done ? `Full week done! You got ${POINTS.week} points.` : `${toGo} more ${toGo === 1 ? "day" : "days"} this week = ${POINTS.week} points`}
             </p>
-          </>
-        )}
-      </section>
-
-      <section aria-label="My points" className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#2f8a42] to-[#1f6630] text-white shadow-[0_20px_46px_-24px_rgba(37,111,53,0.9)]">
-        <div className="flex items-center gap-4 p-5">
-          <Ring value={points} />
-          <div className="min-w-0">
-            {left <= 0 ? (
-              <p className="font-display text-2xl font-bold leading-tight">{r.prizes ? `You won ${cash}!` : "You did it!"}</p>
-            ) : (
-              <>
-                <p className="font-display text-4xl font-bold leading-none tabular-nums">{left.toLocaleString()}</p>
-                <p className="mt-1.5 text-lg font-bold leading-snug">
-                  {r.prizes ? "more points to win" : "more points to your goal"}
-                </p>
-                {r.prizes && <p className="font-display text-3xl font-bold leading-tight">{cash}</p>}
-              </>
-            )}
           </div>
-        </div>
-        <p className="flex items-start gap-2 bg-black/15 px-5 py-3 text-[15px] font-semibold leading-snug">
-          <RotateCcw className="mt-0.5 h-4.5 w-4.5 shrink-0" aria-hidden />
-          <span>
-            Your points restart every {ROUND_DAYS} days.{r.round && ` Next: ${longDay(r.round.restartDay)}.`}
-          </span>
-        </p>
+        )}
       </section>
 
       {r.prizes && <Prizes />}
 
       <section aria-label="My level" className={card}>
-        <div className="flex items-center gap-4">
-          <span className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-3xl bg-gradient-to-b from-brand-bright to-brand-deep text-white" aria-hidden>
-            <span className="text-[11px] font-bold uppercase tracking-wider">Level</span>
-            <span className="font-display text-4xl font-bold leading-none">{next}</span>
-          </span>
-          <p className="text-lg font-bold leading-snug text-ink">
-            You complete Level {next} when you earn {LEVEL_POINTS} {r.level ? "more points" : "points"}.
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className={h2}>Level {next}</h2>
+          <p className="text-[15px] font-semibold text-ink">
+            {r.levelPoints} of {LEVEL_POINTS}
           </p>
         </div>
-        <div className="mt-4 h-4 overflow-hidden rounded-full bg-brand/10" aria-hidden>
+        <div className="mt-3 h-3 overflow-hidden rounded-full bg-line" aria-hidden>
           <div className="h-full rounded-full bg-brand" style={{ width: `${(r.levelPoints / LEVEL_POINTS) * 100}%` }} />
         </div>
-        <p className="mt-2 text-[15px] font-bold text-ink">
-          {r.levelPoints} of {LEVEL_POINTS} points
+        <p className="mt-3 text-[15px] leading-snug text-ink-soft">
+          You complete Level {next} when you earn {LEVEL_POINTS} {r.level ? "more points" : "points"}.
         </p>
       </section>
 
       <section aria-label="How to earn points" className={card}>
         <h2 className={h2}>How to earn points</h2>
-        <ul className="mt-4 space-y-3">
-          <Way tone="green" icon={<UtensilsCrossed className="h-6 w-6" />} title="Save a meal" sub="Save your breakfast, lunch, and dinner, every day." points={POINTS.meal} done={r.mealsToday} of={3} when="today" />
-          <Way tone="blue" icon={<Droplet className="h-6 w-6" />} title="Save a sugar test" sub={`Save up to ${TESTS_A_WEEK} tests weekly.`} points={POINTS.test} done={week?.tests} of={TESTS_A_WEEK} when="this week" />
+        <ul className="mt-5 divide-y divide-line">
+          <Way icon={<UtensilsCrossed className="h-6 w-6" />} title="Save a meal" sub="Save your breakfast, lunch, and dinner, every day." points={POINTS.meal} done={r.mealsToday} of={3} when="today" />
+          <Way icon={<Droplet className="h-6 w-6" />} title="Save a sugar test" sub={`Save up to ${TESTS_A_WEEK} tests weekly.`} points={POINTS.test} done={week?.tests} of={TESTS_A_WEEK} when="this week" />
           <Way
-            tone="green"
             icon={<CalendarCheck className="h-6 w-6" />}
             title={`Be active ${ACTIVE_DAYS_A_WEEK} days a week`}
             sub="You are active when you click the “View details” or “Try another meal” buttons."
@@ -367,9 +360,9 @@ export default function MyProgress({ onInvite }: { onInvite: () => void }) {
             of={ACTIVE_DAYS_A_WEEK}
             when="days"
           />
-          <Way tone="blue" icon={<Users className="h-6 w-6" />} title="Invite a friend" sub={`They join and use Glufloat within ${FRIEND_HOURS} hours.`} points={POINTS.friend} />
+          <Way icon={<Users className="h-6 w-6" />} title="Invite a friend" sub={`They join and use Glufloat within ${FRIEND_HOURS} hours.`} points={POINTS.friend} />
         </ul>
-        <button type="button" onClick={onInvite} className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-leaf-deep py-4 text-lg font-bold text-white">
+        <button type="button" onClick={onInvite} className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-leaf-deep py-4 text-base font-bold text-white">
           <Gift className="h-5 w-5" aria-hidden /> Invite a friend
         </button>
       </section>

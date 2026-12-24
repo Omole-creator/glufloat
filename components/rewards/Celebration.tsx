@@ -83,7 +83,7 @@ export default function Celebration({ onProgress }: { onProgress: () => void }) 
     >
       <div className="m-auto w-full max-w-sm text-center">
         {show.kind === "day" ? (
-          <BigFlame days={now.streak} className="green-burst mx-auto h-56 w-auto" />
+          <BigFlame lit className="green-burst mx-auto h-48 w-auto" />
         ) : (
         <span className="green-burst mx-auto flex h-28 w-28 items-center justify-center rounded-full bg-white text-leaf-deep">
           <Icon className="h-14 w-14" strokeWidth={2} aria-hidden />
@@ -99,7 +99,7 @@ export default function Celebration({ onProgress }: { onProgress: () => void }) 
             <dd className="mt-1 font-display text-2xl font-bold tabular-nums">{(now.round?.points ?? 0).toLocaleString()}</dd>
           </div>
           <div className="rounded-2xl bg-white/15 px-3 py-4">
-            <dt className="text-sm font-semibold">Active</dt>
+            <dt className="text-sm font-semibold">Your streak</dt>
             <dd className="mt-1 font-display text-2xl font-bold">{days(now.streak)}</dd>
           </div>
         </dl>

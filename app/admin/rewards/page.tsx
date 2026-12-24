@@ -35,7 +35,7 @@ type Bank = { user_id: string; bank_name: string | null; account_number: string 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
 const box = "mt-6 rounded-2xl border border-[#e3e9f1] bg-white p-5 text-sm text-ink-soft sm:p-6";
 const prizeName = (c: Claim) =>
-  c.prize === "cash" ? `₦${REWARD_NAIRA.toLocaleString()}` : c.prize === "free_month" ? "30 free days" : c.choice === "strips" ? "Box of strips" : c.choice === "meter" ? "Sugar meter" : "Sugar meter or strips";
+  c.prize === "cash" ? `₦${REWARD_NAIRA.toLocaleString()}` : c.prize === "free_month" ? "30 free days" : c.choice === "strips" ? "Test strips" : c.choice === "meter" ? "Glucometer" : "Glucometer or test strips";
 
 /** The entries a prize was won with: a person's own 30 days, or a calendar month. */
 function inPrize(c: Claim, p: PersonPoints) {
