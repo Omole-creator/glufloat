@@ -149,16 +149,26 @@ export default function DayWalkthrough() {
         </div>
       </div>
 
-      {/* The founder's photo, on its own (2026-12-24). */}
-      <div className="order-3">
+      {/* The founder's photo with his question on it (approved 2026-12-25). The
+          words stay on her coat, below her face. "May", because some foods are
+          still best skipped. */}
+      <div className="relative order-3 overflow-hidden rounded-[28px] shadow-[0_30px_60px_-34px_rgba(11,46,92,0.6)]">
         <Image
           src="/img/home-coat-smile.jpg"
           alt="A smiling woman in a white coat"
           width={900}
           height={1125}
           sizes="(max-width: 1024px) 100vw, 360px"
-          className="h-auto w-full rounded-[28px] object-cover shadow-[0_30px_60px_-34px_rgba(11,46,92,0.6)]"
+          className="h-auto w-full object-cover"
         />
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0b2e5c] from-55% via-[#0b2e5c]/85 via-80% to-transparent px-5 pb-6 pt-14 text-center">
+          <p className="text-balance font-display text-xl font-bold leading-snug text-white sm:max-lg:text-3xl">
+            Which food did you stop eating because of diabetes, and still miss?
+          </p>
+          <p className="mt-2 text-pretty text-base leading-snug text-white/90 sm:max-lg:text-xl">
+            You may not have to give it up. Glufloat shows you how to eat it the right way.
+          </p>
+        </div>
       </div>
     </div>
   );
