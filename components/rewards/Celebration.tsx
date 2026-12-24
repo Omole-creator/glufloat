@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { CalendarCheck, Flame, Star, Trophy, type LucideIcon } from "lucide-react";
 import { LEVEL_POINTS } from "@/lib/points";
 import { POINTS_GAINED, WELL_DONE, type WellDone } from "@/lib/rewardsStore";
+import BigFlame from "./BigFlame";
 import { showToast } from "../Toast";
 
 const points = (n: number) => `${n} ${n === 1 ? "point" : "points"}`;
@@ -19,7 +20,7 @@ function words(w: WellDone): { icon: LucideIcon; title: string; text: string } {
       text: now.prizes ? "You have won ₦20,000. Open My progress to see what happens next." : "That is a big achievement. Keep it up.",
     };
   if (w.kind === "level")
-    return { icon: Star, title: `You are now on Level ${now.level}!`, text: `${LEVEL_POINTS} more points take you to Level ${now.level + 1}.` };
+    return { icon: Star, title: `You completed Level ${now.level}!`, text: `You complete Level ${now.level + 1} when you earn ${LEVEL_POINTS} more points.` };
   if (w.kind === "week")
     return { icon: CalendarCheck, title: "A full week. Well done!", text: "You were active on 5 days this week. That is how good habits are made." };
   if (now.streak === 2) return { icon: Flame, title: "Day 2! You came back.", text: `You earned ${points(gained)}. Coming back is the hardest part, and you did it.` };
@@ -81,9 +82,13 @@ export default function Celebration({ onProgress }: { onProgress: () => void }) 
       className="fixed inset-0 z-[110] flex flex-col overflow-y-auto bg-gradient-to-b from-[#2f8a42] to-[#1d5c2b] px-6 pb-8 pt-10 text-white"
     >
       <div className="m-auto w-full max-w-sm text-center">
+        {show.kind === "day" ? (
+          <BigFlame days={now.streak} className="green-burst mx-auto h-56 w-auto" />
+        ) : (
         <span className="green-burst mx-auto flex h-28 w-28 items-center justify-center rounded-full bg-white text-leaf-deep">
           <Icon className="h-14 w-14" strokeWidth={2} aria-hidden />
         </span>
+        )}
         <h2 id="well-done-title" className="mt-8 font-display text-3xl font-bold leading-tight">
           {title}
         </h2>

@@ -128,7 +128,9 @@ void (async () => {
   w2.t.profiles.find((p) => p.id === "full-f1")!.created_at = iso(-30);
   w2.t.meal_checks.find((m) => m.user_id === "full-f2")!.checked_at = iso(6);
   w2.t.meal_checks.find((m) => m.user_id === "full-f3")!.food_ids = ["walnut"];
-  ok("old account, late meal, extras only: none count", pts("full", await loadPoints(client(w2), START)) === 1000 - 18);
+  ok("old account, too late, extras only: none count", pts("full", await loadPoints(client(w2), START)) === 1000 - 18);
+  w2.t.usage_events.push({ id: ++n, user_id: "full-f3", event: "check_this_meal", created_at: iso(4) });
+  ok("View details inside 72 hours is using Glufloat", pts("full", await loadPoints(client(w2), START)) === 1000 - 12);
 
   // A broken read stops everything
   const w3 = world();
@@ -139,22 +141,25 @@ void (async () => {
   const w = world();
   const rights = await prizeRights(client(w));
   ok("direct members can win", rights("full").allowed && rights("full").through === null);
-  ok("a pilot hospital's patient cannot", !rights("pilot").allowed);
+  ok("a free-pilot hospital switched on by hand: its patient can", rights("pilot").allowed);
   ok("a hospital that switched it off cannot", !rights("off").allowed);
-  w.t.hospitals[0].status = "active";
-  ok("a paying hospital's patient can", (await prizeRights(client(w)))("pilot").allowed);
-  w.t.hospitals[0].status = "pilot";
+  w.t.hospitals[1].status = "pilot";
+  ok("starting or ending a pilot changes nothing", !(await prizeRights(client(w)))("off").allowed);
+  w.t.hospitals[0].rewards_cash = null;
+  ok("never set means off", !(await prizeRights(client(w)))("pilot").allowed);
+  w.t.hospitals[0].rewards_cash = false;
+  const byHand = await prizeRights(client(w));
   ok("a dietitian's patient only once they paid", !rights("diet").allowed && rights("dietpaid").allowed && rights("dietpaid").through!.kind === "dietitian");
 
   const people = [...(await loadPoints(client(w), START)).values()];
-  await recordCash(client(w), people, rights);
-  await recordCash(client(w), people, rights);
+  await recordCash(client(w), people, byHand);
+  await recordCash(client(w), people, byHand);
   const cash = w.t.reward_claims.filter((c) => c.kind === "cash").map((c) => c.user_id).sort();
   ok("cash is written once, for those allowed", cash.join() === "dietpaid,full,second,tie", cash);
 
   w.t.reward_claims.push({ user_id: "second", kind: "first_place", period: "2020-01", status: "paid", prize: "meter" });
-  await closeMonth(client(w), START, people, rights);
-  await closeMonth(client(w), START, people, rights);
+  await closeMonth(client(w), START, people, byHand);
+  await closeMonth(client(w), START, people, byHand);
   const first = w.t.reward_claims.filter((c) => c.kind === "first_place" && c.period === month);
   ok("everyone tied for first wins, once", first.map((c) => c.user_id).sort().join() === "dietpaid,full,second,tie", first);
   ok("first again wins 30 free days", first.every((c) => c.prize === (c.user_id === "second" ? "free_month" : "meter")));

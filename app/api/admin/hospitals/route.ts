@@ -34,6 +34,7 @@ export async function PATCH(request: Request) {
     // e.g. /hospital/join/lagoonhospital42-k7m3qp (founder's choice)
     const token = readableToken(h.name as string, false);
     const { error } = await admin.from("hospital_invites").insert({
+        rewards_cash: false, // prizes for patients: switched on by hand only
       token,
       hospital_id: id,
       role: "admin",

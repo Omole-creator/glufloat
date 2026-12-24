@@ -64,8 +64,8 @@ export interface PersonPoints {
   state: PointsState;
   input: PointsInput;
   tests: TestRow[];
-  /** Friends who count, with the days each has saved a meal on. */
-  friends: { id: string; at: string; mealDays: number }[];
+  /** Friends who count, with the days each has used Glufloat on. */
+  friends: { id: string; at: string; days: number }[];
   /** True when this account owns a phone, so its points are its own. */
   owns: boolean;
 }
@@ -126,9 +126,13 @@ export async function loadPoints(admin: SupabaseClient, start: string, only?: st
       const f = byId.get(id);
       // Joined after the rewards began, on a phone of their own.
       if (!f || Date.parse(f.created_at) < Date.parse(start) || !owners.has(id)) continue;
-      const times = (mealsBy.get(id) ?? []).filter(hasMeal).map((m) => m.checked_at);
+      const times = [
+        ...(mealsBy.get(id) ?? []).filter(hasMeal).map((m) => m.checked_at),
+        ...(testsBy.get(id) ?? []).map((t) => t.taken_at),
+        ...(tapsBy.get(id) ?? []).map((t) => t.created_at),
+      ];
       const at = friendQualifiedAt(f.created_at, times);
-      if (at) friends.push({ id, at, mealDays: new Set(times.map((t) => localDayKey(new Date(t)))).size });
+      if (at) friends.push({ id, at, days: new Set(times.map((t) => localDayKey(new Date(t)))).size });
     }
     const input: PointsInput = owns
       ? {
@@ -157,8 +161,9 @@ export interface PrizeRight {
 
 /**
  * Who can win prizes. Everyone who pays Glufloat themselves (a creator's, a
- * pharmacy's or a doctor's people included). A hospital's patient once the
- * hospital is paying (never on the free pilot) and has not switched prizes off.
+ * pharmacy's or a doctor's people included). A hospital's patient only while
+ * the founder has switched prizes on for that hospital, by hand, whether it is
+ * on the free pilot or paying (founder, 2026-12-24: never automatic).
  * A dietitian's patient once they have paid at least once.
  */
 export async function prizeRights(admin: SupabaseClient, only?: string): Promise<(userId: string) => PrizeRight> {
@@ -176,7 +181,7 @@ export async function prizeRights(admin: SupabaseClient, only?: string): Promise
     const dietitian = h.kind === "dietitian";
     if (!dietitian && r.status !== "active") continue;
     by.set(r.user_id, {
-      allowed: dietitian ? paidOnce.has(r.user_id) : h.status === "active" && h.rewards_cash !== false,
+      allowed: dietitian ? paidOnce.has(r.user_id) : h.rewards_cash === true,
       through: { kind: dietitian ? "dietitian" : "hospital", name: h.name },
     });
   }

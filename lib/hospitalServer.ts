@@ -50,7 +50,7 @@ export type HospitalRow = {
   patient_price?: number | null;
   /** patient-free-days-schema.sql (#43): free days for her new patients, 0 or 7 (null = 7). */
   patient_free_days?: number | null;
-  /** rewards-schema.sql (#49): false = this hospital's patients cannot win prizes. */
+  /** rewards-schema.sql (#49): true = this hospital's patients can win prizes. Switched by hand only. */
   rewards_cash?: boolean | null;
   created_at: string;
   approved_at: string | null;

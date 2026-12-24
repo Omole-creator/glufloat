@@ -7,8 +7,9 @@ import { currentMeal, localDayKey, type NamedMeal } from "./mealtime";
  *                     (the extras card and snacks earn nothing)
  *   a sugar test     10, up to 3 a week, whatever the number says
  *   an active week   25, active on any 5 of its 7 days, given on the 5th day
- *   a friend          6, no limit: joined by the person's link and saved a
- *                     meal within 48 hours of signing up
+ *   a friend          6, no limit: joined by the person's link and used
+ *                     Glufloat (a meal, a test, View details or Try another
+ *                     meal) within 72 hours of signing up
  *
  * 1,000 points inside a person's own 30 days wins the cash. Their 30 days
  * start on the first day they do anything here, like a data plan, and end 30
@@ -26,7 +27,7 @@ export const LEVEL_POINTS = 300;
 export const ROUND_DAYS = 30;
 export const TESTS_A_WEEK = 3;
 export const ACTIVE_DAYS_A_WEEK = 5;
-export const FRIEND_MEAL_HOURS = 48;
+export const FRIEND_HOURS = 72;
 /** The leaderboard shows once this many people have points in the month. */
 export const BOARD_MIN_PEOPLE = 10;
 /** 30 days hold four full weeks; the last 2 days belong to no week. */
@@ -83,14 +84,14 @@ export const addDays = (day: string, n: number) => new Date((num(day) + n) * DAY
 
 export const levelFor = (total: number) => Math.floor(total / LEVEL_POINTS);
 
-/** When a friend qualifies: their first real meal, if inside 48 hours of joining. */
-export function friendQualifiedAt(joinedAt: string, mealTimes: string[]): string | null {
+/** When a friend qualifies: the first time they use Glufloat, if inside 72 hours of joining. */
+export function friendQualifiedAt(joinedAt: string, useTimes: string[]): string | null {
   const joined = Date.parse(joinedAt);
-  const first = mealTimes
+  const first = useTimes
     .map((t) => Date.parse(t))
     .filter((t) => t >= joined)
     .sort((a, b) => a - b)[0];
-  if (first === undefined || first - joined > FRIEND_MEAL_HOURS * 3_600_000) return null;
+  if (first === undefined || first - joined > FRIEND_HOURS * 3_600_000) return null;
   return new Date(first).toISOString();
 }
 
@@ -265,8 +266,8 @@ export function firstPlaces(people: { userId: string; points: number }[]): strin
 export interface ReviewInput {
   meals: { at: string }[];
   tests: { at: string; mgdl: number }[];
-  /** Days each qualified friend saved a meal on. */
-  friendMealDays: number[];
+  /** Days each qualified friend used Glufloat on. */
+  friendDays: number[];
 }
 
 /** What Glufloat should look at before paying. Facts, never an accusation. */
@@ -284,7 +285,7 @@ export function reviewFlags(x: ReviewInput): string[] {
   if (quickTests > 0) out.push(`${quickTests} sugar ${quickTests === 1 ? "test was" : "tests were"} saved within 10 minutes of another.`);
   const quickMeals = close(x.meals, 10);
   if (quickMeals >= 5) out.push(`${quickMeals} meals were saved within 10 minutes of another.`);
-  const once = x.friendMealDays.filter((d) => d <= 1).length;
-  if (once > 0) out.push(`${once} of ${x.friendMealDays.length} friends saved meals on one day only.`);
+  const once = x.friendDays.filter((d) => d <= 1).length;
+  if (once > 0) out.push(`${once} of ${x.friendDays.length} friends used Glufloat on one day only.`);
   return out;
 }

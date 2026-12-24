@@ -123,7 +123,7 @@ export default async function RewardsAdminPage() {
           const by = p && c.kind === "cash" ? p.state.rounds.find((r) => r.startDay === c.period)?.by : undefined;
           const friends = p ? p.friends.filter((f) => within(f.at)) : [];
           const flags = p
-            ? reviewFlags({ meals: p.input.meals.filter((m) => within(m.at)), tests: p.tests.filter((t) => within(t.taken_at)).map((t) => ({ at: t.taken_at, mgdl: Number(t.mgdl) })), friendMealDays: friends.map((f) => f.mealDays) })
+            ? reviewFlags({ meals: p.input.meals.filter((m) => within(m.at)), tests: p.tests.filter((t) => within(t.taken_at)).map((t) => ({ at: t.taken_at, mgdl: Number(t.mgdl) })), friendDays: friends.map((f) => f.days) })
             : [];
           const name = nameOf(c.user_id);
           const phone = c.delivery?.phone ?? p?.profile.phone ?? null;

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy, Gift } from "lucide-react";
-import { POINTS } from "@/lib/points";
+import { FRIEND_HOURS, POINTS } from "@/lib/points";
 import { useRewards } from "@/lib/rewardsStore";
 
 /** Invite friends for points (founder, 2026-12-24). Replaces the invite money once the rewards are on. */
@@ -15,7 +15,7 @@ export default function InvitePoints({ link, copied, onCopy, message }: { link: 
       </span>
       <h2 className="mt-4 font-display text-2xl font-bold leading-snug text-ink">Earn {POINTS.friend} points for every friend</h2>
       <ol className="mt-4 space-y-3 text-[15px] text-ink">
-        {["Send your link to a friend.", "They join Glufloat with your link.", "They save one meal within 48 hours. You get your points."].map((s, i) => (
+        {["Send your link to a friend.", "They join Glufloat with your link.", `They use Glufloat within ${FRIEND_HOURS} hours. You get your points.`].map((s, i) => (
           <li key={s} className="flex items-center gap-3">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-leaf/10 font-display font-bold text-leaf-deep" aria-hidden>
               {i + 1}

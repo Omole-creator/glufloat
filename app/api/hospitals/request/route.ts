@@ -96,6 +96,7 @@ export async function POST(request: Request) {
           approved_at: now.toISOString(),
         };
     const { data: row, error } = await admin.from("hospitals").insert({
+        rewards_cash: false, // prizes for patients: switched on by hand only
       code: newCode(),
       name,
       contact_name: contactName,

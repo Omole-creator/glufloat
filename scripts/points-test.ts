@@ -81,8 +81,8 @@ ok("3 missed puts it out", streakDays(set(0, 1, 5), addDays(D0, 5)) === 1);
 ok("3 missed over two weeks does not", streakDays(set(0, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13), addDays(D0, 14)) === 12, streakDays(set(0, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13), addDays(D0, 14)));
 
 // Friends
-ok("a meal inside 48 hours", friendQualifiedAt(at(0, 8), [at(2, 7), at(5, 7)]) === new Date(at(2, 7)).toISOString());
-ok("too late", friendQualifiedAt(at(0, 8), [at(2, 9)]) === null);
+ok("used inside 72 hours", friendQualifiedAt(at(0, 8), [at(3, 7), at(5, 7)]) === new Date(at(3, 7)).toISOString());
+ok("too late", friendQualifiedAt(at(0, 8), [at(3, 9)]) === null);
 ok("never saved", friendQualifiedAt(at(0, 8), []) === null);
 
 // Leaderboard
@@ -99,8 +99,8 @@ ok("first place needs 1,000", firstPlaces([{ userId: "a", points: 990 }]).length
 ok("everyone tied wins", firstPlaces([{ userId: "a", points: 1000 }, { userId: "b", points: 1000 }, { userId: "c", points: 994 }]).join() === "a,b");
 
 // Review
-ok("a normal month has nothing to look at", reviewFlags({ meals: [meal(0, 8), meal(0, 13)], tests: [{ at: at(0, 7), mgdl: 120 }, { at: at(2, 7), mgdl: 131 }], friendMealDays: [4] }).length === 0);
-ok("strange entries are named", reviewFlags({ meals: [0, 1, 2, 3, 4, 5].map((m) => ({ at: at(0, 8, m) })), tests: [0, 1, 2, 3].map((m) => ({ at: at(0, 7, m), mgdl: 100 })), friendMealDays: [1, 1, 5] }).length === 4);
+ok("a normal month has nothing to look at", reviewFlags({ meals: [meal(0, 8), meal(0, 13)], tests: [{ at: at(0, 7), mgdl: 120 }, { at: at(2, 7), mgdl: 131 }], friendDays: [4] }).length === 0);
+ok("strange entries are named", reviewFlags({ meals: [0, 1, 2, 3, 4, 5].map((m) => ({ at: at(0, 8, m) })), tests: [0, 1, 2, 3].map((m) => ({ at: at(0, 7, m), mgdl: 100 })), friendDays: [1, 1, 5] }).length === 4);
 
 console.log(bad ? `\n${bad} failed` : "\nall ok");
 process.exit(bad ? 1 : 0);

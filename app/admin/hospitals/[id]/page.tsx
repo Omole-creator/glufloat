@@ -113,7 +113,7 @@ export default async function HospitalAdminDetail({ params }: { params: Promise<
       <div className="mt-6">
         <HospitalEditCard hospital={h} />
         {/* Missing until rewards-schema.sql (#49) has run. */}
-        {typeof h.rewards_cash === "boolean" && <RewardsSwitch hospitalId={h.id} on={h.rewards_cash} pilot={h.status !== "active"} />}
+        {typeof h.rewards_cash === "boolean" && <RewardsSwitch hospitalId={h.id} on={h.rewards_cash} />}
       </div>
       {(h.kind ?? "hospital") === "hospital" && (
         <div className="mt-6">

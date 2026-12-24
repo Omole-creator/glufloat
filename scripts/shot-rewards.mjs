@@ -62,7 +62,8 @@ async function on() {
   ok("on: goal card gone, meals still first", (await page.locator("#weekly-goal").count()) === 0 && (await page.locator("#todays-meal").isVisible()));
   await page.screenshot({ path: "qa-shots/rw-today.png" });
   await page.getByRole("button", { name: "My progress" }).click();
-  await page.getByText("588 more to win ₦20,000").waitFor({ timeout: 8000 });
+  await page.getByText("more points to win").waitFor({ timeout: 8000 });
+  ok("on: every prize is shown", (await page.getByText("A sugar meter or strips").isVisible()) && (await page.getByText("30 days free").isVisible()));
   ok("on: progress hides the meals", !(await page.locator("#todays-meal").isVisible()));
   ok("on: nothing wider than the phone", (await wide(page)) <= 0, await wide(page));
   await page.screenshot({ path: "qa-shots/rw-progress.png", fullPage: true });
@@ -104,7 +105,7 @@ async function on() {
   await page.getByRole("button", { name: "Continue" }).click();
   gain(200, { level: 2 });
   await saved();
-  ok("a new level", await page.getByRole("heading", { name: "You are now on Level 2!" }).waitFor({ timeout: 5000 }).then(() => true, () => false));
+  ok("a new level", await page.getByRole("heading", { name: "You completed Level 2!" }).waitFor({ timeout: 5000 }).then(() => true, () => false));
   await page.getByRole("button", { name: "Continue" }).click();
   const g = structuredClone(state.now); g.round.reachedAt = new Date().toISOString();
   g.claims = [{ id: "1", kind: "cash", prize: "cash", period: g.round.startDay, status: "waiting", reason: null, choice: null }, { id: "2", kind: "first_place", prize: "meter", period: "2026-11", status: "waiting", reason: null, choice: null }];
@@ -141,13 +142,13 @@ async function others() {
   const state = { now: pilot, posts: [] };
   const { page, errors } = await open(1280, state);
   await page.getByRole("button", { name: "My progress" }).click();
-  await page.getByText("Your first level").waitFor({ timeout: 8000 });
+  await page.getByText("You complete Level 1 when you earn 300 points.").waitFor({ timeout: 8000 });
   ok("no prizes: the money is never mentioned", (await page.getByText("₦20,000").filter({ visible: true }).count()) === 0 && (await page.getByText("sugar meter").filter({ visible: true }).count()) === 0);
   await page.screenshot({ path: "qa-shots/rw-desktop.png", fullPage: true });
   state.now = { ...pilot, blocked: true };
   await page.getByRole("button", { name: "Today’s meals" }).click();
   await page.getByRole("button", { name: "My progress" }).click();
-  ok("a second account on one phone is told plainly", await page.getByText("Points are not on for this account").waitFor({ timeout: 5000 }).then(() => true, () => false));
+  ok("a second account on one phone is told plainly", await page.getByText("This account does not earn points").waitFor({ timeout: 5000 }).then(() => true, () => false));
   ok("desktop: no page errors", errors.length === 0, errors);
 }
 

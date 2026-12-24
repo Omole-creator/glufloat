@@ -44,8 +44,10 @@ create table if not exists public.reward_claims (
   unique (user_id, kind, period)
 );
 
--- A hospital can switch the prizes off for its patients.
-alter table public.hospitals add column if not exists rewards_cash boolean not null default true;
+-- Whether a hospital's patients can win prizes. Off until switched on by hand in
+-- Admin (the default was true when this first ran; every place that makes a
+-- hospital writes false itself, and existing rows were set to false).
+alter table public.hospitals add column if not exists rewards_cash boolean not null default false;
 
 alter table public.reward_devices enable row level security;
 alter table public.reward_prefs   enable row level security;
