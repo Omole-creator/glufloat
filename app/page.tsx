@@ -8,6 +8,8 @@ import Reveal from "@/components/Reveal";
 import TrafficLight from "@/components/TrafficLight";
 import DayWalkthrough from "@/components/home/DayWalkthrough";
 import ReportShowcase from "@/components/home/ReportShowcase";
+import ChatGptVideo from "@/components/home/ChatGptVideo";
+import ConsistencyChart from "@/components/home/ConsistencyChart";
 import FoodStrip from "@/components/home/FoodStrip";
 import FAQ from "@/components/FAQ";
 import { HeroLanding } from "@/components/ui/hero-1";
@@ -169,6 +171,28 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ============ CHATGPT ============
+          The founder's words (approved 2026-12-25). "Often falls short" rests on
+          29 of 42 days being over 10% under target; do not make it stronger. */}
+      <section id="chatgpt" className="scroll-mt-24 bg-white pt-20 sm:pt-28">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
+          <Reveal className="text-center lg:text-left">
+            <h2 className="text-balance font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-[2.6rem]">
+              ChatGPT Gave You A Meal Plan. Is It Working?
+            </h2>
+            <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-ink-soft lg:mx-0">
+              ChatGPT&apos;s meal plan can change each time you ask, and it often falls short of the
+              calories you need in a day. Glufloat does the opposite. It plans your meals around your
+              daily calorie target, and shows you what each meal does to your sugar readings.
+            </p>
+            <TrialCta className="group mt-8 inline-flex items-center gap-2 rounded-full bg-leaf px-7 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
+          </Reveal>
+          <div className="mx-auto w-full max-w-md lg:max-w-none">
+            <ChatGptVideo />
+          </div>
+        </div>
+      </section>
+
       {/* ============ TRY IT (sign-up CTA) ============
           An inset deep-blue panel on a white page, not a full-width slab: same
           blue as the hero, white type, and green only on the button. */}
@@ -245,6 +269,24 @@ export default function Home() {
                   Most food apps were made abroad. They don&apos;t know what we cook or how we eat it.
                   Glufloat was made for our food. It knows over 1,500 of them.
                 </p>
+              </div>
+            </div>
+          </Reveal>
+
+          {/* Rewards, where the "Other apps" table was (founder, 2026-12-25).
+              No money amount here, on purpose. */}
+          <Reveal className="mt-8">
+            <div className="grid items-center gap-7 rounded-[32px] bg-white p-5 shadow-[0_30px_70px_-40px_rgba(11,46,92,0.6)] ring-1 ring-ink/[0.07] sm:p-8 lg:grid-cols-2 lg:gap-12">
+              <div className="px-2 pt-3 text-center lg:pt-0 lg:text-left">
+                <h2 className="text-balance font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">
+                  You Earn Rewards For Your Consistency
+                </h2>
+                <p className="mt-4 text-lg leading-relaxed text-ink-soft">
+                  Save your meals and test your sugar. Watch your streak grow and earn points for rewards.
+                </p>
+              </div>
+              <div className="rounded-[24px] bg-gradient-to-br from-[#124A8C] to-[#1B5FAA] p-4 sm:p-6">
+                <ConsistencyChart />
               </div>
             </div>
           </Reveal>
