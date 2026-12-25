@@ -108,7 +108,8 @@ function SnackCard({ item, dayKey, noOther, float, delay }: { item: ExtraOption;
       <div className="p-4">
         <h4 className="font-display text-xl font-bold leading-tight">{item.name}</h4>
         <p className="mt-1 text-[15px] leading-snug text-ink-soft">{item.instruction}</p>
-        <MeasureChips text={item.instruction} forFood={item.name} className="mt-2" />
+        {/* The picture already shows the cup or spoon: a second one confused people. */}
+        {!photo && <MeasureChips text={item.instruction} forFood={item.name} className="mt-2" />}
         <p className="mt-2.5 text-sm font-semibold text-ink-soft">
           <span className="font-display text-base font-bold text-ink">{Math.round(item.carbG)}g</span> carbs
           <span className="mx-1.5 text-line">|</span>
