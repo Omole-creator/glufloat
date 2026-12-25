@@ -116,6 +116,8 @@ export type BeamWordmarkFooterProps = {
   muted?: string
   /** Labels, hairlines, the beam and the wordmark's lit edge. */
   accent?: string
+  /** A light background: this colour makes the beam, and the stripes and grain go. */
+  lightBeam?: string
   /** The wordmark's resting fill, top and foot. */
   wordTop?: string
   wordFoot?: string
@@ -209,9 +211,11 @@ const CSS =
   ".bwf-sky{position:absolute;inset:0;z-index:0;pointer-events:none}" +
   ".bwf-wash{position:absolute;inset:0;background:radial-gradient(120% 90% at 8% 0%,rgba(var(--bwf-acc),.2),transparent 55%),radial-gradient(90% 70% at 92% 8%,rgba(var(--bwf-acc),.14),transparent 60%),linear-gradient(180deg,rgba(var(--bwf-acc),.06),transparent 70%)}" +
   ".bwf-bands{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(var(--bwf-acc),.05) 0 1.6cqw,transparent 1.6cqw 4.2cqw);-webkit-mask-image:linear-gradient(100deg,#000 0%,transparent 55%);mask-image:linear-gradient(100deg,#000 0%,transparent 55%);opacity:.9}" +
-  ".bwf-beam{position:absolute;inset:0;filter:blur(calc(1px + 1.6cqw));background:linear-gradient(var(--bwf-ang),transparent calc(var(--bwf-b) - 11%),rgba(var(--bwf-acc),.10) calc(var(--bwf-b) - 5%),rgba(var(--bwf-acc),.34) var(--bwf-b),rgba(var(--bwf-acc),.08) calc(var(--bwf-b) + 4%),transparent calc(var(--bwf-b) + 9%)),linear-gradient(var(--bwf-ang),transparent calc(var(--bwf-b) - 34%),rgba(var(--bwf-acc),.10) calc(var(--bwf-b) - 27%),transparent calc(var(--bwf-b) - 20%))}" +
-  ".bwf-glow{position:absolute;inset:0;opacity:var(--bwf-g);background:radial-gradient(circle 26cqw at var(--bwf-px) var(--bwf-py),rgba(var(--bwf-acc),.16),transparent 70%)}" +
+  ".bwf-beam{position:absolute;inset:0;filter:blur(calc(1px + 1.6cqw));background:linear-gradient(var(--bwf-ang),transparent calc(var(--bwf-b) - 11%),rgba(var(--bwf-beam),.10) calc(var(--bwf-b) - 5%),rgba(var(--bwf-beam),.34) var(--bwf-b),rgba(var(--bwf-beam),.08) calc(var(--bwf-b) + 4%),transparent calc(var(--bwf-b) + 9%)),linear-gradient(var(--bwf-ang),transparent calc(var(--bwf-b) - 34%),rgba(var(--bwf-beam),.10) calc(var(--bwf-b) - 27%),transparent calc(var(--bwf-b) - 20%))}" +
+  ".bwf-glow{position:absolute;inset:0;opacity:var(--bwf-g);background:radial-gradient(circle 26cqw at var(--bwf-px) var(--bwf-py),rgba(var(--bwf-beam),.16),transparent 70%)}" +
   ".bwf-grain{position:absolute;inset:0;opacity:.14;mix-blend-mode:overlay;background-image:url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")}" +
+  // On a light background only the white beam stays, so the colour is exact.
+  ".bwf[data-light='true'] :is(.bwf-wash,.bwf-bands,.bwf-grain){display:none}" +
   // Layout.
   ".bwf-inner{position:relative;z-index:2;box-sizing:border-box;max-width:1200px;margin:0 auto;padding:clamp(48px,8.5cqw,104px) clamp(20px,6cqw,88px) 0;display:grid;grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr));column-gap:clamp(20px,3cqw,40px);row-gap:44px}" +
   ".bwf-legal{grid-column:1 / -1;border-top:1px solid rgba(var(--bwf-ink-rgb),.14);padding-top:22px;font-size:13px;line-height:1.65;color:var(--bwf-muted)}" +
@@ -237,14 +241,14 @@ const CSS =
   ".bwf-credits p+p{margin-top:2px}" +
   ".bwf-credits b{font-weight:400;color:var(--bwf-ink)}" +
   ".bwf-credits a{color:var(--bwf-ink);background:linear-gradient(rgb(var(--bwf-acc)),rgb(var(--bwf-acc))) 0 100%/0 1px no-repeat;transition:background-size .35s cubic-bezier(.2,.8,.2,1),color .25s}" +
-  ".bwf-credits a:hover,.bwf-credits a:focus-visible{background-size:100% 1px;color:#fff;outline:none}" +
+  ".bwf-credits a:hover,.bwf-credits a:focus-visible{background-size:100% 1px;color:rgb(var(--bwf-acc));outline:none}" +
   // Link columns.
   ".bwf-links{margin-top:13px;display:flex;flex-direction:column;gap:0}" +
   ".bwf-link{position:relative;display:inline-flex;align-items:center;gap:8px;padding:6px 0;font-size:15px;line-height:22px;color:rgba(var(--bwf-ink-rgb),.86);transition:color .25s}" +
   ".bwf-link-t{display:inline-block;transition:translate .35s cubic-bezier(.2,.8,.2,1)}" +
   ".bwf-link::before{content:'';position:absolute;left:0;top:50%;width:6px;height:1px;margin-top:0;background:rgb(var(--bwf-acc));transform:scaleX(0);transform-origin:0 50%;transition:transform .35s cubic-bezier(.2,.8,.2,1)}" +
   ".bwf-link svg{width:12px;height:12px;opacity:0;translate:-6px 0;color:rgb(var(--bwf-acc));transition:opacity .25s,translate .35s cubic-bezier(.2,.8,.2,1)}" +
-  ".bwf-link:hover,.bwf-link:focus-visible{color:#fff;outline:none}" +
+  ".bwf-link:hover,.bwf-link:focus-visible{color:rgb(var(--bwf-acc));outline:none}" +
   ".bwf-link:hover::before,.bwf-link:focus-visible::before{transform:scaleX(1)}" +
   ".bwf-link:hover .bwf-link-t,.bwf-link:focus-visible .bwf-link-t{translate:10px 0}" +
   ".bwf-link:hover svg,.bwf-link:focus-visible svg{opacity:1;translate:10px 0}" +
@@ -256,7 +260,7 @@ const CSS =
   ".bwf-word-in{display:inline-flex;white-space:nowrap;font-weight:var(--bwf-ww);line-height:1;letter-spacing:-.045em;user-select:none;-webkit-user-select:none}" +
   ".bwf-lw{display:inline-block;translate:0 0;transition:translate 1.25s cubic-bezier(.16,.84,.2,1) var(--bwf-d,0ms)}" +
   ".bwf[data-in='false'] .bwf-lw{translate:0 85%}" +
-  ".bwf-l{display:inline-block;cursor:pointer;color:transparent;-webkit-background-clip:text;background-clip:text;background-repeat:no-repeat;background-size:var(--bwf-rw) var(--bwf-rh);background-position:calc(var(--bwf-x) * -1) calc(var(--bwf-y) * -1);" +
+  ".bwf-l{display:inline-block;padding-right:.05em;margin-right:-.05em;cursor:pointer;color:transparent;-webkit-background-clip:text;background-clip:text;background-repeat:no-repeat;background-size:var(--bwf-rw) var(--bwf-rh);background-position:calc(var(--bwf-x) * -1) calc(var(--bwf-y) * -1);" +
   "background-image:radial-gradient(circle 22cqw at var(--bwf-px) var(--bwf-py),rgba(var(--bwf-lit),calc(var(--bwf-g) * .85)),transparent 70%)," +
   "linear-gradient(var(--bwf-ang),transparent calc(var(--bwf-b) - 9%),rgba(var(--bwf-lit),.55) calc(var(--bwf-b) - 1.5%),rgba(var(--bwf-lit),.7) var(--bwf-b),rgba(var(--bwf-lit),.2) calc(var(--bwf-b) + 3.5%),transparent calc(var(--bwf-b) + 8%))," +
   "linear-gradient(180deg,var(--bwf-wt) var(--bwf-top),var(--bwf-wf) var(--bwf-bot));" +
@@ -293,6 +297,7 @@ export default function BeamWordmarkFooter({
   ink = "#eef1f8",
   muted = "#8a91a6",
   accent = "#3d6bff",
+  lightBeam,
   wordTop = "#1d3fa3",
   wordFoot = "#060b22",
   fontSans = SANS,
@@ -474,6 +479,7 @@ export default function BeamWordmarkFooter({
     "--bwf-ink-rgb": hexToRgb(ink, "238, 241, 248"),
     "--bwf-muted": muted,
     "--bwf-acc": hexToRgb(accent),
+    "--bwf-beam": hexToRgb(lightBeam ?? accent),
     "--bwf-lit": hexToRgb(accent),
     "--bwf-wt": wordTop,
     "--bwf-wf": wordFoot,
@@ -497,6 +503,7 @@ export default function BeamWordmarkFooter({
       ref={rootRef}
       className={"bwf " + className}
       style={vars}
+      data-light={!!lightBeam}
       data-in={seen || reduced ? "true" : "false"}
       onPointerMove={onPointer}
       onPointerEnter={onPointer}

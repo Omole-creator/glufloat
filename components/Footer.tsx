@@ -57,7 +57,7 @@ const COLUMNS: FooterColumn[] = [
 ];
 
 /**
- * The footer (founder's pick from 21st.dev, 2026-12-24) in Glufloat's brand blue
+ * The footer (founder's pick from 21st.dev, 2026-12-24) on the ChatGPT card's light blue, with brand blue
  * and green. The design is components/ui/beam-wordmark-footer.tsx; the links
  * and the legal line are here, unchanged. The legal line is the founder's own
  * text: it stays in step with /disclaimer.
@@ -71,15 +71,16 @@ export default function Footer() {
       credits={[{ lead: "11 Idris Ogunlaja Drive, Majek,", label: "" }, { lead: "Lagos, Nigeria.", label: "" }]}
       columns={COLUMNS}
       secondFrom={3}
-      background="#1b5faa"
-      ink="#ffffff"
-      muted="#e1ecf9"
-      accent="#c4e0ff"
-      wordTop="#d7e8ff"
+      background="#e8f1fc"
+      ink="#0b2545"
+      muted="#3f5872"
+      accent="#1b5faa"
+      lightBeam="#ffffff"
+      wordTop="#1b5faa"
       wordFoot="#5f9fe6"
-      secondTop="#7ee08f"
-      secondFoot="#3e9b4f"
-      secondLit="#d3ffdb"
+      secondTop="#3e9b4f"
+      secondFoot="#7ccb8b"
+      secondLit="#2c7a3c"
       fontSans="var(--font-body), ui-sans-serif, system-ui, sans-serif"
       wordWeight={700}
     >

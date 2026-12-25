@@ -185,7 +185,7 @@ export default function SignUpPage() {
           so the whole form fits a phone screen without scrolling. */}
       <form onSubmit={submit} className="space-y-1.5 lg:space-y-3">
         <div className="grid grid-cols-2 gap-1.5 lg:gap-3">
-          <Field compact label="Your name" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
+          <Field compact label="Full name" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
           <Field
             compact
             label="Phone number"
@@ -247,7 +247,7 @@ export default function SignUpPage() {
 
         <FormError>{err}</FormError>
         <SubmitButton compact busy={busy} busyText="Creating your account..." tone="leaf">
-          Create account and start
+          Create account
         </SubmitButton>
 
         {/* A creator's code: a green line after their link, else a folded
