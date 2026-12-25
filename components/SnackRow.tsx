@@ -52,10 +52,8 @@ function SnackCard({ item, dayKey, noOther, float, delay }: { item: ExtraOption;
   const [saving, setSaving] = useState(false);
   // A photo of exactly this serving when there is one (a whole avocado).
   const exact = servingPhotoFor(item.food.id, item.grams);
-  const usualPhoto = foodPhotoFor(item.food.id);
-  const photo = exact ?? usualPhoto;
+  const photo = exact ?? foodPhotoFor(item.food.id);
   const right = !!exact || getFood(item.food.id)?.portionGuidance === item.instruction;
-  const note = !exact && item.grams < 300 ? usualPhoto?.note : undefined;
 
   const save = async () => {
     if (saving) return;
@@ -79,7 +77,7 @@ function SnackCard({ item, dayKey, noOther, float, delay }: { item: ExtraOption;
       style={float ? { animationDelay: `${delay}ms` } : undefined}
     >
       {/* The picture takes any spare height, so cards of different lengths have no empty middle. */}
-      <div className="relative min-h-48 flex-1 bg-mint">
+      <div className="relative min-h-56 flex-1 bg-mint">
         {photo ? (
           <button
             type="button"
@@ -90,7 +88,7 @@ function SnackCard({ item, dayKey, noOther, float, delay }: { item: ExtraOption;
                 alt: photo.alt,
                 title: item.name,
                 size: right ? "The right amount" : "The usual size",
-                how: note ? `${item.instruction} ${note}` : right ? item.instruction : `${item.instruction} The picture shows the usual size.`,
+                how: right ? item.instruction : `${item.instruction} The picture shows the usual size.`,
               })
             }
             className="absolute inset-0"
@@ -106,9 +104,6 @@ function SnackCard({ item, dayKey, noOther, float, delay }: { item: ExtraOption;
           </span>
         )}
       </div>
-
-      {/* The picture holds more than this serving: said right under it. */}
-      {note && <p className="bg-mint px-4 py-2 text-xs font-bold leading-snug text-ink">{note}</p>}
 
       <div className="p-4">
         <h4 className="font-display text-xl font-bold leading-tight">{item.name}</h4>
@@ -151,9 +146,9 @@ function SnackCard({ item, dayKey, noOther, float, delay }: { item: ExtraOption;
               type="button"
               onClick={() => changeSnack(dayKey, item.food.id)}
               aria-label={`Change this option: ${item.name}`}
-              className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold text-brand hover:bg-mist"
+              className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand bg-brand/[0.06] px-4 py-3 text-base font-bold text-brand shadow-[0_3px_0_0_rgba(27,95,170,0.25)] transition-all hover:bg-brand hover:text-white active:translate-y-0.5 active:shadow-none"
             >
-              <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden /> Change this option
+              <ArrowLeftRight className="h-4 w-4" strokeWidth={2.6} aria-hidden /> Change this option
             </button>
           )}
         </div>
@@ -251,7 +246,7 @@ export default function SnackRow({ show, open, onToggle }: { show: boolean; open
             {!done && (
               <p className="text-sm leading-relaxed text-white/85">
                 {many
-                  ? "Eat these at different times, any time up to dinner. Save each one when you eat it."
+                  ? "Eat these at different times. Save each one when you eat."
                   : "Eat this any time up to dinner. Save it when you eat it."}
               </p>
             )}

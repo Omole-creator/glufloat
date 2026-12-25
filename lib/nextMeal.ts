@@ -2028,7 +2028,7 @@ const READY_TO_EAT_EXTRAS: ExtraCandidate[] = [
     baseUnits: 7,
     baseGrams: 30,
     maxGrams: 60,
-    describe: (units, grams) => `About ${units} whole walnuts (${grams}g).`,
+    describe: (units, grams) => `About ${units} whole ${units === 1 ? "walnut" : "walnuts"} (${grams}g).`,
   },
   {
     id: "cashew-nut",
