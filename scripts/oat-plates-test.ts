@@ -15,8 +15,7 @@ import {
   oatPlateIds,
   oatPlateWith,
   planForDay,
-  suggestExtras,
-  suggestSnack,
+  planDaySnacks,
   swappableFoods,
   type MealIdea,
 } from "../lib/nextMeal";
@@ -131,6 +130,7 @@ for (const conditions of [["hypertension"], ["kidney_disease"]] as never[][]) {
                 const wc = new Map<string, number>();
                 for (const x of week.slice(-7)) for (const id of x) wc.set(id, (wc.get(id) ?? 0) + 1);
                 let eaten = 0;
+                let plates = 0;
                 const used = new Map<string, number>();
                 const today: string[] = [];
                 for (const meal of MEALS) {
@@ -140,19 +140,15 @@ for (const conditions of [["hypertension"], ["kidney_disease"]] as never[][]) {
                   const plate = mealIdeaCalories(idea);
                   const nut = idea.foods.find((f) => NUT_GROUP.has(f.id));
                   if (nut) used.set(nut.id, (used.get(nut.id) ?? 0) + (idea.scaledSide?.food.id === nut.id ? idea.scaledSide.grams : 30));
-                  const gap = Math.max(0, share - plate);
-                  const ex = suggestExtras(gap, day, meal, [], pk, new Map(), undefined, undefined, used);
-                  const sn = suggestSnack(meal, gap, ex, day, [], pk, new Map(), used);
-                  eaten += plate;
-                  for (const set of [ex, sn]) {
-                    const pick = set?.variants[0];
-                    for (const o of pick?.items ?? []) used.set(o.food.id, (used.get(o.food.id) ?? 0) + o.grams);
-                    eaten += pick?.totalCalories ?? 0;
-                  }
+                  eaten += share;
+                  plates += plate;
                 }
+                const snacks = planDaySnacks({ gap: target - plates, dayKey: day, meal: "breakfast", personalKey: pk, weekCounts: wc, usedToday: used, plateIds: new Set(today) });
+                for (const o of snacks) used.set(o.food.id, (used.get(o.food.id) ?? 0) + o.grams);
+                const total = plates + snacks.reduce((s, o) => s + o.calories, 0);
                 week.push(today);
                 n++;
-                if (Math.abs(eaten - target) <= target * 0.1) near++;
+                if (Math.abs(total - target) <= target * 0.1) near++;
                 if (today.filter((id) => id === OAT_SWALLOW).length > 1) twice++;
                 let nuts = 0;
                 for (const [id, gr] of used) if (NUT_GROUP.has(id)) nuts += gr;

@@ -111,7 +111,7 @@ const GOAL_CALORIE_ADJUST: Record<Goal, number> = {
  * because it meant a genuinely high-need person (very active, or building
  * muscle) was quietly told their real need was lower than it is. The right
  * fix keeps the target honest and instead makes the SUPPLY side unbounded:
- * `lib/nextMeal.ts`'s `suggestExtras()` sizes a real, safe extra-food LIST
+ * `lib/nextMeal.ts`'s `planDaySnacks()` sizes a real, safe extra-food LIST
  * for each meal (not a fixed one-off), long enough that the main plate plus
  * every item in it sums to that meal's own fair share of the day
  * (`remainingMealCalorieTarget`, weighted by `MEAL_MAX_CALORIES`) — so the

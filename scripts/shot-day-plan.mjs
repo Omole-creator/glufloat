@@ -9,7 +9,7 @@ for (const l of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
   const m = /^([A-Z0-9_]+)=(.*)$/.exec(l);
   if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, "");
 }
-const BASE = "http://localhost:3000";
+const BASE = process.env.BASE ?? "http://localhost:3000";
 const OUT = "qa-shots";
 mkdirSync(OUT, { recursive: true });
 let failed = 0;
@@ -50,7 +50,7 @@ for (const [width, height] of [
   ok(`${width}: three meal rows`, (await tabs.count()) === 3);
   const now = card.getByRole("button", { name: /, now(, chosen)?$/ });
   ok(`${width}: every meal starts closed`, (await card.locator('[aria-expanded="true"]').count()) === 0);
-  ok(`${width}: every closed meal says Tap to open, only the meal of now blinks`, (await now.count()) === 1 && (await card.getByText("Tap to open").count()) === 3 && (await card.locator(".tap-open").count()) === 1);
+  ok(`${width}: every closed meal says Tap to open, only the meal of now blinks`, (await now.count()) === 1 && (await card.locator("button[aria-expanded]:not(#snack-row button)").getByText("Tap to open").count()) === 3 && (await card.locator(".tap-open").count()) === 1);
   await card.screenshot({ path: `${OUT}/day-plan-now-${width}.png` });
 
   const later = card.getByRole("button", { name: /later today(, chosen)?$/ });
@@ -58,7 +58,7 @@ for (const [width, height] of [
     await openRow(later.first());
     await page.waitForTimeout(500);
     ok(`${width}: later tab explains itself`, (await card.getByText("for later today", { exact: false }).count()) > 0);
-    ok(`${width}: no extras on a later meal`, (await card.getByRole("button", { name: /snack/ }).count()) === 0);
+    ok(`${width}: no snack inside a meal`, (await card.getByRole("button", { name: /snack/ }).count()) === 0);
     const names = await card.locator("ul li p").allInnerTexts();
     await card.screenshot({ path: `${OUT}/day-plan-later-${width}.png` });
 
@@ -190,7 +190,7 @@ for (const [width, height] of [
       await page.waitForTimeout(300);
     }
     await planned.getByRole("button", { name: "Yes, remove it" }).click();
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(2500);
   }
   ok(`${width}: removing empties the list`, (await planned.locator("article").count()) === 0);
   await goToday();

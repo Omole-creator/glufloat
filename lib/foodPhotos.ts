@@ -70,6 +70,7 @@ export const FOOD_PHOTOS: Record<string, FoodPhoto> = {
   beer: { alt: "One bottle of beer", source: "p 8762537" },
   // Fruit measured as itself, not in cups (founder, 2026-10-08).
   apple: { alt: "One small apple held in two hands", source: "p 14662513" },
+  "green-pear": { alt: "One green pear", source: "p 7636159" },
   mango: { alt: "Half of one mango", source: "p 5750461" },
   pineapple: { alt: "One round slice of pineapple held in a hand", source: "p 784897" },
   jackfruit: { alt: "Three yellow pieces of jackfruit", source: "p 5620864" },

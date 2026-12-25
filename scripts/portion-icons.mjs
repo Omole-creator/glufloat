@@ -233,6 +233,7 @@ const ICONS = {
   // Fruit.
   orange: "whole-fruit",
   apple: "whole-fruit",
+  "green-pear": "whole-fruit",
   guava: "whole-fruit",
   agbalumo: "whole-fruit",
   "cashew-fruit": "whole-fruit",

@@ -130,6 +130,7 @@ export const DEFAULT_SERVING_G = {
   eggs: 100,
   ugba: 65,
   orange: 130,
+  "green-pear": 120,
   agbalumo: 40,
   "soft-drink": 350,
   "fruit-juice": 200,

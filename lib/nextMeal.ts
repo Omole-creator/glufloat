@@ -954,7 +954,7 @@ function planCaloriesOf(ids: string[]): number {
  * breakfast (structurally smaller) isn't assigned the same flat share as
  * lunch/dinner. This is a real portion-size ceiling, not a daily-target
  * ceiling — a target above what the 3 main meals can reach is closed instead
- * by suggestExtras() below, which sizes a real extra-food LIST to cover the
+ * by planDaySnacks() below, which sizes a real extra-food LIST to cover the
  * rest. Computed directly from IDEAS so this can never drift from the actual
  * meal-idea data — verified against data/foods.json in
  * scripts/calorie-ranking-test.ts.
@@ -2126,10 +2126,32 @@ const READY_TO_EAT_EXTRAS: ExtraCandidate[] = [
     weeklyLimit: 3,
     describe: () => "One small guava (about 55g).",
   },
+  // Added 2026-12-25 (founder: more everyday snacks). Same rules as apple and
+  // guava: one fruit, never bigger, and the weekly count on its own card.
+  // Orange was asked for too and left out (founder, same day: snacks must not
+  // raise sugar): its own card is yellow, medium. Every snack here is green.
+  {
+    id: "green-pear",
+    scalable: false,
+    baseUnits: 1,
+    baseGrams: 120,
+    maxGrams: 120,
+    weeklyLimit: 3,
+    describe: () => "One small green pear, about 6cm across (120g).",
+  },
+  {
+    id: "agbalumo",
+    scalable: false,
+    baseUnits: 1,
+    baseGrams: 40,
+    maxGrams: 40,
+    weeklyLimit: 2,
+    describe: () => "One small agbalumo (udara), about 40g.",
+  },
   // Added 2026-12-02 (founder: more than nuts on the extras card). These three
   // are also on breakfast plates, so they are left out of a meal's extras
   // whenever that meal's own plate already has them (PLATE_EXTRAS, the
-  // plateIds argument of suggestExtras). Same base and ceiling as the blue
+  // plateIds argument of planDaySnacks). Same base and ceiling as the blue
   // card's own bigger serving (MAIN_SIDE_CONFIG). Yogurt and avocado keep
   // their cards' weekly counts; groundnut shares the daily nut total.
   {
@@ -2185,7 +2207,9 @@ const EXTRA_ORDER = [
   "plain-yogurt",
   "guava",
   "peanut-butter",
+  "green-pear",
   "bitter-kola",
+  "agbalumo",
 ];
 const ORDERED_EXTRAS = [...READY_TO_EAT_EXTRAS].sort(
   (a, b) => EXTRA_ORDER.indexOf(a.id) - EXTRA_ORDER.indexOf(b.id),
@@ -2205,7 +2229,7 @@ const EXTRA_CANDIDATES: Record<NamedMeal, ExtraCandidate[]> = {
 /**
  * Foods that are both on breakfast plates and on the extras card
  * (2026-12-02). They are only left out of a meal's extras when that meal's
- * own plate already has them (suggestExtras' plateIds).
+ * own plate already has them (planDaySnacks' plateIds).
  */
 export const PLATE_EXTRAS: ReadonlySet<string> = new Set(["groundnut", "plain-yogurt", "avocado"]);
 const EXCLUDED_FROM_EXTRAS = new Set(
@@ -2227,79 +2251,9 @@ const PRE_MEAL_NUTS = new Set([
 ]);
 
 const RAW_VEG_EXTRAS = new Set(["garden-egg", "cucumber"]);
-const FRUIT_EXTRAS = new Set(["apple", "guava"]);
+const FRUIT_EXTRAS = new Set(["apple", "guava", "green-pear", "agbalumo"]);
 const WITH_MEAL_EXTRAS = new Set(["plain-yogurt", "avocado"]);
 
-export const MEAL_WORD: Record<NamedMeal, string> = {
-  breakfast: "breakfast",
-  lunch: "lunch",
-  dinner: "dinner",
-};
-
-/**
- * WHEN to eat each extra, not just what and how much.
- *
- * Nuts, seeds and nut butters are fat and body-building food with almost no
- * starch. Research on eating something fatty or body-building shortly ahead
- * of a carbohydrate meal (whey and nut "preload" studies) shows it slows the
- * stomach down, so the meal that follows pushes sugar up more slowly than it
- * would on its own — the same reason Glufloat always pairs a starch with
- * vegetables and body-building food, used here ahead of time instead of
- * alongside. Studies test this in a 15-to-30-minute window before the meal,
- * which is why the copy gives that range. Because each option now sits
- * inside its OWN meal's set, "your next meal" is named directly — a walnut
- * shown at breakfast says "before your breakfast", the same walnut idea
- * shown at dinner would say "before your dinner".
- *
- * Every line avoids the house-banned words (`COPYWRITING-PLAYBOOK.md` §0.1),
- * same as every other card: no "spike", no "protein", no "portion" — see
- * scripts/plain-words.mjs's audit list.
- *
- * Every remaining candidate is one of the pre-meal nuts/seeds/spread in
- * `PRE_MEAL_NUTS`, so that is the only branch left here since `suya` and
- * `dambu-nama` (the two candidates that used to need their own fixed
- * "eat this any time" line) were removed entirely — see the processed-meat
- * bar above `READY_TO_EAT_EXTRAS`.
- */
-export function extraTimingFor(id: string, meal: NamedMeal): string {
-  // One source of truth (2026-12-05): the same words as extraWhen.
-  const t = extraWhen(id, meal);
-  return t ? `${t.when}.${t.why ? ` ${t.why}` : ""}` : "";
-}
-
-/**
- * When to eat an extra (founder, 2026-12-05, Claude as senior dietitian).
- * Spread through the day, not piled onto the meal: at breakfast and lunch
- * most extras are eaten "any time before your next meal", with the old
- * before-the-meal timing kept as a tip (nuts and raw vegetables help a little
- * eaten first). Fruit stays with a meal, never on an empty stomach. Dinner's
- * extras stay at dinner: nothing is eaten after dinner (no bedtime snack).
- * `when` is the short label, `why` the tip or reason, `order` the order they
- * are eaten in.
- */
-export function extraWhen(id: string, meal: NamedMeal): { when: string; why: string | null; order: number } | null {
-  const w = MEAL_WORD[meal];
-  const last = meal === "dinner";
-  if (PRE_MEAL_NUTS.has(id)) {
-    return last
-      ? { when: `Before or with your ${w}`, why: `Best 30 minutes before your ${w}, if you can.`, order: 0 }
-      : { when: "Any time before your next meal", why: `Best 30 minutes before your ${w}, if you can.`, order: 0 };
-  }
-  if (RAW_VEG_EXTRAS.has(id)) {
-    return last
-      ? { when: `Just before or with your ${w}`, why: "Vegetables first slow the sugar from the meal.", order: 1 }
-      : { when: "Any time before your next meal", why: `Best just before your ${w}. Vegetables first slow the sugar from the meal.`, order: 1 };
-  }
-  if (FRUIT_EXTRAS.has(id)) {
-    return { when: `With your ${w} or just after it`, why: "Not on an empty stomach.", order: 3 };
-  }
-  if (WITH_MEAL_EXTRAS.has(id)) {
-    return last
-      ? { when: `With your ${w}`, why: null, order: 2 }
-      : { when: `With your ${w} or any time before your next meal`, why: null, order: 2 };
-  }
-  return null;
-}
 
 /** One real, exactly-sized serving of one food. */
 export interface ExtraOption {
@@ -2314,94 +2268,8 @@ export interface ExtraOption {
   instruction: string;
 }
 
-/**
- * One real, complete way to close THIS meal's gap — every item in it is a
- * DIFFERENT food (never a repeat), together summing to (about) the gap it
- * was built for. A person eats everything in ONE variant, not a
- * pick-one-food-from-here-and-there mix across variants.
- */
-export interface ExtraVariant {
-  items: ExtraOption[];
-  totalCalories: number;
-  /** The whole variant's carbohydrate in grams, for insulin carb counting. */
-  totalCarbG: number;
-  /**
-   * How many of `items`, counting from the start, are the typical 1-2
-   * shown by default (`MAX_EXTRA_ITEMS`). Any further items are an
-   * automatic top-up added only because the typical set could not close
-   * the day's real calorie gap on its own — see `buildVariant()`. The UI
-   * groups the display around this so a big-gap day still reads as
-   * "your usual pick, plus a bit more to fully meet today's number" rather
-   * than one undifferentiated pile.
-   */
-  coreCount: number;
-}
-
-export interface ExtraSuggestionSet {
-  meal: NamedMeal;
-  /** Set when this card is a snack between meals, not extras at a meal. */
-  snack?: SnackTime;
-  /**
-   * Up to 2 real, independently-built ways to close this meal's gap. Each
-   * variant closes the gap AS CLOSE AS a safe, at-most-2-item combination
-   * honestly can — for most real gaps that is exactly the gap, but for a
-   * genuinely demanding target (see `MAX_EXTRA_ITEMS`'s own doc) it may be
-   * a real, honest shortfall rather than an exact match; it never becomes a
-   * 3rd item to close the rest. This is what "Try a different snack"
-   * cycles between: the whole variant swaps, never one item within it.
-   */
-  variants: ExtraVariant[];
-}
-
-/** How small a leftover gap has to be before there is nothing worth suggesting. */
-const MIN_GAP_KCAL = 100;
-const LAST_MEAL_MIN_GAP_KCAL = 50;
-
 /** Below this, adding one more whole real serving is not worth the overshoot. */
 const MIN_ADD_KCAL = 20;
-
-/**
- * The number of distinct real foods a variant may EVER show — 2, per direct
- * instruction 2026-09-01 ("3 extra snacks in each green card ... can be
- * overwhelming for users" / "1-2 extras card to meet calorie intake daily
- * is required not 3"). This governs `coreCount` (see `ExtraVariant`) and
- * how `components/ExtraSuggestionCard.tsx` groups the display.
- *
- * **This went through three real designs, in order, and the third is the
- * current, binding one:**
- *
- * 1. **A hard 2-item stop (original).** Once a demanding target was
- *    reported to leave "calories remaining" stuck at a large, unexplained
- *    number, and two very different people were found producing identical
- *    extras (both saturating this same 2-item stop), a first fix tried an
- *    honest-shortfall message instead ("ask your dietitian") — rejected on
- *    direct instruction: Glufloat runs automated, and a human referral is
- *    reserved for the paid dietitian-chat tier, not a stand-in for the
- *    app's own job.
- * 2. **An automatic top-up past 2 items (2026-09-08).** `buildVariant()`
- *    was changed to keep adding more distinct real foods, each still
- *    capped at its own researched safe maximum, for as long as a real gap
- *    remained and the pool had an unused candidate — up to the WHOLE pool.
- *    This closed a demanding target's calories, but at the direct cost of
- *    the "less than 2" instruction: a real 3,000+kcal/day target, tested
- *    live the same day, still produced 3 extras.
- * 3. **A true hard cap of 2, current (2026-09-08, later the same day),
- *    direct founder instruction, non-negotiable: "keep extras to less than
- *    2 and preferably nothing... as long as it is safe based on thorough
- *    research about the blue card meals recommendations."** `buildVariant()`
- *    now NEVER returns more than 2 items — for a gap 2 safe items honestly
- *    cannot reach, it returns the closest 1-or-2-item combination and
- *    accepts a real shortfall, the same trade-off this file already
- *    accepts for a `kidney_disease` profile and for a genuinely extreme
- *    (50,000kcal) target. `scaleMainProtein` and `scaleMainSide` (see their
- *    own docs) close a meaningful part of a meal's gap from the PLATE
- *    itself, before extras are even considered, which is what keeps this
- *    shortfall from being the common case — but it is not, and was never
- *    going to be, a way to make it disappear entirely: the same safety
- *    ceilings that make plate-scaling and extras safe also bound how much
- *    of a genuinely large gap either one can ever close alone.
- */
-export const MAX_EXTRA_ITEMS = 2;
 
 /**
  * One whole real serving of `candidate`, scaled to land as close as possible
@@ -2440,157 +2308,6 @@ function sizeExtra(candidate: ExtraCandidate, food: Food, targetKcal: number): E
   const calories = Math.round(units * kcalPerUnit);
   const carbG = Math.round((baseCarb * grams) / candidate.baseGrams);
   return { food, name: cleanFoodName(food.name), units, grams, calories, carbG, instruction: candidate.describe(units, grams) };
-}
-
-/**
- * How close (in kcal) a combination must land to `targetKcal` to count as
- * "close enough" without needing a further item. Scales with the size of
- * the gap (whole-unit rounding noise is proportionally bigger for a small
- * ask than a large one) but never drops below a flat floor. `0.12` was
- * picked to match the ±60kcal tolerance already proven workable for a
- * typical 500kcal gap (`scripts/calorie-ranking-test.ts`).
- */
-function acceptableDiff(targetKcal: number): number {
-  return Math.max(40, targetKcal * 0.12);
-}
-
-/**
- * Builds one variant of AT MOST `MAX_EXTRA_ITEMS` (2) distinct foods from
- * `pool` — a HARD cap, not a soft target. Direct founder instruction, live
- * test feedback 2026-09-08 (a real 3,000+kcal/day target still produced 3
- * extras): an earlier version of this function fell back to a greedy
- * multi-item top-up once no 1-or-2-item combination landed within a close
- * margin of the gap, which is exactly what let a demanding target add a
- * 3rd item. There is no fallback past 2 any more — for a gap 2 safe items
- * genuinely cannot reach, this returns the CLOSEST achievable 1-or-2-item
- * combination and accepts the real shortfall, the same trade-off already
- * accepted elsewhere in this file for a kidney_disease profile and for a
- * genuinely extreme (50,000kcal) target: an honest partial answer beats
- * silently adding a 3rd food.
- *
- * Walks the pool in rotation order from `startIdx` (so which food(s) lead
- * still varies day to day and meal to meal) looking for a single item, then
- * a pair, within `acceptableDiff` of `targetKcal` — returning the first one
- * found, so rotation is respected whenever more than one option would do.
- * If nothing gets that close, it falls back to whichever single item or
- * pair (search across the WHOLE pool, not just the rotation order) lands
- * CLOSEST overall, so a demanding gap still gets the best 2-item answer the
- * pool can honestly give, never a worse one for the sake of rotation.
- */
-function buildVariant(
-  pool: { candidate: ExtraCandidate; food: Food }[],
-  startIdx: number,
-  targetKcal: number,
-  nutLeft = Infinity,
-): ExtraVariant {
-  const n = pool.length;
-  const margin = acceptableDiff(targetKcal);
-  let bestSingle: ExtraOption | null = null;
-  let bestSingleDiff = Infinity;
-
-  // The day's leading food comes first (founder, 2026-12-02: "more options
-  // than just nuts"). Before this, a nut alone usually landed closest, so the
-  // card was one nut nearly every day and yogurt, avocado, garden egg and the
-  // rest almost never showed. Now the leading food is used on its own if it
-  // is close enough, or with the one second food that brings the pair within
-  // the SAME margin as always. If neither works, the search below runs as
-  // before, so the calorie closure is unchanged.
-  {
-    const lead = sizeExtra(pool[startIdx % n].candidate, pool[startIdx % n].food, targetKcal);
-    if (Math.abs(lead.calories - targetKcal) <= margin) return finishVariant([lead]);
-    const left = targetKcal - lead.calories;
-    if (left >= MIN_ADD_KCAL) {
-      let pick: ExtraOption[] | null = null;
-      let pickDiff = Infinity;
-      for (let j = 0; j < n; j++) {
-        if (j === startIdx % n) continue;
-        let second = pool[j].candidate;
-        if (NUT_GROUP.has(pool[startIdx % n].candidate.id) && NUT_GROUP.has(second.id)) {
-          const room = nutLeft - lead.grams;
-          if (room < second.baseGrams / second.baseUnits) continue;
-          if (room < second.maxGrams) second = { ...second, maxGrams: room };
-        }
-        const sizedSecond = sizeExtra(second, pool[j].food, left);
-        const diff = Math.abs(lead.calories + sizedSecond.calories - targetKcal);
-        if (diff <= margin && diff < pickDiff) {
-          pickDiff = diff;
-          pick = [lead, sizedSecond];
-        }
-      }
-      if (pick) return finishVariant(pick);
-    }
-  }
-
-  for (let step = 0; step < n; step++) {
-    const i = (startIdx + step) % n;
-    const sized = sizeExtra(pool[i].candidate, pool[i].food, targetKcal);
-    const diff = Math.abs(sized.calories - targetKcal);
-    if (diff <= margin) return finishVariant([sized]);
-    if (diff < bestSingleDiff) {
-      bestSingleDiff = diff;
-      bestSingle = sized;
-    }
-  }
-
-  let bestPair: ExtraOption[] | null = null;
-  let bestPairDiff = Infinity;
-  for (let step = 0; step < n; step++) {
-    const i = (startIdx + step) % n;
-    const sizedFirst = sizeExtra(pool[i].candidate, pool[i].food, targetKcal);
-    const left = targetKcal - sizedFirst.calories;
-    // A left this small means the first item alone already lands close to
-    // (or past) the target — adding a second, forced-to-1-unit item here
-    // would only make the total WORSE, not closer. Skip pairing from this
-    // first candidate entirely; its solo result is already tracked above.
-    if (left < MIN_ADD_KCAL) continue;
-    for (let j = 0; j < n; j++) {
-      if (j === i) continue;
-      // Two nuts on one card share what is left of the day's nut total.
-      let second = pool[j].candidate;
-      if (NUT_GROUP.has(pool[i].candidate.id) && NUT_GROUP.has(second.id)) {
-        const room = nutLeft - sizedFirst.grams;
-        if (room < second.baseGrams / second.baseUnits) continue;
-        if (room < second.maxGrams) second = { ...second, maxGrams: room };
-      }
-      const sizedSecond = sizeExtra(second, pool[j].food, left);
-      const total = sizedFirst.calories + sizedSecond.calories;
-      const diff = Math.abs(total - targetKcal);
-      if (diff <= margin) return finishVariant([sizedFirst, sizedSecond]);
-      if (diff < bestPairDiff) {
-        bestPairDiff = diff;
-        bestPair = [sizedFirst, sizedSecond];
-      }
-    }
-  }
-
-  // Nothing landed within the margin — take whichever of the best single or
-  // best pair honestly gets closer, never more than 2 items either way.
-  //
-  // (Investigated 2026-09-18 whether `startIdx` should also influence this
-  // fallback, since it is otherwise a fully deterministic, exhaustive
-  // best-of-the-whole-pool search with no dependence on where the walk
-  // started. Left as-is: `scripts/calorie-ranking-test.ts` deliberately
-  // asserts that a gap beyond the pool's 2-item reach converges on the
-  // SAME real ceiling regardless of the exact (over-large) target — e.g. a
-  // 900kcal ask must land on the identical total a 100,000kcal ask does,
-  // for the same starting point. A tolerance-based near-best pick was
-  // tried and broke that invariant. This convergence at a genuinely
-  // unreachable gap is intentional, documented behaviour, not the bug —
-  // see that test's own comments.)
-  if (bestPair && (!bestSingle || bestPairDiff <= bestSingleDiff)) return finishVariant(bestPair);
-  return finishVariant(bestSingle ? [bestSingle] : []);
-}
-
-function finishVariant(items: ExtraOption[]): ExtraVariant {
-  return {
-    items,
-    totalCalories: items.reduce((s, o) => s + o.calories, 0),
-    // Rounded for the same reason mealIdeaCarbs() is — an item's own carbG
-    // can carry a decimal, and summing two real decimals in JS floating
-    // point can produce visible noise (e.g. 30.799999999999997).
-    totalCarbG: Math.round(items.reduce((s, o) => s + o.carbG, 0)),
-    coreCount: Math.min(MAX_EXTRA_ITEMS, items.length),
-  };
 }
 
 /**
@@ -2707,170 +2424,12 @@ function dailyCapped(
 }
 
 /**
- * 2 real, swappable ways to close THIS meal's own share of today's calorie
- * gap — each one a real, exactly-sized, NEVER-repeated food (or two, only
- * when one food's safe maximum is not enough on its own). Which pair of
- * foods leads is rotated by day, so a returning person does not always see
- * the same one; "Try a different snack" then swaps to the other within a
- * visit. Returns null below a small threshold (100kcal) or once nothing in
- * the pool can be resolved (a food renamed or removed — should not happen,
- * never throws).
- *
- * `conditions` (optional, default none) is the same free-on-every-tier signal
- * `planForDay` already takes — see `guardedCandidate` above for what it does
- * here. Omitting it reproduces today's behaviour exactly.
- *
- * `personalKey` (optional, default `""`) is the same personal salt
- * `planForDay` takes (see its own doc) — folded into which candidate a
- * variant starts from, so two different people (or the same person after a
- * real profile change) do not always land on the same starting food purely
- * because they happened to check on the same day. Omitting it changes
- * nothing about this specific behaviour (see the next paragraph for what
- * DOES always change now).
- *
- * **`meal` is folded into the starting position too, unconditionally, since
- * 2026-09-08 — a real, directly reported bug: because `dayStart` used to
- * depend only on the day, the SAME food (e.g. "Walnut") was the first thing
- * recommended at breakfast, lunch AND dinner on the same day for the same
- * person, every time — the exact "too many of the same snack" complaint.**
- * Unlike `personalKey`, this is NOT behind a default-off parameter: it
- * changes `dayStart` for every caller, including ones that pass no
- * `personalKey`, because the bug itself had nothing to do with
- * personalization — it hit anyone seeing extras more than once a day. No
- * existing guarantee depends on the OLD specific day-to-food mapping (every
- * test here checks properties — variety across days, no repeats, safe
- * grams — never one exact food on one exact day), so this is safe to change
- * unconditionally.
+ * Room for a snack after breakfast and after lunch, none after dinner (nothing
+ * is eaten after dinner: late eating raises the next morning's sugar, founder
+ * 2026-12-05). Only the meals' shares on a very high target read this; the
+ * snacks themselves are planDaySnacks.
  */
-export function suggestExtras(
-  remainingKcal: number,
-  dayKey: string,
-  meal: NamedMeal,
-  conditions: Condition[] = [],
-  personalKey = "",
-  weekCounts: Map<string, number> = new Map(),
-  snack?: SnackTime,
-  excludeIds: ReadonlySet<string> = new Set(),
-  usedToday: ReadonlyMap<string, number> = new Map(),
-  /** Foods the patient's dietitian left out (PracticeRules.avoid). A hard rule: no fallback brings them back. */
-  leftOut: ReadonlySet<string> = new Set(),
-  /** Foods on THIS meal's own plate: a PLATE_EXTRAS food there is not offered again as an extra. */
-  plateIds: ReadonlySet<string> = new Set(),
-): ExtraSuggestionSet | null {
-  // Dinner is the last chance of the day (there is no snack after it), so a
-  // smaller gap still gets a card there instead of leaving the day short
-  // (2026-10-08).
-  const minGap = meal === "dinner" && !snack ? LAST_MEAL_MIN_GAP_KCAL : MIN_GAP_KCAL;
-  if (!remainingKcal || remainingKcal < minGap) return null;
-  const capProtein = conditions.includes("kidney_disease");
-  const nutLeft = NUT_DAILY_MAX_G - nutGrams(usedToday);
-  // A snack leaves out the foods already on that meal's extras card, so the
-  // person is not handed walnuts twice in one morning. If that would leave
-  // fewer than 2 foods, the full list is used instead.
-  const allowed = EXTRA_CANDIDATES[meal].filter((c) => !leftOut.has(c.id) && !plateIds.has(c.id));
-  const excluded = allowed.filter((c) => !excludeIds.has(c.id));
-  const source = excluded.length >= 2 ? excluded : allowed;
-  const pool = source
-    .filter((candidate) => !EXCLUDED_FROM_EXTRAS.has(candidate.id))
-    // A food with a weekly limit already reached is left out (weeklyLimit).
-    .filter((candidate) => !candidate.weeklyLimit || (weekCounts.get(candidate.id) ?? 0) < candidate.weeklyLimit)
-    .map((candidate) => ({ candidate, food: getFood(candidate.id) }))
-    .filter((p): p is { candidate: ExtraCandidate; food: Food } => p.food != null)
-    .map((p) => ({ candidate: guardedCandidate(p.candidate, p.food, capProtein), food: p.food }))
-    // What today still allows of each food, and of nuts together (NUT_GROUP).
-    .map((p) => ({ candidate: dailyCapped(p.candidate, usedToday, nutLeft), food: p.food }))
-    .filter((p): p is { candidate: ExtraCandidate; food: Food } => p.candidate != null);
-  if (pool.length === 0) return null;
-
-  // At most 2 variants (fewer only if the pool itself is smaller). Which
-  // food(s) lead rotates by day (dayNumber(dayKey) picks the starting
-  // index), salted per-person the same way planForDay's `pos` is, AND
-  // per-meal (hash(meal), unconditional — see this function's own doc for
-  // the real bug this fixes: breakfast/lunch/dinner used to all start from
-  // the same food on the same day).
-  const n = pool.length;
-  const salt = (personalKey ? hash(personalKey) : 0) + hash(snack ? `${meal}#${snack}` : meal);
-  const dayStart = (((dayNumber(dayKey) + salt) % n) + n) % n;
-  const numVariants = Math.min(2, n);
-  const first = buildVariant(pool, dayStart, remainingKcal, nutLeft);
-  const variants: ExtraVariant[] = [first];
-
-  if (numVariants === 2) {
-    const firstIds = compositionKey(first);
-    // Walk forward through starting indices (never excluding foods
-    // outright — see buildVariant's own doc for why) until the resulting
-    // SET genuinely differs from the first variant's, so "Try a different
-    // snack" always shows a real change whenever the pool has more than 2
-    // foods to draw from. Falls back to the immediate next index (today's
-    // old behaviour) only if every rotation truly converges — a pool of 2,
-    // or a gap so large it needs the entire pool either way.
-    let second = buildVariant(pool, (dayStart + 1) % n, remainingKcal, nutLeft);
-    for (let step = 2; step <= n - 1 && compositionKey(second) === firstIds; step++) {
-      second = buildVariant(pool, (dayStart + step) % n, remainingKcal, nutLeft);
-    }
-    // A bigger gap made every starting point land on the same best pair, so
-    // "Show me other snacks instead" changed nothing (founder, 2026-12-05).
-    // Then build the second choice from the OTHER foods, and use it when it
-    // comes about as close to the gap as the first (never more than one
-    // acceptable margin further away). Otherwise the identical choice stays,
-    // so the calories are never traded away for variety.
-    if (compositionKey(second) === firstIds) {
-      const firstSet = new Set(first.items.map((o) => o.food.id));
-      const others = pool.filter((p) => !firstSet.has(p.candidate.id));
-      if (others.length > 0) {
-        const alt = buildVariant(others, dayStart % others.length, remainingKcal, nutLeft);
-        const firstMiss = Math.abs(first.totalCalories - remainingKcal);
-        const altMiss = Math.abs(alt.totalCalories - remainingKcal);
-        if (altMiss <= firstMiss + acceptableDiff(remainingKcal)) second = alt;
-      }
-    }
-    variants.push(second);
-  }
-  return snack ? { meal, snack, variants } : { meal, variants };
-}
-
-/** The set of food ids in a variant, order-independent, for a same/different check. */
-function compositionKey(variant: ExtraVariant): string {
-  return variant.items.map((o) => o.food.id).sort().join(",");
-}
-
-/* ------------------------------------------------------------------------- */
-/* Snack times for very high calorie targets (founder, 2026-10-08).           */
-/* ------------------------------------------------------------------------- */
-
-/**
- * The two snacks between meals. For people with diabetes who need a lot of
- * energy, three meals plus two snacks is the usual advice: it spreads the
- * sugar across the day instead of loading each meal. They only appear when
- * three meals and their extras cannot hold the person's target (see
- * `mealShareFor`), so an ordinary day is unchanged. Each snack is still 1 or 2
- * foods, from the same safe, ready-to-eat list as the extras card.
- */
-export type SnackTime = "mid-morning" | "afternoon";
-
-/**
- * Which snack follows which meal. There was a bedtime snack (2026-10-08)
- * for the rare very high targets; it was removed on 2026-12-05 (see below).
- */
-export const SNACK_AFTER: Record<NamedMeal, SnackTime | null> = {
-  breakfast: "mid-morning",
-  lunch: "afternoon",
-  // No bedtime snack (founder, 2026-12-05): nothing is eaten after dinner,
-  // because late eating raises the next morning's sugar. Its share moved to
-  // the meals and snacks before it (budgetShare).
-  dinner: null,
-};
-
-export const SNACK_COPY: Record<SnackTime, { title: string; when: string }> = {
-  "mid-morning": {
-    title: "Your mid-morning snack",
-    when: "Eat this at about 10am, between breakfast and lunch.",
-  },
-  afternoon: {
-    title: "Your afternoon snack",
-    when: "Eat this at about 3pm, between lunch and dinner.",
-  },
-};
+const SNACK_AFTER: Record<NamedMeal, boolean> = { breakfast: true, lunch: true, dinner: false };
 
 /**
  * The most one extras card (or one snack) can safely give: its two biggest
@@ -2989,73 +2548,211 @@ function budgetShare(
   return remainingMealCalorieTarget(dailyTarget, eatenToday, mealPattern, meal, weights);
 }
 
+/* ------------------------------------------------------------------------- */
+/* The day's snacks: their own row under dinner (founder, 2026-12-25).        */
+/* ------------------------------------------------------------------------- */
+
 /**
- * What is still planned for the rest of today: this meal's share (less what
- * was eaten at it) plus each later meal's planned share. Equal to the target
- * minus what was eaten on a day that went to plan; bigger after a big meal,
- * because later meals keep their normal size.
+ * The most snack foods still to eat, by the meal of right now. Early in the
+ * day there is time to spread them; at dinner there is not, so two at most.
  */
-export function stillPlannedToday(
-  dailyTarget: number,
-  eatenToday: number,
-  mealPattern: NamedMeal[],
-  meal: NamedMeal,
-  conditions: Condition[] = [],
-  eatenThisMeal = 0,
-): number {
-  const order: NamedMeal[] = ["breakfast", "lunch", "dinner"];
-  const idx = order.indexOf(meal);
-  let total = mealShareFor(dailyTarget, eatenToday, mealPattern, meal, conditions, eatenThisMeal);
-  let eaten = eatenToday + total;
-  for (const m of order) {
-    if (order.indexOf(m) <= idx || !mealPattern.includes(m)) continue;
-    const share = mealShareFor(dailyTarget, eaten, mealPattern, m, conditions);
-    total += share;
-    eaten += share;
-  }
-  return Math.round(total);
+export const MAX_DAY_SNACKS: Record<NamedMeal, number> = { breakfast: 5, lunch: 4, dinner: 2 };
+
+/** Under this, the plates alone are close enough and there is no snack. */
+export const MIN_SNACK_GAP_KCAL = 50;
+
+/** At most this many sweet fruits in one day's snacks: fruit is sugar. */
+const MAX_SNACK_FRUITS = 2;
+
+/** A snack list already shown is kept while it lands this close to the gap. */
+const KEEP_SNACKS_KCAL = 90;
+
+/** From this gap up, a fruit or raw vegetable leads. */
+const LIGHT_FIRST_KCAL = 140;
+
+function snackMargin(gap: number): number {
+  return Math.min(70, Math.max(35, gap * 0.08));
+}
+
+/** When to eat a snack, in one short line. The tag on the row says "Eat anytime". */
+export function snackTip(id: string): string {
+  if (FRUIT_EXTRAS.has(id)) return "Best with a meal or just after it, not on an empty stomach.";
+  if (RAW_VEG_EXTRAS.has(id)) return "Any time. Best just before a meal.";
+  if (WITH_MEAL_EXTRAS.has(id)) return "Any time, or with a meal.";
+  return "Any time. Best 30 minutes before a meal.";
+}
+
+/** True for a saved row that is only snacks, so it never counts as the meal. */
+export function isSnackRow(foodIds: string[]): boolean {
+  return foodIds.length > 0 && foodIds.every((id) => isExtraFood(id));
+}
+
+export interface DaySnackInput {
+  /** What today's target still needs once every plate left today is eaten. */
+  gap: number;
+  dayKey: string;
+  /** The meal of right now (how many snacks there is still time for). */
+  meal: NamedMeal;
+  conditions?: Condition[];
+  personalKey?: string;
+  weekCounts?: ReadonlyMap<string, number>;
+  /** Grams eaten today, plus any nut on a plate still to eat. */
+  usedToday?: ReadonlyMap<string, number>;
+  /** Foods a dietitian or a nut allergy leaves out. A hard rule. */
+  leftOut?: ReadonlySet<string>;
+  /** Foods on the plates still to eat today: not offered again as a snack. */
+  plateIds?: ReadonlySet<string>;
+  /** The snacks already shown today and not eaten yet, so the list stays put. */
+  keep?: { id: string; units: number }[];
+  /** Foods the person tapped "Change" on today, the latest last. */
+  changed?: ReadonlySet<string>;
+  /** How many snacks were already eaten today: they count toward the day's most. */
+  eatenCount?: number;
 }
 
 /**
- * The snack after this meal, when the meal's extras card cannot close its
- * share on its own. `extras` is that meal's card: the snack is sized for what
- * its first choice leaves, and leaves out the foods already on it.
+ * Today's snacks: the fewest different foods that bring the whole day to its
+ * calorie target, each eaten once, each within its own safe amount and the
+ * day's nut total. Returns [] when the plates already reach the target.
+ *
+ * It replaced the extras card (each meal's own gap) and the snack after it:
+ * the plates come first, and whatever the day still needs is here, so
+ * plates + snacks = target however the day has gone so far.
  */
-export function suggestSnack(
-  meal: NamedMeal,
-  extrasGap: number,
-  extras: ExtraSuggestionSet | null,
-  dayKey: string,
-  conditions: Condition[] = [],
-  personalKey = "",
-  weekCounts: Map<string, number> = new Map(),
-  usedToday: ReadonlyMap<string, number> = new Map(),
-  /** Foods the patient's dietitian left out (PracticeRules.avoid). */
-  alsoExclude: ReadonlySet<string> = new Set(),
-  /** Foods on this meal's own plate (see suggestExtras). */
-  plateIds: ReadonlySet<string> = new Set(),
-): ExtraSuggestionSet | null {
-  const snack = SNACK_AFTER[meal];
-  if (!snack) return null;
-  const covered = extras ? extras.variants[0].totalCalories : 0;
-  const left = extrasGap - covered;
-  if (left < MIN_GAP_KCAL) return null;
-  const onCard = new Set(extras ? extras.variants.flatMap((v) => v.items.map((o) => o.food.id)) : []);
-  // Never a food that is on the meal's extras card (founder, 2026-10-11).
-  // The snack is only about 3 hours after the extras, and each food's safe
-  // amount is for one sitting, so the same walnuts twice in an evening is
-  // double the safe amount; it also reads as a glitch. If the other foods
-  // cannot reach the number, the snack gives the closest it safely can and
-  // the day ends a little short. This replaced the 2026-10-08 fallback that
-  // reused the card's foods to meet the target first.
-  // What is on the meal's card counts as eaten today (the most of each food
-  // any variant offers), so the snack never takes the day past a daily cap.
-  const used = new Map(usedToday);
-  if (extras) {
-    const most = new Map<string, number>();
-    for (const v of extras.variants) for (const o of v.items) most.set(o.food.id, Math.max(most.get(o.food.id) ?? 0, o.grams));
-    for (const [id, g] of most) used.set(id, (used.get(id) ?? 0) + g);
+export function planDaySnacks(input: DaySnackInput): ExtraOption[] {
+  const { gap, dayKey, meal, conditions = [], personalKey = "", weekCounts = new Map(), usedToday = new Map() } = input;
+  const { leftOut = new Set(), plateIds = new Set(), keep = [], changed = new Set(), eatenCount = 0 } = input;
+  const max = Math.min(MAX_DAY_SNACKS[meal], MAX_DAY_SNACKS.breakfast - eatenCount);
+  if (!(gap >= MIN_SNACK_GAP_KCAL) || max < 1) return [];
+  const capProtein = conditions.includes("kidney_disease");
+  const nutLeft = NUT_DAILY_MAX_G - nutGrams(usedToday);
+  type Entry = { candidate: ExtraCandidate; food: Food };
+  const pool: Entry[] = [];
+  for (const c of ORDERED_EXTRAS) {
+    // Eaten once a day: a snack already eaten today is not offered again.
+    if (leftOut.has(c.id) || plateIds.has(c.id) || EXCLUDED_FROM_EXTRAS.has(c.id) || usedToday.has(c.id)) continue;
+    if (c.weeklyLimit && (weekCounts.get(c.id) ?? 0) >= c.weeklyLimit) continue;
+    const food = getFood(c.id);
+    if (!food) continue;
+    const capped = dailyCapped(guardedCandidate(c, food, capProtein), usedToday, nutLeft);
+    if (capped) pool.push({ candidate: capped, food });
   }
-  // Her left-out foods never come back as the snack either.
-  return suggestExtras(left, dayKey, meal, conditions, personalKey, weekCounts, snack, onCard, used, alsoExclude, plateIds);
+  if (pool.length === 0) return [];
+  const eatenFruit = [...usedToday.keys()].filter((id) => FRUIT_EXTRAS.has(id)).length;
+
+  /** `e` sized for `kcal` beside what is already picked, or null if a rule says no. */
+  const add = (picked: ExtraOption[], e: Entry, kcal: number): ExtraOption | null => {
+    const id = e.candidate.id;
+    if (kcal < MIN_ADD_KCAL || picked.some((o) => o.food.id === id)) return null;
+    if (FRUIT_EXTRAS.has(id) && eatenFruit + picked.filter((o) => FRUIT_EXTRAS.has(o.food.id)).length >= MAX_SNACK_FRUITS) return null;
+    let c = e.candidate;
+    if (NUT_GROUP.has(id)) {
+      const room = nutLeft - picked.reduce((s, o) => s + (NUT_GROUP.has(o.food.id) ? o.grams : 0), 0);
+      if (room < c.baseGrams / c.baseUnits) return null;
+      if (room < c.maxGrams) c = { ...c, maxGrams: room };
+    }
+    return sizeExtra(c, e.food, kcal);
+  };
+  const total = (list: ExtraOption[]) => list.reduce((s, o) => s + o.calories, 0);
+  const byId = new Map(pool.map((e) => [e.candidate.id, e]));
+
+  // The list already on screen stays as it is while it still fits the day.
+  let shown: ExtraOption[] | null = null;
+  const kept = keep.filter((k) => byId.has(k.id) && !changed.has(k.id));
+  if (kept.length > 0 && kept.length === keep.length && kept.length <= max) {
+    const same: ExtraOption[] = [];
+    for (const k of kept) {
+      const e = byId.get(k.id)!;
+      const o = add(same, e, Math.max(MIN_ADD_KCAL, (k.units * (e.food.calories ?? 0)) / e.candidate.baseUnits));
+      if (o) same.push(o);
+    }
+    if (same.length === kept.length) shown = same;
+    if (shown && Math.abs(total(shown) - gap) <= KEEP_SNACKS_KCAL) return shown;
+  }
+
+  const n = pool.length;
+  const start = (((dayNumber(dayKey) + (personalKey ? hash(personalKey) : 0)) % n) + n) % n;
+  const keptEntries = kept.map((k) => byId.get(k.id)!);
+  const margin = snackMargin(gap);
+
+  const search = (from: Entry[]): { list: ExtraOption[]; diff: number } => {
+    let best: ExtraOption[] = [];
+    let bestDiff = gap;
+    const rest = from.filter((e) => !keptEntries.includes(e));
+    const orders = rest.map((_, i) => [...keptEntries, ...rest.slice((i + start) % rest.length), ...rest.slice(0, (i + start) % rest.length)]);
+    if (orders.length === 0) orders.push(keptEntries);
+    // Biggest first, for a day that needs everything the safe amounts allow.
+    const kcalMax = (e: Entry) => sizeExtra(e.candidate, e.food, 1e9).calories;
+    orders.push([...from].sort((a, b) => kcalMax(b) - kcalMax(a)));
+    for (let k = 1; k <= max; k++) {
+      for (const order of orders) {
+        const picked: ExtraOption[] = [];
+        for (const e of order) {
+          if (picked.length >= k - 1) break;
+          // An equal share each, so no one snack is a big one.
+          const o = add(picked, e, (gap - total(picked)) / (k - picked.length));
+          if (o) picked.push(o);
+        }
+        // The last food is whichever lands closest.
+        const left = gap - total(picked);
+        let last: ExtraOption | null = null;
+        for (const e of order) {
+          const o = add(picked, e, left);
+          if (o && Math.abs(o.calories - left) < Math.abs((last?.calories ?? 0) - left)) last = o;
+          if (o && Math.abs(o.calories - left) <= margin) break;
+        }
+        const list = last ? [...picked, last] : picked;
+        const diff = Math.abs(gap - total(list));
+        if (list.length > 0 && diff < bestDiff) {
+          best = list;
+          bestDiff = diff;
+        }
+        if (list.length > 0 && diff <= margin) return { list, diff };
+      }
+    }
+    // Still short, with room for another food: add whichever closes the most.
+    while (best.length < max && gap - total(best) > margin) {
+      let more: ExtraOption | null = null;
+      for (const e of from) {
+        const o = add(best, e, gap - total(best));
+        if (o && Math.abs(gap - total(best) - o.calories) < Math.abs(gap - total(best) - (more?.calories ?? 0))) more = o;
+      }
+      if (!more) break;
+      best = [...best, more];
+      bestDiff = Math.abs(gap - total(best));
+    }
+    return { list: best, diff: bestDiff };
+  };
+
+  // A fruit or a raw vegetable with a smaller handful of something else, before
+  // one big serving of nuts: more variety, and lighter on one sitting.
+  const light = (from: Entry[]): ExtraOption[] | null => {
+    if (keptEntries.length > 0 || gap < LIGHT_FIRST_KCAL) return null;
+    const lights = from.filter((e) => FRUIT_EXTRAS.has(e.candidate.id) || RAW_VEG_EXTRAS.has(e.candidate.id));
+    const others = from.filter((e) => !lights.includes(e));
+    for (let i = 0; i < lights.length; i++) {
+      const lead = add([], lights[(i + start) % lights.length], gap);
+      if (!lead) continue;
+      for (let j = 0; j < others.length; j++) {
+        const o = add([lead], others[(j + start) % others.length], gap - lead.calories);
+        if (o && Math.abs(gap - lead.calories - o.calories) <= margin) return [lead, o];
+      }
+    }
+    return null;
+  };
+
+  const without = pool.filter((e) => !changed.has(e.candidate.id));
+  const easy = light(without);
+  if (easy) return easy;
+  const first = search(without);
+  // If leaving out every food changed today opens a real hole, the earlier ones
+  // may come back. The one just tapped never does: the button must do something.
+  if (changed.size > 1 && first.diff > margin) {
+    const newest = [...changed].at(-1);
+    const all = search(pool.filter((e) => e.candidate.id !== newest));
+    if (all.diff < first.diff - 60) return all.list;
+  }
+  // A list already shown is only replaced for a real gain.
+  if (shown && Math.abs(total(shown) - gap) <= first.diff + 60) return shown;
+  return first.list;
 }

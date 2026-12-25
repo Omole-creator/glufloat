@@ -6,6 +6,7 @@ import { forget, MEALS, shared } from "@/lib/readCache";
 import type { Reading } from "./glucose";
 import type { Verdict } from "./types";
 import { FOODS } from "./search";
+import { isSnackRow } from "./nextMeal";
 import { currentMeal, localDayKey, type NamedMeal } from "./mealtime";
 
 /**
@@ -80,7 +81,7 @@ export interface CheckedMeal extends MealCheck {
  *
  * `calories` is optional and only needed when the amount actually eaten is
  * NOT the food's own normal serving — today that is only
- * ExtraSuggestionCard's scaled snack servings (see
+ * SnackRow's scaled snack servings (see
  * supabase/meal-calories-schema.sql). Every other caller (a single food, a
  * built meal) can omit it: caloriesEatenToday() falls back to the exact same
  * name-based estimate it always used. Retries once without the column if the
@@ -127,7 +128,9 @@ export async function saveCheck(
     attempts.push(withCalories);
     if (calories != null) attempts.push(base);
     let result = await supabase.from("meal_checks").insert(attempts[0]).select("id").single();
-    for (let i = 1; result.error && i < attempts.length; i++) {
+    // Only when the database refused the row (4xx, a column it does not have yet).
+    // After a stall or a lost answer the row may already be in: never send it twice.
+    for (let i = 1; result.error && result.status >= 400 && result.status < 500 && i < attempts.length; i++) {
       result = await supabase.from("meal_checks").insert(attempts[i]).select("id").single();
     }
     // What a person has eaten has just changed, and the how-often warning is
@@ -421,7 +424,7 @@ const foodCalories = new Map(FOODS.map((f) => [f.name, f.calories ?? 0]));
  * suggestion.
  *
  * A row that carries its own `calories` (see supabase/meal-calories-schema.sql)
- * uses that EXACT number — this is what an ExtraSuggestionCard log needs,
+ * uses that EXACT number — this is what a SnackRow log needs,
  * since it can be a scaled amount past a food's normal serving (e.g. 60g of
  * cashew nuts, not the base 30g), and re-deriving from the name alone would
  * silently under-count it. Every other row (no `calories` stored — a single
@@ -682,9 +685,10 @@ export function todaysEaten(): Promise<EatenToday[]> {
   return shared(`${MEALS}todayEaten`, () => todaysEatenFresh());
 }
 
-/** Calories eaten today at one meal-time. */
+/** Calories eaten today at one meal-time. A snack (the Snack row) is not part of
+ *  the meal, whatever hour it was eaten at, so it never makes the meal smaller. */
 export function eatenAtMeal(rows: EatenToday[], meal: NamedMeal): number {
-  return Math.round(rows.filter((r) => r.meal === meal).reduce((s, r) => s + r.calories, 0));
+  return Math.round(rows.filter((r) => r.meal === meal && !isSnackRow(r.foodIds)).reduce((s, r) => s + r.calories, 0));
 }
 
 /**

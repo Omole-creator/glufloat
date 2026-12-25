@@ -31,7 +31,6 @@ import VarietyNudge from "@/components/VarietyNudge";
 import MonthReport from "@/components/MonthReport";
 import TodaysMeal from "@/components/TodaysMeal";
 import DashboardSnapshot from "@/components/DashboardSnapshot";
-import TodaysExtras from "@/components/TodaysExtras";
 import SugarCard from "@/components/SugarCard";
 import SugarTargetsAsk from "@/components/SugarTargetsAsk";
 import SugarTargetsForm from "@/components/SugarTargetsForm";
@@ -1067,7 +1066,7 @@ export default function AppPage() {
                     aria-pressed={progress === p}
                     onClick={() => setProgress(p)}
                     className={`flex items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-3 text-[15px] font-bold transition-colors ${
-                      progress === p ? "bg-brand text-white" : p ? "bg-leaf-deep text-white" : "text-ink-soft"
+                      progress === p ? "bg-brand text-white" : "text-ink-soft hover:text-ink"
                     }`}
                   >
                     {p ? "My progress" : "Today\u2019s meals"}
@@ -1111,7 +1110,6 @@ export default function AppPage() {
                   onOpenDetails={() => selectTab("personalize")}
                   openMeal={openMeal}
                   personalize={canUseGoalPersonalization(access)}
-                  extras={(mealCalories) => <TodaysExtras show={canUseGoalPersonalization(access)} mealCalories={mealCalories} />}
                 />
               </div>
 
@@ -1121,9 +1119,6 @@ export default function AppPage() {
               {access.status === "subscribed" && !hospital && !premiumOnly && (
                 <UpgradeNudge tier={access.tier} creator={creator} withEmail={withEmail} urls={PAYSTACK_URLS} />
               )}
-
-              {/* The extras live INSIDE the blue meal card now, behind one
-                  button (founder, 2026-12-05), passed as its `extras` prop. */}
 
               {/* Meal reminders, the weigh-in, the medicine-name and nut-allergy
                   questions and the invite card moved off Today (founder,

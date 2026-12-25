@@ -11,7 +11,7 @@ import {
   nutAllergyNote,
   withNutAllergies,
 } from "../lib/nutAllergy";
-import { isOatPlate, oatNextChoice, planForDay, suggestExtras, swappableFoods, swapInPlate, type PracticeRules } from "../lib/nextMeal";
+import { isOatPlate, oatNextChoice, planForDay, planDaySnacks, swappableFoods, swapInPlate, type PracticeRules } from "../lib/nextMeal";
 import type { NamedMeal } from "../lib/mealtime";
 
 let failed = 0;
@@ -70,9 +70,8 @@ for (const answer of [...NUT_OPTIONS.map((o) => [o.value]), [NUT_ALL]]) {
           check(`${answer}: a swap never brings a nut`, !nut, nut?.id);
         }
         for (const gap of [150, 500, 1200]) {
-          const ex = suggestExtras(gap, day, meal, [], "", new Map(), undefined, undefined, new Map(), leftOut);
-          for (const v of ex?.variants ?? [])
-            for (const o of v.items) check(`${answer} ${meal}: extras are clear`, !blocked.has(o.food.id), o.food.id);
+          for (const o of planDaySnacks({ gap, dayKey: day, meal, leftOut }))
+            check(`${answer} ${meal}: snacks are clear`, !blocked.has(o.food.id), o.food.id);
         }
       }
 }

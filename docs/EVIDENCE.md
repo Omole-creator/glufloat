@@ -1328,3 +1328,27 @@ that says to drink 100ml, so the card said 70g. Now 8.9g. 100ml gave about 9g, b
 the usual 15g to treat a low sugar, so the card now says **about three-quarters of a
 cup (170ml)**, 15.1g (founder, 2026-12-08). Written in clear-instructions.mjs (owner)
 and specifics.mjs so a pipeline run keeps it.
+
+## 25. The day's snacks, and green pear (2026-12-25)
+
+Founder: snacks get their own row under dinner ("Eat anytime"), always closing the day's
+calorie target, with more common snacks.
+
+- **Green pear added**: low, green, one small one (120g), 3 a week. Published values for
+  raw pear sit around 33 to 42 (international tables), the same band and size as apple.
+  Not a Nigerian measurement.
+- **Agbalumo** joined the snacks at its card's size and 2 a week (it was already green, §23).
+- **Orange was asked for and left out**: its card is yellow. The founder's own rule the same
+  day: a snack must be like the others and not raise sugar fast. Every snack is green and low.
+- **Also left out**: grapefruit (clashes with several common medicines, statins and some
+  blood pressure tablets among them) and ube (has to be softened first).
+- **Rules** (planDaySnacks): each food once a day, within its own one-sitting amount; nuts
+  90g a day in all, nuts on plates counted; at most 2 fruits; kidney disease keeps
+  body-building foods at one usual serving; at most 5 snacks in a day, 4 from lunch, 2 from
+  dinner; nothing after dinner; fruit "with a meal or just after it".
+- **Why spread through the day**: the same safe amounts, but not all beside one meal. House
+  judgement; Favour has seen the timings (2026-12-05), not this layout.
+- **Measured, 10 days in a row, about 5,700 days, no kidney disease**, days within 10% of
+  target: under 2,400kcal 99.4 to 100%, 2,400-2,799 98.7%, 2,800-3,199 80.6%, 3,200+ 48.5%.
+  With kidney disease: 99% under 2,000, 88.9% at 2,000-2,399, 60% at 2,400-2,799. The rest
+  end short on purpose: safe food runs out first. Run scripts/day-snacks-test.ts.

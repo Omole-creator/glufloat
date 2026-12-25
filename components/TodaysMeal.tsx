@@ -4,6 +4,7 @@ import { detailsMissing } from "@/lib/detailsDone";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { RefreshCw, ArrowRight, ArrowLeftRight, Sunrise, Sun, Moon, Check, Flame, Route, UserRound, Wheat, ListChecks, Utensils, Plus, ChevronDown, Undo2 } from "lucide-react";
 import FoodIcon from "./FoodIcon";
+import SnackRow from "./SnackRow";
 import { currentMeal, localDayKey, type NamedMeal } from "@/lib/mealtime";
 import { isOatPlate, oatFoodKind, oatNextChoice, oatPlateWith, mealIdeaCalories, mealIdeaCarbs, mealIdeaFoodsForBuilder, ideasFor, isExtraFood, swapInPlate, swappableFoods, type MealIdea } from "@/lib/nextMeal";
 import { writeSwap, shownPlateWithSwap, swapFor } from "@/lib/mealSwapMemory";
@@ -98,23 +99,20 @@ function byMeal(list: PlannedRecord[]): Partial<Record<NamedMeal, PlannedRecord>
 export default function TodaysMeal({
   onOpenDetails,
   personalize = false,
-  extras,
   openMeal,
 }: {
   /** Opens the "My details" tab. */
   onOpenDetails?: () => void;
   /** canUseGoalPersonalization(access) — trial previews it, Basic never sees it. */
   personalize?: boolean;
-  /** The extras, shown inside the card under its buttons (TodaysExtras
-   *  embedded), for the meal of right now only. Handed this plate's kcal so
-   *  the panel can add them up. */
-  extras?: (mealCalories: number) => ReactNode;
   /** Open this meal's tab first (a meal-time reminder, /app?meal=lunch). */
   openMeal?: NamedMeal | null;
 }) {
   // The meal of right now, and the one whose tab is open.
   const [clockMeal, setClockMeal] = useState<NamedMeal | null>(null);
   const [view, setView] = useState<NamedMeal | null>(null);
+  // The Snack row: opening it closes the open meal, and the other way round.
+  const [snackOpen, setSnackOpen] = useState(false);
   const [dayKey, setDayKey] = useState("");
   const [meals, setMeals] = useState<NamedMeal[]>(["breakfast", "lunch", "dinner"]);
   const [plans, setPlans] = useState<Partial<Record<NamedMeal, PlannedMeal>>>({});
@@ -376,7 +374,7 @@ export default function TodaysMeal({
 
   if (!clockMeal || meals.every((m) => !plans[m])) return null;
 
-  /** The open meal: its plate, its buttons and (for the meal of now) the extras. */
+  /** The open meal: its plate and its buttons. */
   const renderOpen = (meal: NamedMeal): ReactNode => {
     const planned = plans[meal];
     if (!planned || planned.idea.foods.length === 0) return null;
@@ -664,10 +662,6 @@ export default function TodaysMeal({
               )}
             </div>
 
-            {/* The extra food for today, folded behind one button (founder,
-                2026-12-05: the green card under the blue one made Today hard to
-                follow). TodaysExtras renders nothing when there is nothing extra. */}
-            {when === "now" && extras?.(mealCalories)}
       </div>
     );
   };
@@ -724,6 +718,7 @@ export default function TodaysMeal({
                   aria-label={`${MEAL_LABEL[m]}, ${status}${chosen[m] ? ", chosen" : ""}`}
                   onClick={() => {
                     setView(isOpen ? null : m);
+                    setSnackOpen(false);
                     setPulseDetails(false);
                   }}
                   className="flex w-full items-center gap-3 px-3.5 py-3.5 text-left sm:px-5"
@@ -776,6 +771,15 @@ export default function TodaysMeal({
               </div>
             );
           })}
+          {/* The day's snacks, their own row (founder, 2026-12-25). */}
+          <SnackRow
+            show={personalize}
+            open={snackOpen}
+            onToggle={() => {
+              setSnackOpen((o) => !o);
+              setView(null);
+            }}
+          />
         </div>
       </div>
     </section>

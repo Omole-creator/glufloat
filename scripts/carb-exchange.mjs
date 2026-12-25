@@ -23,6 +23,7 @@ const carbExchange = {
   watermelon: "six pieces",
   orange: "one medium orange",
   apple: "one small apple",
+  "green-pear": "one small green pear",
   banana: "half of a medium banana",
   mango: "half of a small mango",
   pineapple: "one round slice",

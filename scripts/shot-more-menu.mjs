@@ -8,7 +8,7 @@ for (const l of readFileSync(".env.local", "utf8").split(/\r?\n/)) {
   const m = /^([A-Z0-9_]+)=(.*)$/.exec(l);
   if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, "");
 }
-const BASE = "http://localhost:3000";
+const BASE = process.env.BASE ?? "http://localhost:3000";
 const OUT = "qa-shots";
 mkdirSync(OUT, { recursive: true });
 let failed = 0;
@@ -41,22 +41,21 @@ async function session(width, height) {
   const { page, errors } = await session(375, 812);
   const nav = page.getByRole("navigation", { name: "Dashboard sections" });
   const names = (await nav.getByRole("button").allInnerTexts()).map((t) => t.trim());
-  ok("phone bar: Today, My details, Search, Chat, More", JSON.stringify(names) === JSON.stringify(["Today", "My details", "Search", "Chat", "More"]), JSON.stringify(names));
+  ok("phone bar: Today, Planned, Search, Invite, More", JSON.stringify(names) === JSON.stringify(["Today", "Planned", "Search", "Invite", "More"]), JSON.stringify(names));
   ok("Today has no invite card", (await page.getByText("Invite a friend", { exact: false }).filter({ visible: true }).count()) === 0);
   await page.screenshot({ path: `${OUT}/more-phone-today.png` });
   await nav.getByRole("button", { name: "More" }).click();
   const sheet = page.getByRole("dialog", { name: "More" });
   await sheet.waitFor({ state: "visible" });
   const rows = (await sheet.getByRole("button").allInnerTexts()).map((t) => t.split("\n")[0].trim()).filter(Boolean);
-  ok("More list", ["Check a meal", "Doctor's report", "Invite friends", "Meal reminders", "My plan", "Change password", "Sign out"].every((x) => rows.includes(x)), JSON.stringify(rows));
+  ok("More list", ["My details", "Check a meal", "Doctor's report", "Meal reminders", "My paid plan", "Change password", "Sign out"].every((x) => rows.includes(x)), JSON.stringify(rows));
   await page.screenshot({ path: `${OUT}/more-phone-sheet.png` });
   await page.keyboard.press("Escape");
   await sheet.waitFor({ state: "hidden" });
   ok("Escape closes the More list", true);
   for (const [row, heading, shot] of [
-    ["Invite friends", "Invite friends and earn rewards", "invite"],
     ["Meal reminders", "Meal reminders", "reminders"],
-    ["My plan", "My plan", "plan"],
+    ["My paid plan", "My plan", "plan"],
     ["Change password", "Change password", "password"],
     ["Check a meal", "Check your meal", "check"],
   ]) {
@@ -71,7 +70,8 @@ async function session(width, height) {
     ok(`phone: ${row} opens`, seen);
     await page.screenshot({ path: `${OUT}/more-phone-${shot}.png`, fullPage: true });
   }
-  await nav.getByRole("button", { name: "My details" }).click();
+  await nav.getByRole("button", { name: "More" }).click();
+  await sheet.getByRole("button", { name: /^My details/ }).click();
   await page.waitForTimeout(1500);
   ok("phone: My details opens", (await page.locator("#dashboard-panel > div:not(.hidden)").filter({ visible: true }).count()) > 0);
   await page.screenshot({ path: `${OUT}/more-phone-details.png`, fullPage: true });
@@ -88,7 +88,7 @@ async function session(width, height) {
 // ---- computer ----
 {
   const { page, errors } = await session(1440, 900);
-  for (const name of ["Check a meal", "Doctor's report", "Invite friends", "Meal reminders", "My plan", "Change password"]) {
+  for (const name of ["My details", "Check a meal", "Doctor's report", "Meal reminders", "My paid plan", "Change password"]) {
     const n = await page.getByRole("button", { name }).filter({ visible: true }).count();
     ok(`computer left menu has ${name}`, n === 1, String(n));
   }

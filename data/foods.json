@@ -10598,5 +10598,37 @@
     "potassiumMg": 80,
     "sodiumMg": 10,
     "nutritionSource": "estimated"
+  },
+  {
+    "id": "green-pear",
+    "name": "Green Pear",
+    "aliases": [
+      "green pear",
+      "pear fruit",
+      "foreign pear",
+      "oyinbo pear"
+    ],
+    "category": "fruit",
+    "role": "fruit",
+    "carbLoad": "medium",
+    "gi": "low",
+    "baseVerdict": "green",
+    "portionGuidance": "One small green pear, about 6cm across (120g).",
+    "pairingAdvice": "About 10 groundnuts.",
+    "frequency": "About 3 times a week.",
+    "logicNote": "It raises sugar slowly. Eat it whole with the skin. Do not drink it as juice.",
+    "tags": [
+      "fruit"
+    ],
+    "portionIcon": "whole-fruit",
+    "carbExchange": "one small green pear",
+    "calories": 68,
+    "proteinG": 0.5,
+    "fatG": 0.1,
+    "carbG": 18.2,
+    "fiberG": 3.7,
+    "potassiumMg": 139,
+    "sodiumMg": 1,
+    "nutritionSource": "estimated"
   }
 ]

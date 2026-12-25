@@ -41,6 +41,7 @@ const CROPS = {
   "seasoning-cube": { left: 0.47, top: 0.7, width: 0.3, height: 0.22, pad: true },
   // Fruit measured as itself (founder, 2026-10-08), each counted.
   apple: { left: 0.08, top: 0.28, width: 0.84, height: 0.42, pad: true },
+  "green-pear": { left: 0.43, top: 0.12, width: 0.5, height: 0.78, pad: true },
   mango: { left: 0.27, top: 0.1, width: 0.46, height: 0.8 },
   pineapple: { left: 0.1, top: 0.33, width: 0.85, height: 0.34 },
   jackfruit: { left: 0.1, top: 0.08, width: 0.65, height: 0.84, pad: true },

@@ -275,7 +275,7 @@ async function readPersonalizationProfileFresh(): Promise<PersonalizationProfile
 
 /**
  * A plain, stable string built from a person's own saved profile — the
- * `personalKey` `lib/nextMeal.ts`'s `planForDay()`/`suggestExtras()` fold
+ * `personalKey` `lib/nextMeal.ts`'s `planForDay()`/`planDaySnacks()` fold
  * into their day-position pick, so two different people (or the same
  * person after a real profile change) do not converge on the identical
  * plate purely because they happened to check on the same day. See

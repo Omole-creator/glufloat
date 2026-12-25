@@ -1,10 +1,9 @@
 // Getting back on track after a different meal (co-founder dietitian,
 // 2026-10-23). No server needed. Run after any edit to mealShareFor,
-// plannedMealShare, stillPlannedToday (lib/nextMeal.ts) or lib/mealRecovery.ts.
+// plannedMealShare (lib/nextMeal.ts) or lib/mealRecovery.ts.
 import {
   mealShareFor,
   plannedMealShare,
-  stillPlannedToday,
   ideasFor,
   isExtraFood,
   excludedProteinsFor,
@@ -55,8 +54,6 @@ for (const T of TARGETS) {
   const dinner = mealShareFor(T, 1600, THREE, "dinner");
   check("Ada: dinner stays 600 after a 1,000 lunch", dinner === 600, String(dinner));
   check("Ada: the old budget rule would have said 200", remainingMealCalorieTarget(T, 1600, THREE, "dinner") === 200);
-  check("Ada: still planned before dinner is 600", stillPlannedToday(T, 1600, THREE, "dinner") === 600);
-  check("Ada: nothing planned once dinner is eaten", stillPlannedToday(T, 2200, THREE, "dinner", [], 600) === 0);
 }
 
 // 3. A big meal earlier never makes a later meal smaller, at any size.

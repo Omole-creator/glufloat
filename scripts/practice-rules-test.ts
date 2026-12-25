@@ -2,14 +2,14 @@
 //
 // Glufloat for dietitians: a dietitian's food rules for one patient
 // (lib/nextMeal.ts applyPracticeRules). Run after ANY edit to planForDay,
-// suggestExtras or suggestSnack.
+// or planDaySnacks.
 //   - a left-out food is never on the blue card, at any meal, on any day;
 //   - an eat-more food shows up clearly more often than without the rule;
 //   - the no-repeat rule still holds with rules on;
 //   - a left-out food never comes back as an extra or a snack, even when the
 //     gap is huge and the fallback would otherwise use the full list;
 //   - no rules gives exactly the same plates as before.
-import { planForDay, practiceRuleFoodIds, suggestExtras, suggestSnack, type PracticeRules } from "../lib/nextMeal";
+import { planForDay, practiceRuleFoodIds, planDaySnacks, type PracticeRules } from "../lib/nextMeal";
 import type { NamedMeal } from "../lib/mealtime";
 
 let fails = 0;
@@ -78,9 +78,8 @@ const leftOut = new Set(["walnut", "cashew-nut", "tiger-nut", "coconut"].filter(
 let leaked = 0;
 for (const meal of MEALS)
   for (const day of DAYS.slice(0, 10)) {
-    const ex = suggestExtras(1500, day, meal, [], "p1", new Map(), undefined, undefined, new Map(), leftOut);
-    const sn = suggestSnack(meal, 3000, ex, day, [], "p1", new Map(), new Map(), leftOut);
-    for (const set of [ex, sn]) for (const v of set?.variants ?? []) for (const it of v.items) if (leftOut.has(it.food.id)) leaked++;
+    for (const gap of [300, 1500, 3000])
+      for (const it of planDaySnacks({ gap, dayKey: day, meal, personalKey: "p1", leftOut })) if (leftOut.has(it.food.id)) leaked++;
   }
 check(`extras and snacks never use a left-out food (${[...leftOut].join(", ")})`, leaked === 0, leaked);
 

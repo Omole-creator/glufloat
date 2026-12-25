@@ -449,3 +449,19 @@ body {
 @keyframes number-float { 50% { transform: translateY(-4px); } }
 .number-float { animation: number-float 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .number-float { animation: none; } }
+
+/* Two or more snacks float gently side by side; the one under the pointer lifts. */
+@keyframes snack-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -7px; }
+}
+.snack-float {
+  animation: snack-float 3.6s ease-in-out infinite;
+  transition: scale 0.25s ease;
+}
+@media (hover: hover) {
+  .snack-float:hover { animation-play-state: paused; scale: 1.02; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snack-float { animation: none; }
+}
