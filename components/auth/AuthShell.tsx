@@ -59,7 +59,7 @@ export default function AuthShell({
           <div
             className={`rounded-[28px] ${
               photo
-                ? "bg-white/20 px-3 py-2.5 ring-1 ring-white/70 sm:px-6 sm:py-6"
+                ? "bg-white/20 px-3 py-2.5 ring-1 ring-white/70 sm:px-6 sm:py-6 lg:bg-white lg:shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)]"
                 : "bg-white px-6 py-8 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:px-9 sm:py-10"
             }`}
           >
@@ -71,13 +71,13 @@ export default function AuthShell({
             {eyebrow && (
               <p className="mt-4 text-center text-xs font-bold uppercase tracking-[0.14em] text-brand">{eyebrow}</p>
             )}
-            <h1 className={`${photo ? "text-[22px] lg:text-3xl" : eyebrow ? "mt-1.5 text-[1.75rem]" : "mt-4 text-[1.75rem]"} text-center font-display font-bold leading-tight tracking-tight text-ink`}>
+            <h1 className={`${photo ? "mx-auto w-fit rounded-full bg-white/90 px-4 py-0.5 text-[22px] lg:bg-transparent lg:text-3xl" : eyebrow ? "mt-1.5 text-[1.75rem]" : "mt-4 text-[1.75rem]"} text-center font-display font-bold leading-tight tracking-tight text-ink`}>
               {title}
             </h1>
             {subtitle && <p className={`text-center ${photo ? "mx-auto mt-1 w-fit rounded-2xl bg-white/90 px-3 py-1.5 text-sm font-medium leading-snug text-ink" : "mt-2 text-[15px] leading-relaxed text-ink-soft"}`}>{subtitle}</p>}
             <div className={photo ? "mt-1.5 lg:mt-4" : "mt-7"}>{children}</div>
           </div>
-          <p className={`mt-5 items-center justify-center gap-1.5 text-center text-sm ${photo ? "hidden font-semibold text-ink lg:flex" : "flex text-white/75"}`}>
+          <p className={`mt-5 items-center justify-center gap-1.5 text-center text-sm ${photo ? "hidden font-semibold text-white lg:flex" : "flex text-white/75"}`}>
             <ShieldCheck className="h-4 w-4" /> Built for Nigerian food, checked by dietitians
           </p>
         </div>

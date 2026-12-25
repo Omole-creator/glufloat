@@ -3,7 +3,8 @@ import { getImageProps } from "next/image";
 /**
  * The founder's photo (2026-12-24, "plans page.png") as the whole background
  * of sign-up, log-in and every plan screen. Made by scripts/coat-photos.mjs: a
- * tall crop for phones and a wide one, with empty wall on the left for the
+ * tall crop for phones and a wide one, on our own brand blue (founder,
+ * 2026-12-25: not the brown wall), with empty blue on the left for the
  * form, from 1024px up. The parent must be `relative`; the photo fades into
  * the parent's own colour. She is never captioned as our doctor or dietitian.
  *
@@ -15,8 +16,8 @@ export default function PhotoBackdrop({ band = false }: {
   band?: boolean;
 }) {
   const common = { alt: "", sizes: "100vw", priority: true } as const;
-  const { props: wide } = getImageProps({ ...common, src: "/img/bg-coat-wide.jpg", width: 1920, height: 1200 });
-  const { props: phone } = getImageProps({ ...common, src: "/img/bg-coat-phone.jpg", width: 900, height: 1245 });
+  const { props: wide } = getImageProps({ ...common, src: "/img/bg-blue-coat-wide.jpg", width: 1920, height: 1200 });
+  const { props: phone } = getImageProps({ ...common, src: "/img/bg-blue-coat-phone.jpg", width: 900, height: 1245 });
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       <picture>

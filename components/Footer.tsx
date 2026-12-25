@@ -57,7 +57,7 @@ const COLUMNS: FooterColumn[] = [
 ];
 
 /**
- * The footer (founder's pick from 21st.dev, 2026-12-24) in Glufloat's deep blue
+ * The footer (founder's pick from 21st.dev, 2026-12-24) in Glufloat's brand blue
  * and green. The design is components/ui/beam-wordmark-footer.tsx; the links
  * and the legal line are here, unchanged. The legal line is the founder's own
  * text: it stays in step with /disclaimer.
@@ -71,15 +71,15 @@ export default function Footer() {
       credits={[{ lead: "11 Idris Ogunlaja Drive, Majek,", label: "" }, { lead: "Lagos, Nigeria.", label: "" }]}
       columns={COLUMNS}
       secondFrom={3}
-      background="#071f40"
+      background="#1b5faa"
       ink="#ffffff"
-      muted="#c3d3e6"
-      accent="#6fb0ff"
-      wordTop="#3f8fe8"
-      wordFoot="#0f3d75"
-      secondTop="#46b85e"
-      secondFoot="#17502a"
-      secondLit="#9be8ab"
+      muted="#e1ecf9"
+      accent="#c4e0ff"
+      wordTop="#d7e8ff"
+      wordFoot="#5f9fe6"
+      secondTop="#7ee08f"
+      secondFoot="#3e9b4f"
+      secondLit="#d3ffdb"
       fontSans="var(--font-body), ui-sans-serif, system-ui, sans-serif"
       wordWeight={700}
     >

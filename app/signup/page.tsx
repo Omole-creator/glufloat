@@ -249,7 +249,6 @@ export default function SignUpPage() {
         <SubmitButton compact busy={busy} busyText="Creating your account..." tone="leaf">
           Create account and start
         </SubmitButton>
-        <p className="text-center text-[13px] font-semibold leading-tight text-ink">No card needed · 7 days free · Cancel anytime</p>
 
         {/* A creator's code: a green line after their link, else a folded
             "Have a code?" (components/creator/SignupCode.tsx). */}

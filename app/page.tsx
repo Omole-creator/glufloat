@@ -10,6 +10,7 @@ import DayWalkthrough from "@/components/home/DayWalkthrough";
 import ReportShowcase from "@/components/home/ReportShowcase";
 import ChatGptVideo from "@/components/home/ChatGptVideo";
 import ConsistencyChart from "@/components/home/ConsistencyChart";
+import MissedFood from "@/components/home/MissedFood";
 import FoodStrip from "@/components/home/FoodStrip";
 import FAQ from "@/components/FAQ";
 import { HeroLanding } from "@/components/ui/hero-1";
@@ -168,29 +169,32 @@ export default function Home() {
           </Reveal>
 
           <DayWalkthrough />
+          <MissedFood />
         </div>
       </section>
 
       {/* ============ CHATGPT ============
           The founder's words (approved 2026-12-25). "Often falls short" rests on
           29 of 42 days being over 10% under target; do not make it stronger. */}
-      <section id="chatgpt" className="scroll-mt-24 bg-white pt-20 sm:pt-28">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
-          <Reveal className="text-center lg:text-left">
-            <h2 className="text-balance font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-[2.6rem]">
-              ChatGPT Gave You A Meal Plan. Is It Working?
-            </h2>
-            <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-ink-soft lg:mx-0">
-              ChatGPT&apos;s meal plan can change each time you ask, and it often falls short of the
-              calories you need in a day. Glufloat does the opposite. It plans your meals around your
-              daily calorie target, and shows you what each meal does to your sugar readings.
-            </p>
-            <TrialCta className="group mt-8 inline-flex items-center gap-2 rounded-full bg-leaf px-7 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
-          </Reveal>
-          <div className="mx-auto w-full max-w-md lg:max-w-none">
+      <section id="chatgpt" className="scroll-mt-24 bg-white px-4 pt-16 sm:px-6 sm:pt-24">
+        {/* One tinted card, and the video has no box of its own: it is drawn on
+            the same tint and runs off the card's edge (after superhuman.com). */}
+        <Reveal>
+          <div className="mx-auto grid max-w-6xl items-center overflow-hidden rounded-[32px] bg-[#E8F1FC] lg:grid-cols-[1fr_1.08fr]">
+            <div className="px-6 pt-10 text-center sm:px-10 sm:pt-14 lg:py-14 lg:pl-14 lg:pr-4 lg:text-left">
+              <h2 className="text-balance font-display text-3xl font-bold leading-[1.12] tracking-tight text-ink sm:text-[2.75rem]">
+                ChatGPT Gave You A Meal Plan. <span className="text-brand">Is It Working?</span>
+              </h2>
+              <p className="mx-auto mt-5 max-w-lg text-lg leading-relaxed text-ink-soft lg:mx-0">
+                ChatGPT&apos;s meal plan can change each time you ask, and it often falls short of the
+                calories you need in a day. Glufloat does the opposite. It plans your meals around your
+                daily calorie target, and shows you what each meal does to your sugar readings.
+              </p>
+              <TrialCta className="group mt-8 inline-flex items-center gap-2 rounded-full bg-leaf px-7 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
+            </div>
             <ChatGptVideo />
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* ============ TRY IT (sign-up CTA) ============

@@ -113,7 +113,7 @@ function SignInForm() {
 
 export default function SignInPage() {
   return (
-    <AuthShell photo title="Welcome back" subtitle="Sign in to open your food checks and Check a meal.">
+    <AuthShell photo title="Welcome back">
       {/* useSearchParams needs a Suspense boundary to prerender. */}
       <Suspense fallback={<div className="h-80" />}>
         <SignInForm />

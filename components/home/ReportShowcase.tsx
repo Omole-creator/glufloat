@@ -44,8 +44,8 @@ export default function ReportShowcase() {
             </div>
             <PhoneFrame className="!w-full sm:!w-full">
               <Image
-                src="/img/app-screens/chat-dietitian-1.jpg"
-                alt="The chat with your dietitian inside Glufloat, with example messages"
+                src="/img/app-screens/chat-kidney-stage4.jpg"
+                alt="An example chat inside Glufloat: a woman whose kidney disease is now stage 4 asks her dietitian what to change in her food"
                 fill
                 sizes="(max-width: 1024px) 50vw, 270px"
                 className="object-cover object-top"

@@ -692,10 +692,10 @@ export default function AppPage() {
         <Navbar />
         <main className="relative flex flex-1 items-start justify-center bg-[#f1f3fb] px-4 pb-16 pt-[57vw] lg:min-h-svh lg:justify-start lg:pl-[9%] lg:pt-28">
           <PhotoBackdrop />
-          <div className="relative w-full max-w-md rounded-[28px] bg-white/25 ring-1 ring-white/70 px-4 py-5 text-center shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:p-7">
+          <div className="relative w-full max-w-md rounded-[28px] bg-white/25 lg:bg-white ring-1 ring-white/70 px-4 py-5 text-center shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:p-7">
             {/* Somebody who paid us last month must never be told their free trial
                 is over. `lapsed` is how getAccess tells the two apart. */}
-            <h1 className="font-display text-2xl font-bold text-ink">
+            <h1 className="mx-auto w-fit rounded-full bg-white/90 px-4 py-0.5 font-display text-2xl font-bold text-ink lg:bg-transparent">
               {access.lapsed
                 ? access.previousYearly
                   ? "Your year is over."
@@ -873,7 +873,7 @@ export default function AppPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="pay-now-title"
-              className="relative w-full max-w-md rounded-[28px] bg-white/25 ring-1 ring-white/70 px-4 py-5 text-center shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:p-7"
+              className="relative w-full max-w-md rounded-[28px] bg-white/25 lg:bg-white ring-1 ring-white/70 px-4 py-5 text-center shadow-[0_40px_90px_-40px_rgba(0,0,0,0.6)] sm:p-7"
             >
               <button
                 type="button"
@@ -883,7 +883,7 @@ export default function AppPage() {
               >
                 <X className="h-5 w-5" />
               </button>
-              <h2 id="pay-now-title" className="font-display text-2xl font-bold text-ink">
+              <h2 id="pay-now-title" className="mx-auto w-fit rounded-full bg-white/90 px-4 py-0.5 font-display text-2xl font-bold text-ink">
                 Pay now
               </h2>
               <p className="mx-auto mt-2 w-fit rounded-2xl bg-white/90 px-3 py-1.5 text-sm font-medium leading-snug text-ink">
@@ -945,10 +945,11 @@ export default function AppPage() {
             </div>
             <div className="min-w-0 md:flex-1">
           {/* The levels they have completed, top left, so a finished level is never
-              lost; their plan, top right (founder, 2026-12-25). The greeting and "Eat the food you love, the
+              lost; their plan sits in the
+              middle, and moves to the right once there is a star (founder, 2026-12-25). The greeting and "Eat the food you love, the
               right way" above the meals were taken out (founder, 2026-12-23). */}
           <h1 className="sr-only">Your Glufloat dashboard</h1>
-          <div className="flex items-center justify-between gap-2">
+          <div className={`flex items-center gap-2 ${rewards.data?.level ? "justify-between" : "justify-center"}`}>
             {rewards.on && rewards.data && rewards.data.level > 0 && (
               <button
                 type="button"
@@ -963,7 +964,7 @@ export default function AppPage() {
                 Level {rewards.data.level}
               </button>
             )}
-            <div className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}>
+            <div className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}>
               <Clock className="h-3.5 w-3.5 shrink-0" />
               {badge.label}
             </div>
@@ -1260,7 +1261,7 @@ export default function AppPage() {
               <section aria-label="My plan" className="relative overflow-hidden rounded-[28px] bg-[#f1f3fb] px-3 pb-3 pt-[57%] text-center sm:px-6 sm:pb-6">
                 <PhotoBackdrop band />
                 <div className="relative mx-auto max-w-md rounded-[22px] bg-white/25 ring-1 ring-white/70 px-4 py-5">
-                <h2 className="font-display text-lg font-bold text-ink">My plan</h2>
+                <h2 className="mx-auto w-fit rounded-full bg-white/90 px-4 py-0.5 font-display text-lg font-bold text-ink">My plan</h2>
                 <p className={`mx-auto mt-3 inline-block rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}>{badge.label}</p>
                 {hospital ? (
                   <p className="mt-4 text-sm text-ink-soft">Your diabetes care on Glufloat comes from {hospital.name}.</p>
