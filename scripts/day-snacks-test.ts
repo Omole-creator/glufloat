@@ -140,6 +140,52 @@ for (let d = 1; d <= 28; d++) {
   const max: Record<string, number> = { walnut: 30, "cashew-nut": 30, "peanut-butter": 15, groundnut: 30, cucumber: 150, "garden-egg": 90, "plain-yogurt": 150 };
   for (const o of planDaySnacks({ ...base, dayKey, gap: 1500, conditions: ["kidney_disease"] })) check("kidney: usual serving only", !(o.food.id in max) || o.grams <= max[o.food.id], [o.food.id, o.grams]);
 }
+// "Change this option", tapped 8 times in a row as the app does it: always a new
+// food in the same place, the same number of snacks, inside every safe amount.
+{
+  let grew = 0, taps = 0, off = 0, worst = 0;
+  const seen: number[] = [];
+  const by: Record<string, { n: number; off: number; sum: number }> = {};
+  for (const conditions of [[], ["kidney_disease"]] as Condition[][])
+    for (const gap of [120, 200, 300, 400, 600, 800, 1100, 1500])
+      for (let d = 1; d <= 14; d++) {
+        const inp = { ...base, gap, conditions, dayKey: `2026-10-${String(d).padStart(2, "0")}` };
+        let list = planDaySnacks(inp);
+        const startDiff = Math.abs(list.reduce((s, o) => s + o.calories, 0) - gap);
+        let changed: string[] = [];
+        const foods = new Set(ids(list));
+        for (let t = 0; t < 8 && list.length; t++) {
+          const at = t % list.length, gone = list[at].food.id;
+          const next = planDaySnacks({ ...inp, keep: list.map((o) => ({ id: o.food.id, units: o.units })), changed: new Set(changed), replace: gone });
+          check("change: never fewer snacks", next.length === list.length || (next.length === list.length + 1 && ++grew > 0), [gap, ids(list), ids(next)]);
+          check("change: a new food in the same place", next[at]?.food.id !== gone && !ids(next).includes(gone), [gone, ids(next)]);
+          check("change: the others stay where they are", next.every((o, i) => i === at || i >= list.length || o.food.id === list[i].food.id), [ids(list), ids(next)]);
+          check("change: no food twice", new Set(ids(next)).size === next.length, ids(next));
+          check("change: nuts and fruit within limits", next.reduce((s, o) => s + (NUT_GROUP.has(o.food.id) ? o.grams : 0), 0) <= NUT_DAILY_MAX_G + 0.5 && ids(next).filter((x) => FRUIT.has(x)).length <= 2, ids(next));
+          changed = [...changed.filter((c) => c !== gone && !ids(next).includes(c)), gone];
+          const diff = Math.abs(next.reduce((s, o) => s + o.calories, 0) - gap);
+          const stay = planDaySnacks({ ...inp, keep: next.map((o) => ({ id: o.food.id, units: o.units })), changed: new Set(changed), keepSlack: diff });
+          check("change: it is still there a minute later", ids(stay).join() === ids(next).join(), [ids(next), ids(stay)]);
+          taps++;
+          const k = `${conditions.length ? "kidney " : ""}${gap}`;
+          const B = (by[k] ??= { n: 0, off: 0, sum: 0 });
+          B.n++;
+          B.sum += diff;
+          if (diff > Math.max(90, startDiff + 30)) { B.off++; off++; }
+          worst = Math.max(worst, diff - startDiff);
+          list = next;
+          for (const x of ids(next)) foods.add(x);
+        }
+        seen.push(foods.size);
+      }
+  if (VERBOSE) for (const [k, b] of Object.entries(by)) console.log("change, day needs", k, "kcal: off", ((100 * b.off) / b.n).toFixed(0) + "%", "average kcal from target", Math.round(b.sum / b.n));
+  if (VERBOSE) console.log("taps", taps, "further off the target than before:", off, "one more joined:", grew, "worst extra kcal off:", worst, "different foods in 8 taps, least:", Math.min(...seen));
+  // Past about 800kcal of snacks the safe food runs out, so a change can only fall short.
+  for (const [k, b] of Object.entries(by)) if (Number(k.replace("kidney ", "")) <= 600 || k === "800") check(`change: ${k}kcal days stay on target`, b.off === 0, b);
+  const only = new Set(["walnut", "cashew-nut", "tiger-nut", "coconut", "groundnut", "peanut-butter", "avocado", "plain-yogurt", "garden-egg", "cucumber", "apple", "guava", "green-pear", "agbalumo"]);
+  const one = planDaySnacks({ ...base, gap: 48 + MIN_SNACK_GAP_KCAL, leftOut: only });
+  if (one.length) check("change: nothing else left, the snack stays", ids(planDaySnacks({ ...base, gap: 48 + MIN_SNACK_GAP_KCAL, leftOut: only, keep: one.map((o) => ({ id: o.food.id, units: o.units })), replace: one[0].food.id })).join() === ids(one).join());
+}
 check("snack-only rows are not meals", isSnackRow(["walnut", "guava"]) && !isSnackRow(["oats", "groundnut"]) && !isSnackRow([]));
 check("grams eaten today are read from saved sizes", gramsEatenToday([{ foodIds: ["walnut"], sizes: ["45g"] }]).get("walnut") === 45);
 console.log(failed ? `${failed} failed` : "all passed");

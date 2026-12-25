@@ -2604,6 +2604,12 @@ export interface DaySnackInput {
   plateIds?: ReadonlySet<string>;
   /** The snacks already shown today and not eaten yet, so the list stays put. */
   keep?: { id: string; units: number }[];
+  /** How far off the day the shown list was when it was last changed by hand:
+   *  it is kept at that, never swapped behind the person's back. */
+  keepSlack?: number;
+  /** "Change this option" on this food: another one takes its place in the
+   *  list, the rest stay. Comes back unchanged when no other food is left. */
+  replace?: string;
   /** Foods the person tapped "Change" on today, the latest last. */
   changed?: ReadonlySet<string>;
   /** How many snacks were already eaten today: they count toward the day's most. */
@@ -2621,7 +2627,7 @@ export interface DaySnackInput {
  */
 export function planDaySnacks(input: DaySnackInput): ExtraOption[] {
   const { gap, dayKey, meal, conditions = [], personalKey = "", weekCounts = new Map(), usedToday = new Map() } = input;
-  const { leftOut = new Set(), plateIds = new Set(), keep = [], changed = new Set(), eatenCount = 0 } = input;
+  const { leftOut = new Set(), plateIds = new Set(), keep = [], changed = new Set(), eatenCount = 0, keepSlack = 0, replace } = input;
   const max = Math.min(MAX_DAY_SNACKS[meal], MAX_DAY_SNACKS.breakfast - eatenCount);
   if (!(gap >= MIN_SNACK_GAP_KCAL) || max < 1) return [];
   const capProtein = conditions.includes("kidney_disease");
@@ -2667,7 +2673,68 @@ export function planDaySnacks(input: DaySnackInput): ExtraOption[] {
       if (o) same.push(o);
     }
     if (same.length === kept.length) shown = same;
-    if (shown && Math.abs(total(shown) - gap) <= KEEP_SNACKS_KCAL) return shown;
+    if (!replace && shown && Math.abs(total(shown) - gap) <= KEEP_SNACKS_KCAL + keepSlack) return shown;
+  }
+
+  if (replace) {
+    const at = keep.findIndex((k) => k.id === replace);
+    const old = keep.map((k) => byId.get(k.id));
+    if (at < 0 || old.some((e) => !e)) return shown ?? [];
+    const orderOf = new Map([...changed].map((id, i) => [id, i]));
+    // Foods not turned down today first, then the ones turned down longest ago.
+    const options = pool
+      .filter((e) => e.candidate.id !== replace && !keep.some((k) => k.id === e.candidate.id))
+      .sort((a, b) => (orderOf.get(a.candidate.id) ?? -1) - (orderOf.get(b.candidate.id) ?? -1));
+    const kcalOf = (k: { id: string; units: number }) => {
+      const e = byId.get(k.id)!;
+      return (k.units * (e.food.calories ?? 0)) / e.candidate.baseUnits;
+    };
+    let best: ExtraOption[] | null = null;
+    let bestDiff = Infinity;
+    for (const e of options) {
+      const lists: ExtraOption[][] = [];
+      // The others exactly as they were, the new one sized to what is left.
+      // Then the others made bigger or smaller, still within their safe
+      // amounts, for a new one that cannot fill the place alone.
+      for (const share of [1, 0]) {
+        const rest: ExtraOption[] = [];
+        const others = keep.filter((k) => k.id !== replace);
+        const fresh = share ? null : add([], e, gap / keep.length);
+        if (!share && !fresh) continue;
+        if (fresh) rest.push(fresh);
+        for (const [i, k] of others.entries()) {
+          const want = share ? Math.max(MIN_ADD_KCAL, kcalOf(k)) : (gap - total(rest)) / (others.length - i);
+          const o = add(rest, byId.get(k.id)!, Math.max(MIN_ADD_KCAL, want));
+          if (o) rest.push(o);
+        }
+        if (share) {
+          const o = add(rest, e, Math.max(MIN_ADD_KCAL, gap - total(rest)));
+          if (o) rest.push(o);
+        }
+        if (rest.length !== keep.length) continue;
+        const order = keep.map((k) => (k.id === replace ? e.candidate.id : k.id));
+        lists.push([...rest].sort((a, b) => order.indexOf(a.food.id) - order.indexOf(b.food.id)));
+      }
+      for (const list of lists) {
+        const diff = Math.abs(total(list) - gap);
+        if (diff < bestDiff) {
+          best = list;
+          bestDiff = diff;
+        }
+      }
+      if (bestDiff <= KEEP_SNACKS_KCAL) break;
+    }
+    // No food can fill the place alone: one more joins it, so the day still
+    // reaches its target. The list never gets shorter.
+    if (best && best.length < max && gap - total(best) > KEEP_SNACKS_KCAL) {
+      let more: ExtraOption | null = null;
+      for (const e of options) {
+        const o = add(best, e, gap - total(best));
+        if (o && Math.abs(total(best) + o.calories - gap) < Math.abs(total(best) + (more?.calories ?? 0) - gap)) more = o;
+      }
+      if (more) best = [...best, more];
+    }
+    return best ?? shown ?? [];
   }
 
   const n = pool.length;

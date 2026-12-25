@@ -17,6 +17,10 @@ import { DRAWN_FOODS, DRAWN_SKIP } from "./foodDrawings";
 export interface FoodPhoto {
   alt: string;
   skip?: boolean;
+  /** The picture's own file when it is not `<id>.jpg` (a new picture needs a new name). */
+  file?: string;
+  /** Said on the picture when it holds more than the usual size. */
+  note?: string;
   /** Source, for the record: site and photo id. */
   source: string;
 }
@@ -38,12 +42,14 @@ export const FOOD_PHOTOS: Record<string, FoodPhoto> = {
   mulberry: { alt: "About 13 mulberries in a hand", source: "p 35071181" },
   almond: { alt: "About 20 almonds", source: "u hw8vOPAIZgk" },
   "cashew-fruit": { alt: "One cashew fruit held in a hand", source: "p 34626408" },
-  "garden-egg": { alt: "Three garden eggs held in two hands", source: "p 28930676" },
+  "garden-egg": { file: "garden-egg-3", alt: "Three garden eggs", source: "founder" },
+  "peanut-butter": { alt: "One tablespoon of peanut butter", source: "founder" },
+  "plain-yogurt": { file: "plain-yogurt-cup", alt: "A full cup of plain yogurt", note: "This is a full cup. Fill yours a little over half.", source: "founder" },
   carrot: { alt: "Two carrots on a plate", source: "p 7331977" },
   tomato: { alt: "Three tomatoes", source: "p 6060865" },
   "bell-pepper": { alt: "Two yellow peppers", source: "p 7656864" },
   onion: { alt: "One red onion held in a hand", source: "p 7129162" },
-  cucumber: { alt: "One cucumber", source: "p 18297019" },
+  cucumber: { file: "cucumber-1", alt: "One whole cucumber", source: "founder" },
   strawberry: { alt: "Seven strawberries", source: "p 1350964" },
   "lime-lemon": { alt: "A hand squeezing a lemon into a bowl", source: "p 10432421" },
   ginger: { alt: "Ginger roots", source: "p 10112136" },
@@ -254,6 +260,9 @@ const SERVING_PHOTOS: Record<string, FoodPhoto & { file: string }> = {
   "beef@50": { file: "beef-50g", alt: "One chunk of boiled beef on a plate", source: "founder" },
   "goat-meat@50": { file: "goat-meat-50g", alt: "One chunk of boiled goat meat on a plate", source: "founder" },
   "fish@200": { file: "fish-2-pieces", alt: "Two pieces of grilled fish on a plate", source: "founder" },
+  "cucumber@300": { file: "cucumber-2", alt: "Two whole cucumbers", source: "founder" },
+  "garden-egg@180": { file: "garden-egg-6", alt: "Six garden eggs", source: "founder" },
+  "plain-yogurt@300": { file: "plain-yogurt-cup", alt: "A full cup of plain yogurt", source: "founder" },
   "avocado@150": { file: "avocado-whole", alt: "One whole avocado, cut in half, with its seed", source: "founder" },
 };
 
@@ -267,7 +276,7 @@ export function foodPhotoFor(
   id: string,
 ): (FoodPhoto & { photo: string; drawing?: boolean }) | undefined {
   const p = FOOD_PHOTOS[id];
-  if (p) return { ...p, photo: `/img/food-portions/${id}.jpg` };
+  if (p) return { ...p, photo: `/img/food-portions/${p.file ?? id}.jpg` };
   if (DRAWN_FOODS.includes(id)) {
     return {
       alt: "A drawing of the right amount",

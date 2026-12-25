@@ -22,7 +22,7 @@ import { personalRotationKey } from "./personalizationProfile";
 import { getFood } from "./search";
 import { cleanFoodName } from "./foodName";
 
-/** Fired when "Change" picks another snack. */
+/** Fired when "Change this option" is tapped. */
 export const SNACKS_CHANGED = "gf-snacks-changed";
 
 const KEY = "gf_day_snacks";
@@ -32,6 +32,12 @@ interface Memory {
   keep: { id: string; units: number }[];
   /** Foods tapped away with "Change" today. */
   changed: string[];
+  /** A "Change this option" waiting to be worked out. */
+  replace?: string;
+  /** How far off the target the list was after the last change. */
+  slack?: number;
+  /** The snack that has no other to change to. */
+  noOther?: string;
 }
 
 function readMemory(day: string): Memory {
@@ -52,10 +58,10 @@ function writeMemory(m: Memory) {
   }
 }
 
-/** "Change" on one snack: another food takes its place, the others stay. */
+/** "Change this option" on one snack: another takes its place, the others stay. */
 export function changeSnack(day: string, id: string) {
   const m = readMemory(day);
-  writeMemory({ day, keep: m.keep.filter((k) => k.id !== id), changed: [...m.changed.filter((c) => c !== id), id].slice(-6) });
+  writeMemory({ ...m, replace: id, noOther: undefined });
   window.dispatchEvent(new Event(SNACKS_CHANGED));
 }
 
@@ -67,6 +73,8 @@ export interface TodaysSnacks {
   eaten: { id: string; name: string }[];
   /** The day's meals: what was eaten at them plus the plates still to come. */
   mealsKcal: number;
+  /** Tapped "Change this option", but no other safe snack is left today. */
+  noOther: string | null;
   /** Snacks eaten today plus the ones still to eat. */
   snacksKcal: number;
 }
@@ -103,7 +111,7 @@ export function snacksForDay(env: DayEnv): { pendingKcal: number; snacks: Todays
   }
 
   const memory = readMemory(env.dayKey);
-  const items = planDaySnacks({
+  const input = {
     gap: target - eatenKcal - pendingKcal,
     dayKey: env.dayKey,
     meal: env.clockMeal,
@@ -116,9 +124,24 @@ export function snacksForDay(env: DayEnv): { pendingKcal: number; snacks: Todays
     keep: memory.keep.filter((k) => !used.has(k.id)),
     changed: new Set(memory.changed),
     eatenCount: snackRows.length,
-  });
+    keepSlack: memory.slack ?? 0,
+  };
+  let items = planDaySnacks(input);
+  const swap = memory.replace;
+  if (swap) {
+    delete memory.replace;
+    const next = planDaySnacks({ ...input, keep: items.map((o) => ({ id: o.food.id, units: o.units })), replace: swap });
+    if (next.length > 0 && !next.some((o) => o.food.id === swap)) {
+      items = next;
+      // One turned down earlier that has come round again is no longer turned down.
+      memory.changed = [...memory.changed.filter((c) => c !== swap && !next.some((o) => o.food.id === c)), swap];
+      memory.slack = Math.abs(input.gap - items.reduce((s, o) => s + o.calories, 0));
+    } else if (items.some((o) => o.food.id === swap)) {
+      memory.noOther = swap;
+    }
+  }
   const keep = items.map((o) => ({ id: o.food.id, units: o.units }));
-  if (JSON.stringify(keep) !== JSON.stringify(memory.keep)) writeMemory({ ...memory, keep });
+  if (swap || JSON.stringify(keep) !== JSON.stringify(memory.keep)) writeMemory({ ...memory, keep });
 
   const eaten = snackRows.flatMap((r) => r.foodIds).map((id) => {
     const f = getFood(id);
@@ -129,6 +152,7 @@ export function snacksForDay(env: DayEnv): { pendingKcal: number; snacks: Todays
     snacks: {
       dayKey: env.dayKey,
       items,
+      noOther: memory.noOther ?? null,
       eaten,
       mealsKcal: Math.round(eatenKcal - snackEatenKcal + pendingKcal),
       snacksKcal: Math.round(snackEatenKcal + items.reduce((s, o) => s + o.calories, 0)),

@@ -73,13 +73,20 @@ async function run(width, height, save) {
     ok(`${width}: next snack`, /Snack 2 of/.test(await row.innerText()));
     await row.screenshot({ path: `${OUT}/snack-next-${width}.png` });
   }
+  // Every snack's picture loads.
+  const pics = await row.locator("article img").evaluateAll((l) => l.map((i) => i.getAttribute("src")));
+  for (const src of pics) ok(`${width}: picture loads`, (await page.request.get(new URL(src, BASE).href)).ok(), src);
   const last = before.at(-1);
-  await row.getByRole("button", { name: `Change ${last} for another snack` }).evaluate((b) => b.click()); // floating, so never "still"
+  await row.getByRole("button", { name: `Change this option: ${last}` }).evaluate((b) => b.click()); // floating, so never "still"
   await page.waitForTimeout(2500);
   const after = await names();
   console.log("    after Change:", after.join(", "));
   ok(`${width}: Change took ${last} away`, !after.includes(last));
-  ok(`${width}: Change kept the others`, before.slice(0, -1).every((n) => after.includes(n)));
+  ok(`${width}: Change kept the others, in place`, before.slice(0, -1).every((n, i) => after[i] === n));
+  ok(`${width}: never fewer snacks after a change`, after.length >= before.length, `${before.length} to ${after.length}`);
+  await row.locator("article").last().evaluate((a) => a.scrollIntoView({ inline: "start", block: "center" }));
+  await page.waitForTimeout(600);
+  await row.screenshot({ path: `${OUT}/snack-changed-${width}.png` });
   if (save) {
     const sum = await row.getByText("kcal today").innerText();
     await row.getByRole("button", { name: `Click to save ${after[0]}` }).evaluate((b) => b.click());
@@ -87,7 +94,7 @@ async function run(width, height, save) {
     ok(`${width}: saved one shows a tick`, (await row.getByLabel("Snacks saved today").innerText()).includes(after[0]));
     const left = await names();
     console.log("    left:", left.join(", "));
-    ok(`${width}: the rest stay as they were`, left.join() === after.slice(1).join(), left.join());
+    ok(`${width}: the rest stay as they were`, after.slice(1).every((n, i) => left[i] === n), left.join());
     ok(`${width}: the day's sum does not move`, (await row.getByText("kcal today").innerText()) === sum, sum);
     await row.screenshot({ path: `${OUT}/snack-saved-${width}.png` });
   }

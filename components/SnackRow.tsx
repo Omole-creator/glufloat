@@ -48,12 +48,14 @@ function useTestWait(show: boolean): Date | null {
   return until;
 }
 
-function SnackCard({ item, dayKey, float, delay }: { item: ExtraOption; dayKey: string; float: boolean; delay: number }) {
+function SnackCard({ item, dayKey, noOther, float, delay }: { item: ExtraOption; dayKey: string; noOther: boolean; float: boolean; delay: number }) {
   const [saving, setSaving] = useState(false);
   // A photo of exactly this serving when there is one (a whole avocado).
   const exact = servingPhotoFor(item.food.id, item.grams);
-  const photo = exact ?? foodPhotoFor(item.food.id);
+  const usualPhoto = foodPhotoFor(item.food.id);
+  const photo = exact ?? usualPhoto;
   const right = !!exact || getFood(item.food.id)?.portionGuidance === item.instruction;
+  const note = !exact && item.grams < 300 ? usualPhoto?.note : undefined;
 
   const save = async () => {
     if (saving) return;
@@ -77,7 +79,7 @@ function SnackCard({ item, dayKey, float, delay }: { item: ExtraOption; dayKey: 
       style={float ? { animationDelay: `${delay}ms` } : undefined}
     >
       {/* The picture takes any spare height, so cards of different lengths have no empty middle. */}
-      <div className="relative min-h-32 flex-1 bg-mint">
+      <div className="relative min-h-48 flex-1 bg-mint">
         {photo ? (
           <button
             type="button"
@@ -88,7 +90,7 @@ function SnackCard({ item, dayKey, float, delay }: { item: ExtraOption; dayKey: 
                 alt: photo.alt,
                 title: item.name,
                 size: right ? "The right amount" : "The usual size",
-                how: right ? item.instruction : `${item.instruction} The picture shows the usual size.`,
+                how: note ? `${item.instruction} ${note}` : right ? item.instruction : `${item.instruction} The picture shows the usual size.`,
               })
             }
             className="absolute inset-0"
@@ -104,6 +106,9 @@ function SnackCard({ item, dayKey, float, delay }: { item: ExtraOption; dayKey: 
           </span>
         )}
       </div>
+
+      {/* The picture holds more than this serving: said right under it. */}
+      {note && <p className="bg-mint px-4 py-2 text-xs font-bold leading-snug text-ink">{note}</p>}
 
       <div className="p-4">
         <h4 className="font-display text-xl font-bold leading-tight">{item.name}</h4>
@@ -137,14 +142,20 @@ function SnackCard({ item, dayKey, float, delay }: { item: ExtraOption; dayKey: 
               <Pointer className="h-4 w-4" strokeWidth={2.4} />
             </span>
           </button>
-          <button
-            type="button"
-            onClick={() => changeSnack(dayKey, item.food.id)}
-            aria-label={`Change ${item.name} for another snack`}
-            className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold text-brand hover:bg-mist"
-          >
-            <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden /> Change
-          </button>
+          {noOther ? (
+            <p role="status" className="mt-2.5 text-center text-sm font-semibold leading-snug text-ink-soft">
+              This is the only safe snack left for you today.
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => changeSnack(dayKey, item.food.id)}
+              aria-label={`Change this option: ${item.name}`}
+              className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-bold text-brand hover:bg-mist"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={2.6} aria-hidden /> Change this option
+            </button>
+          )}
         </div>
       </div>
     </article>
@@ -164,11 +175,13 @@ export default function SnackRow({ show, open, onToggle }: { show: boolean; open
   const waitUntil = useTestWait(show);
   const track = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
-  const ids = snacks?.items.map((o) => o.food.id).join() ?? "";
+  // A changed snack stays in view in the same place; only a different number of
+  // snacks (one was saved) goes back to the first card.
+  const count = snacks?.items.length ?? 0;
   useEffect(() => {
     setAt(0);
     track.current?.scrollTo({ left: 0 });
-  }, [ids]);
+  }, [count]);
 
   if (!snacks || (snacks.items.length === 0 && snacks.eaten.length === 0)) return null;
   const { items, eaten } = snacks;
@@ -266,8 +279,8 @@ export default function SnackRow({ show, open, onToggle }: { show: boolean; open
               className={`mt-2 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-3.5 px-3.5 pb-6 pt-3 [scrollbar-width:none] sm:scroll-px-5 sm:px-5 [&::-webkit-scrollbar]:hidden ${many ? "" : "justify-center"}`}
             >
               {items.map((o, i) => (
-                <div key={o.food.id} className={`shrink-0 snap-start ${many ? "w-[82%] sm:w-[17rem]" : "w-full max-w-sm"}`}>
-                  <SnackCard item={o} dayKey={snacks.dayKey} float={many} delay={i * 450} />
+                <div key={i} className={`shrink-0 snap-start ${many ? "w-[82%] sm:w-[17rem]" : "w-full max-w-sm"}`}>
+                  <SnackCard key={o.food.id} item={o} dayKey={snacks.dayKey} noOther={snacks.noOther === o.food.id} float={many} delay={i * 450} />
                 </div>
               ))}
             </div>
