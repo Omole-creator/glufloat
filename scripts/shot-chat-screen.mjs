@@ -1,4 +1,4 @@
-// Takes the home page's chat picture (public/img/app-screens/chat-kidney-stage4.jpg)
+// Takes the home page's chat picture (public/img/app-screens/chat-kidney-advice.jpg)
 // from the REAL chat screen, signed in as the QA account. The chat's own API is
 // answered here with example messages, so nothing is read from, or sent to, a
 // real dietitian. Server on :3000. After a change to the chat, run it again and
@@ -16,12 +16,12 @@ const BASE = process.env.BASE ?? "http://localhost:3000";
 // numbers and no promise that a food is safe: the dietitian asks for the result.
 const MSG = [
   { mine: true, at: [9, 2], body: "My kidney disease is now stage 4. What should I change in my food?" },
-  { mine: false, at: [9, 10], body: "Salt, fish and meat matter even more now." },
+  { mine: false, at: [9, 10], body: "Eat less salt. We may also need to cut down your fish and meat." },
   { mine: true, at: [9, 12], body: "Can I use salt substitute?" },
-  { mine: false, at: [9, 15], body: "Please don't. Many have potassium, which is risky for weak kidneys. What was yours in your last test?" },
+  { mine: false, at: [9, 15], body: "Please don't. Many have potassium, which is risky for weak kidneys. What was your potassium in your last blood test?" },
 ];
 const b = await chromium.launch();
-const p = await b.newPage({ viewport: { width: 360, height: 1022 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const p = await b.newPage({ viewport: { width: 393, height: 1093 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 await p.route("**/api/track*", (r) => r.fulfill({ status: 204 }));
 await p.route("**/rest/v1/usage_events*", (r) => r.fulfill({ status: 201, body: "" }));
 await p.route("**/api/chat*", (r) => {
@@ -45,5 +45,5 @@ await p.waitForTimeout(2500);
 // The chat card itself, tall enough to fill the phone outline (640:1385).
 const card = await p.getByText("Anything urgent?").locator("xpath=ancestor::div[contains(@class,'rounded-3xl')][1]").boundingBox();
 const shot = await p.screenshot({ clip: { ...card, height: (card.width * 1385) / 640 } });
-await sharp(shot).jpeg({ quality: 86 }).toFile("public/img/app-screens/chat-kidney-stage4.jpg");
+await sharp(shot).jpeg({ quality: 86 }).toFile("public/img/app-screens/chat-kidney-advice.jpg");
 await b.close();
