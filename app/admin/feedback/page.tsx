@@ -3,7 +3,7 @@ import { isAdmin } from "@/lib/adminSession";
 import { createAdminClient } from "@/lib/supabase/server";
 import { whatsappNumber } from "@/lib/hospitalServer";
 import { isInternalEmail } from "@/lib/internalAccounts";
-import { ENDED_REASONS, isEndedReason, type EndedReason } from "@/lib/feedback";
+import { ENDED_REASONS, PAID_QUESTION, PAID_REASON, isEndedReason, type EndedReason } from "@/lib/feedback";
 import AdminLogin from "../AdminLogin";
 import AdminShell from "../AdminShell";
 import AdminCard from "../AdminCard";
@@ -57,8 +57,11 @@ export default async function FeedbackPage() {
   return (
     <AdminShell title="Feedback" icon={icon} subtitle="What members tell us. Newest first, done ones last.">
       <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
-        <AdminCard title="From the feedback box">{list(rows.filter((r) => r.kind === "feedback"), "No feedback yet.")}</AdminCard>
+        <AdminCard title="From the feedback box">{list(rows.filter((r) => r.kind === "feedback" && r.reason !== PAID_REASON), "No feedback yet.")}</AdminCard>
         <div className="space-y-4">
+          <AdminCard title={PAID_QUESTION} sub="Asked once, right after somebody pays">
+            {list(rows.filter((r) => r.reason === PAID_REASON), "No answers yet.")}
+          </AdminCard>
           <AdminCard title="Why they have not subscribed" sub="One-tap answers from the access has ended email">
             <BarList
               rows={(Object.keys(ENDED_REASONS) as EndedReason[]).map((k) => ({ label: ENDED_REASONS[k], value: ended.filter((r) => r.reason === k).length })).filter((r) => r.value > 0)}

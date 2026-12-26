@@ -825,7 +825,7 @@ export default function AppPage() {
   return (
     <>
       <Navbar />
-      <FeedbackPopup />
+      <FeedbackPopup paying={access.status === "subscribed" && !access.hospital} />
       <ToastHost />
       <MeasureGuide />
 

@@ -12,3 +12,13 @@ export const isEndedReason = (v: unknown): v is EndedReason => typeof v === "str
 /** The one-tap answers open this page. */
 export const TELL_US_PATH = "/tell-us";
 export const FEEDBACK_MAX = 2000;
+
+/**
+ * "What nearly stopped you from paying?" (founder, 2026-12-26): asked once per
+ * account, when somebody opens /app within a week of a payment. Kept as a
+ * 'feedback' row with this reason, so no new table or SQL was needed.
+ */
+export const PAID_REASON = "after_payment";
+export const PAID_QUESTION = "What nearly stopped you from paying?";
+export const PAID_NOTHING = "Nothing stopped me";
+export const PAID_ASK_DAYS = 7;
