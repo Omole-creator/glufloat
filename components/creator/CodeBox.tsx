@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { BadgeCheck, Ticket } from "lucide-react";
+import { BadgeCheck, Gift, Ticket } from "lucide-react";
+import { giftLine } from "@/lib/friendGift";
 
 /**
  * The "Have a code?" control. Folded to one small link, because most people
@@ -89,6 +90,16 @@ export function CodeAdded({ code, text, className = "" }: { code: string; text: 
       <span>
         Code {code} added. {text}
       </span>
+    </p>
+  );
+}
+
+/** The same green line for a friend's gift. */
+export function GiftAdded({ from, className = "" }: { from: string | null; className?: string }) {
+  return (
+    <p className={`flex items-start gap-2 rounded-2xl bg-leaf/10 px-3 py-2.5 text-left text-sm font-semibold text-leaf-deep ${className}`}>
+      <Gift aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+      <span>{giftLine(from)}</span>
     </p>
   );
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { INVITE_COOKIE, REFERRAL_DAYS, attachInvite, inviteCodeFor } from "@/lib/referral";
+import { INVITE_NAME_COOKIE } from "@/lib/friendGift";
 import { SITE_URL } from "@/lib/site";
 import { inviteTotals, readyOn, type InviteEarningRow } from "@/lib/inviteEarnings";
 import { maskAccount } from "@/lib/careFees";
@@ -92,7 +93,10 @@ export async function POST() {
   const repAttached = rep ? await attachRepPatient(admin, user.id, rep) : false;
   const res = NextResponse.json({ ok: attached, rep: repAttached });
   // Either way each cookie has done its job on this device.
-  if (inviter) res.cookies.set(INVITE_COOKIE, "", { path: "/", maxAge: 0 });
+  if (inviter) {
+    res.cookies.set(INVITE_COOKIE, "", { path: "/", maxAge: 0 });
+    res.cookies.set(INVITE_NAME_COOKIE, "", { path: "/", maxAge: 0 });
+  }
   if (rep) res.cookies.set(REP_PATIENT_COOKIE, "", { path: "/", maxAge: 0 });
   return res;
 }

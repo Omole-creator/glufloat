@@ -18,6 +18,7 @@
  * The words were approved by the founder. Change them only on their say.
  * Test: npx tsx scripts/member-emails-test.ts
  */
+import { ENDED_REASONS, TELL_US_PATH } from "./feedback";
 import { lagosDay, planDue, trialDaysLeft, trialDue, trialLastDay } from "./renewalReminder";
 import { detailsMissing, type DetailFields } from "./detailsDone";
 
@@ -94,12 +95,15 @@ export interface MemberEmail {
   button: string;
   path: string;
   after: string[];
+  /** One-tap answers under the button (lib/feedback.ts). */
+  askWhy?: boolean;
 }
 
 const ENDED_REST = {
   button: "Choose a plan",
   path: "/app",
-  after: ["Not ready? Reply and tell us what is holding you back. We read every reply.", "Omole from Glufloat"],
+  askWhy: true,
+  after: ["You can also reply to this email. We read every reply.", "Omole from Glufloat"],
 };
 
 export const MEMBER_EMAILS: Record<MemberEmailKind, MemberEmail> = {
@@ -168,6 +172,15 @@ export const MEMBER_EMAILS: Record<MemberEmailKind, MemberEmail> = {
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+const ASK_WHY = "Not ready? Tap what is holding you back:";
+const whyLinks = (siteUrl: string) => Object.entries(ENDED_REASONS).map(([k, label]) => ({ label, url: `${siteUrl}${TELL_US_PATH}?why=${k}` }));
+const askWhyHtml = (siteUrl: string) =>
+  `<p style="margin:0 0 10px;font-weight:bold">${ASK_WHY}</p>\n` +
+  whyLinks(siteUrl)
+    .map((w) => `<p style="margin:0 0 8px"><a href="${w.url}" style="display:block;border:1px solid #c9d6e5;border-radius:12px;padding:12px 16px;color:#1b5faa;text-decoration:none;font-weight:bold">${esc(w.label)}</a></p>`)
+    .join("\n") +
+  `\n<p style="margin:0 0 14px"></p>`;
+
 /** The message itself (lib/mailyte.ts puts the frame and the stop link round it). */
 export function composeMemberEmail(kind: MemberEmailKind, siteUrl: string, nameTag: string): { subject: string; body: string; text: string } {
   const e = MEMBER_EMAILS[kind];
@@ -176,7 +189,8 @@ export function composeMemberEmail(kind: MemberEmailKind, siteUrl: string, nameT
   const body =
     e.before.map(para).join("\n") +
     `\n<p style="margin:22px 0"><a href="${url}" style="display:inline-block;background:#3e9b4f;color:#ffffff;padding:14px 26px;border-radius:999px;text-decoration:none;font-weight:bold">${esc(e.button)}</a></p>\n` +
+    (e.askWhy ? askWhyHtml(siteUrl) + "\n" : "") +
     e.after.map(para).join("\n");
-  const text = [...e.before, `${e.button}: ${url}`, ...e.after].join("\n\n").split("{name}").join(nameTag);
+  const text = [...e.before, `${e.button}: ${url}`, ...(e.askWhy ? [ASK_WHY, ...whyLinks(siteUrl).map((w) => `${w.label}: ${w.url}`)] : []), ...e.after].join("\n\n").split("{name}").join(nameTag);
   return { subject: e.subject, body, text };
 }

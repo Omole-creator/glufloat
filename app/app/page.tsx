@@ -48,6 +48,7 @@ import CreatorCodeToday from "@/components/creator/CreatorCodeToday";
 import CodeBox from "@/components/creator/CodeBox";
 import UpgradeNudge from "@/components/UpgradeNudge";
 import { addCode, payWithCode, useCreator } from "@/lib/creatorClient";
+import { giftOwner } from "@/lib/friendGift";
 import WeighInReminder from "@/components/WeighInReminder";
 import MedicineNamePrompt from "@/components/MedicineNamePrompt";
 import NutAllergyPrompt from "@/components/NutAllergyPrompt";
@@ -606,6 +607,11 @@ export default function AppPage() {
                 Code {creator.code}: 20% off. {creator.discountLeft === 1 ? "This is your last month at this price." : `You have ${creator.discountLeft} months left at this price.`}
               </p>
             )}
+            {creator?.gift && (
+              <p className="mt-5 rounded-2xl bg-white/90 px-3 py-2.5 text-sm font-semibold text-leaf-deep">
+                {giftOwner(creator.gift.from)} gift: 20% off your first month.{showYearly ? " It is on the monthly plans." : ""}
+              </p>
+            )}
             {creator?.prices && showYearly && creator.code && (
               <p className="mt-5 text-sm text-ink-soft">Your 20% off with code {creator.code} is on the monthly plans.</p>
             )}
@@ -833,7 +839,7 @@ export default function AppPage() {
               onClick={() => payWithCode(renewTier)}
               className="font-semibold underline hover:text-brand-deep"
             >
-              Renew for {nairaLabel(creator.prices[renewTier])} (20% off with your code) to keep Glufloat.
+              Renew for {nairaLabel(creator.prices[renewTier])} (20% off{creator.code ? " with your code" : ""}) to keep Glufloat.
             </button>
           ) : (
             <a href={renewUrl} className="underline hover:text-brand-deep">
@@ -1007,9 +1013,22 @@ export default function AppPage() {
                   <>
                     {" "}
                     To get meals in line with your daily calorie target and chat with {doctor.nurse ? "our dietitian" : "your doctor"}, subscribe to Glufloat Premium.{" "}
-                    <a href={withEmail(PAYSTACK_URLS.dietitian)} className="font-semibold text-brand underline hover:text-brand-deep">
-                      Subscribe to Premium ({nairaLabel(TIER_AMOUNTS.dietitian)} a month)
-                    </a>
+                    {creator?.gift && creator.prices ? (
+                      // A friend's gift: the first month at 20% off, on our own checkout.
+                      <button
+                        type="button"
+                        onClick={async () => setCodePayErr((await payWithCode("dietitian")) ?? "")}
+                        className="font-semibold text-brand underline hover:text-brand-deep"
+                      >
+                        Subscribe to Premium ({nairaLabel(creator.prices.dietitian)} for your first month, 20% off from{" "}
+                        {creator.gift.from ?? "your friend"})
+                      </button>
+                    ) : (
+                      <a href={withEmail(PAYSTACK_URLS.dietitian)} className="font-semibold text-brand underline hover:text-brand-deep">
+                        Subscribe to Premium ({nairaLabel(TIER_AMOUNTS.dietitian)} a month)
+                      </a>
+                    )}
+                    {codePayErr && <span className="mt-1 block font-semibold text-verdict-red">{codePayErr}</span>}
                   </>
                 )}
               </span>

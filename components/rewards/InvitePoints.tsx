@@ -37,6 +37,7 @@ export default function InvitePoints({ link, copied, onCopy, message }: { link: 
         {copied ? "Copied" : "Copy my invite link"}
       </button>
       <p className="mt-3 break-all rounded-xl bg-mist px-3 py-2 text-center text-sm text-ink-soft">{link}</p>
+      <p className="mt-4 text-[15px] text-ink">Your friend gets 7 days free, then 20% off their first month. They will see your first name.</p>
       <p className="mt-4 text-[15px] font-semibold text-ink">
         {friends === 0 ? "No friend has earned you points yet." : `${friends} ${friends === 1 ? "friend has" : "friends have"} earned you ${friends * POINTS.friend} points.`}
       </p>

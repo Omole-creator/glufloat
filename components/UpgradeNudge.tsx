@@ -92,7 +92,7 @@ export default function UpgradeNudge({
             }}
             className="mt-1 inline-flex items-center gap-1 font-semibold text-brand underline hover:text-brand-deep"
           >
-            {action}, 20% off with your code <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+            {action}, 20% off{creator?.code ? " with your code" : ""} <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
           </button>
         ) : (
           <a

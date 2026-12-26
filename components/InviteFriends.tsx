@@ -82,7 +82,7 @@ export default function InviteFriends({ active }: { active: boolean }) {
   }
 
   const ex = inviteExampleKobo();
-  const message = `I use Glufloat to know which Nigerian foods are good for my sugar. Try it free for 7 days: ${info.link}`;
+  const message = `I use Glufloat to know which Nigerian foods are good for my sugar. Try it free for 7 days, then get 20% off your first month: ${info.link}`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(info.link);
@@ -157,6 +157,7 @@ export default function InviteFriends({ active }: { active: boolean }) {
           </button>
         </div>
         <p className="relative mt-3 break-all rounded-xl bg-mist px-3 py-2 text-center text-xs text-ink-soft">{info.link}</p>
+        <p className="relative mt-3 text-sm text-ink-soft">Your friend gets 7 days free, then 20% off their first month. They will see your first name.</p>
 
         {!info.cash && info.daysEarned > 0 && (
           <p className="relative mt-4 rounded-2xl bg-mint px-4 py-2.5 text-sm font-semibold text-leaf-deep ring-1 ring-inset ring-leaf/20">

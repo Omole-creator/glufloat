@@ -20,6 +20,7 @@ import {
   Megaphone,
   BadgePercent,
   Trophy,
+  MessageSquareText,
 } from "lucide-react";
 
 /**
@@ -55,6 +56,7 @@ const GROUPS = [
       { href: "/admin/creators", label: "Creators", icon: Megaphone },
       { href: "/admin/creator-partners", label: "Creator partners", icon: BadgePercent },
       { href: "/admin/email", label: "Email", icon: Mail },
+      { href: "/admin/feedback", label: "Feedback", icon: MessageSquareText },
     ],
   },
   {

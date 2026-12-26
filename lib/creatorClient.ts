@@ -7,6 +7,8 @@
  */
 import { useEffect, useState } from "react";
 import type { Tier } from "@/lib/pricing";
+import { attachInviteOnce } from "@/lib/useInviteAttach";
+import { INVITE_NAME_COOKIE } from "@/lib/friendGift";
 
 /** A code typed at sign-up, waiting for the account to exist. */
 const K_TYPED = "gf_creator_code";
@@ -18,6 +20,7 @@ export type CreatorState = {
   paymentsSoFar: number;
   discountLeft: number;
   prices: Record<Tier, number> | null;
+  gift: { from: string | null } | null;
 };
 
 /** The code from a creator's link on this device (display only; the server keeps its own copy). */
@@ -25,6 +28,15 @@ export function linkCode(): string | null {
   if (typeof document === "undefined") return null;
   const m = document.cookie.match(/(?:^|;\s*)gf_crt_code=([A-Z0-9]{3,20})/);
   return m ? m[1] : null;
+}
+
+/** Who invited this phone, from /i/<code> (display only). undefined = nobody. */
+export function linkGift(): { from: string | null } | undefined {
+  if (typeof document === "undefined") return undefined;
+  const m = document.cookie.match(new RegExp(`(?:^|;\\s*)${INVITE_NAME_COOKIE}=([^;]+)`));
+  if (!m) return undefined;
+  const name = decodeURIComponent(m[1]);
+  return { from: name === "-" ? null : name };
 }
 
 export function saveTypedCode(code: string): void {
@@ -73,6 +85,8 @@ async function load(): Promise<CreatorState | null> {
     clearTypedCode();
   }
   await fetch("/api/creator", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
+  // A friend's invite must be tied before asking about the gift, or the first visit shows full prices.
+  await attachInviteOnce();
   const r = await fetch("/api/creator").catch(() => null);
   const j = r && r.ok ? await r.json().catch(() => null) : null;
   if (!j?.ready) return null;

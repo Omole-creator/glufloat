@@ -1,6 +1,6 @@
 "use client";
 
-import CodeBox, { CodeAdded } from "./CodeBox";
+import CodeBox, { CodeAdded, GiftAdded } from "./CodeBox";
 import { addCode, type CreatorState } from "@/lib/creatorClient";
 
 /**
@@ -12,6 +12,7 @@ export default function CreatorCodeToday({ creator, trial }: { creator: CreatorS
   if (!trial || !creator) return null;
   if (creator.code)
     return <CodeAdded code={creator.code} text="You get 20% off your first 3 months when your free week ends." />;
+  if (creator.gift) return <GiftAdded from={creator.gift.from} />;
   if (!creator.canAdd) return null;
   return (
     <div className="rounded-2xl border border-line bg-white px-4 py-3 shadow-sm">

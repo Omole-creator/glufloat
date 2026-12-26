@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/adminFetch";
 
 /**
  * How each blog post is actually doing.
@@ -55,10 +56,16 @@ const empty = (slug: string): PostStats => ({
 export async function getBlogStats(): Promise<BlogStats> {
   const admin = createAdminClient();
 
-  const [{ data: events }, { data: profiles }, { data: subs }] = await Promise.all([
-    admin.from("post_events").select("slug,event,visitor"),
-    admin.from("profiles").select("id,source_post,trial_start"),
-    admin.from("subscriptions").select("user_id,status,current_period_end"),
+  // Every row, in pages: a plain select stops at 1,000 and says nothing, which
+  // froze the reader count from November until 2026-12-26.
+  const [{ rows: events }, { rows: profiles }, { rows: subs }] = await Promise.all([
+    fetchAll<{ slug: string; event: string; visitor: string }>(() => admin.from("post_events").select("slug,event,visitor").order("id")),
+    fetchAll<{ id: string; source_post: string | null; trial_start: string | null }>(() =>
+      admin.from("profiles").select("id,source_post,trial_start").order("id"),
+    ),
+    fetchAll<{ user_id: string; status: string; current_period_end: string | null }>(() =>
+      admin.from("subscriptions").select("user_id,status,current_period_end").order("user_id"),
+    ),
   ]);
 
   const byPost = new Map<string, PostStats>();

@@ -41,7 +41,7 @@ export const RESERVED_CODES = new Set(
     // pages and routes under app/
     "about", "account", "admin", "agent", "api", "app", "blog", "c", "contact", "creator", "d", "dietitians",
     "disclaimer", "doctors", "forgot-password", "hospital", "hospitals", "i", "inbox", "j", "p", "privacy", "r",
-    "reset-password", "manifest", "robots", "signin", "signup", "sitemap", "terms", "trial", "unlock", "favicon",
+    "reset-password", "manifest", "robots", "signin", "signup", "sitemap", "tell-us", "terms", "trial", "unlock", "favicon",
     // files and folders under public/
     "creators", "img", "video", "llms", "logo-full", "logo-mark", "sw", "icon", "apple-touch-icon",
     // words that would read as ours

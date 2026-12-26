@@ -317,3 +317,5 @@ month; Send 500 emails a day; Mail up to 5 mailboxes.
 **#48 `sugar-targets-emails-schema.sql`**: `profiles.sugar_targets` (a person's before-meal and after-meal targets) and `member_emails` (one row per person per day for the automatic 7am emails; its primary key is the one-a-day lock). Until it runs, targets stay on the phone and no automatic email is sent. **Run by the founder 2026-12-23.**
 
 **#49 `rewards-schema.sql`**: points and rewards (`reward_devices`, `reward_prefs`, `reward_claims`, `hospitals.rewards_cash`, and the `rewards` switch in `app_settings`, OFF to begin with). Running it changes nothing for members: turn the rewards on in Admin > Rewards. Until it runs, that page says "waiting for the database update". **Run by the founder 2026-12-24.**
+
+**#50 `feedback-invites-schema.sql`**: `member_feedback` (the feedback box and the one-tap answers in the "access has ended" email, read in Admin > Feedback) and `invite_link_visits` (one row per phone per inviter). Until it runs, feedback is emailed to glufloat@gmail.com instead and "Links opened" shows a dash.

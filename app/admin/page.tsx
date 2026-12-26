@@ -22,6 +22,7 @@ import { readingHealth, readingVerdict } from "@/lib/glucosePattern";
 import { TRIAL_DAYS } from "@/lib/trial";
 import { isInternalEmail } from "@/lib/internalAccounts";
 import { fetchAll } from "@/lib/adminFetch";
+import { inviteStats } from "@/lib/inviteStats";
 import { displayLabel } from "@/lib/foodName";
 import { chatStats } from "@/lib/chatChase";
 import { waitLabel } from "@/lib/chat";
@@ -368,6 +369,37 @@ export default async function AdminPage({
   const th = "px-5 py-3 text-[11px] font-bold uppercase tracking-[0.08em] text-ink/50";
   const td = "px-5 py-3 text-ink-soft";
 
+  // Invites from members (lib/inviteStats.ts). Opened links are counted from
+  // the day feedback-invites-schema.sql runs; before that `ok` is false.
+  const [refRows, visitRows, mealTaps] = await Promise.all([
+    fetchAll<{ referred_user_id: string; referrer_user_id: string; created_at: string }>(() =>
+      admin.from("referrals").select("referred_user_id,referrer_user_id,created_at").order("referred_user_id"),
+    ),
+    fetchAll<{ referrer_user_id: string; created_at: string }>(() =>
+      admin.from("invite_link_visits").select("referrer_user_id,created_at").order("id"),
+    ),
+    fetchAll<{ user_id: string; created_at: string }>(() =>
+      admin.from("meal_impressions").select("user_id,created_at").in("action", ["details", "skipped"]).order("id"),
+    ),
+  ]);
+  const inviteUses = new Map<string, string[]>();
+  const used = (id: string | null, at: string) => {
+    if (id) (inviteUses.get(id) ?? inviteUses.set(id, []).get(id)!).push(at);
+  };
+  checksRaw.forEach((c) => used(c.user_id, c.checked_at));
+  allReadings.forEach((r) => used(r.user_id, r.taken_at));
+  U.forEach((u) => (u.event === "check_this_meal" || u.event === "meal_reroll") && used(u.user_id, u.created_at));
+  mealTaps.rows.forEach((t) => used(t.user_id, t.created_at));
+  const invites = inviteStats({
+    visits: visitRows.rows.filter((v) => real(v.referrer_user_id)),
+    referrals: refRows.rows.filter((r) => real(r.referrer_user_id)),
+    joinedAt: new Map(P.map((p) => [p.id, p.created_at])),
+    uses: inviteUses,
+    payers: new Set(Y.flatMap((y) => (y.user_id ? [y.user_id] : []))),
+    inPeriod: (iso) => inPeriod(iso, period),
+  });
+  const nameOf = new Map(P.map((p) => [p.id, p.name || p.email]));
+
   return (
     <AdminShell
       title="Dashboard"
@@ -380,6 +412,7 @@ export default async function AdminPage({
         items={[
           { id: "money", label: "Money" },
           { id: "growth", label: "Growth" },
+          { id: "invites", label: "Invites" },
           { id: "usage", label: "How they use it" },
           { id: "installed", label: "Installed app" },
           { id: "planned", label: "Planned meals" },
@@ -459,6 +492,39 @@ export default async function AdminPage({
             />
           </AdminCard>
         </div>
+      </AdminSection>
+
+      <AdminSection id="invites" title="Invites from members" sub={`Friends who joined in ${period.label}. Links opened are counted since 26 December 2026.`}>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <AdminTile label="Links opened" value={visitRows.ok ? invites.total.opened.toLocaleString() : "—"} sub={visitRows.ok ? "phones, each counted once" : "waiting for the database update"} />
+          <AdminTile label="Signed up" value={invites.total.joined.toLocaleString()} sub="friends who made an account" />
+          <AdminTile label="Used it within 72 hours" value={invites.total.used.toLocaleString()} sub={`${pct(invites.total.used, invites.total.joined)} of those who signed up`} />
+          <AdminTile label="Paid" value={invites.total.paid.toLocaleString()} sub={`${pct(invites.total.paid, invites.total.joined)} of those who signed up`} />
+        </div>
+        {invites.rows.length > 0 && (
+          <div className="mt-4 overflow-x-auto rounded-2xl border border-[#e3e9f1] bg-white">
+            <table className="w-full min-w-[520px] text-left text-sm text-ink">
+              <thead className="text-xs text-ink-soft">
+                <tr>
+                  {["Member", "Opened", "Signed up", "Within 72 hours", "Paid"].map((h) => (
+                    <th key={h} className="px-4 py-3 font-semibold">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#e3e9f1]">
+                {invites.rows.slice(0, 50).map((r) => (
+                  <tr key={r.inviter}>
+                    <td className="px-4 py-3 font-semibold">{nameOf.get(r.inviter) ?? "Unknown"}</td>
+                    <td className="px-4 py-3">{r.opened}</td>
+                    <td className="px-4 py-3">{r.joined}</td>
+                    <td className="px-4 py-3">{r.used}</td>
+                    <td className="px-4 py-3">{r.paid}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </AdminSection>
 
       <AdminSection id="usage" title="How they use the app" sub={period.label}>

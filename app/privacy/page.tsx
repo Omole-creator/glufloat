@@ -16,7 +16,7 @@ export default function PrivacyPage() {
     <LegalShell
       eyebrow="The serious part"
       title="Privacy Policy"
-      updated="Last updated: 24 December 2026. Written to follow the Nigeria Data Protection Act 2023 (NDPA). Glufloat is the data controller."
+      updated="Last updated: 26 December 2026. Written to follow the Nigeria Data Protection Act 2023 (NDPA). Glufloat is the data controller."
     >
       <h2>1. Who we are</h2>
       <p>
@@ -63,6 +63,10 @@ export default function PrivacyPage() {
           helps us pick better meals and fix what is not working.
         </li>
         <li>
+          Your feedback: what you write in the feedback box, and what you tell
+          us is holding you back.
+        </li>
+        <li>
           Payments: Paystack takes your payment. We receive the amount, the
           date, your email and a payment number. We never see or keep your full
           card number.
@@ -99,6 +103,11 @@ export default function PrivacyPage() {
         person who sent you sees only numbers and money, such as &ldquo;12
         people signed up, 4 paid&rdquo;. They never see your name, your meals
         or your sugar tests.
+      </p>
+      <p>
+        If you send a friend your invite link, anyone who opens it sees your
+        first name, so they know who invited them. They see nothing else about
+        you.
       </p>
 
       <h2>4. How we count blog readers</h2>

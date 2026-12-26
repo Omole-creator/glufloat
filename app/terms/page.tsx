@@ -16,7 +16,7 @@ export default function TermsPage() {
     <LegalShell
       eyebrow="The serious part"
       title="Terms of Use"
-      updated="Last updated: 24 December 2026. These terms are between you and Glufloat (&quot;we&quot;, &quot;us&quot;)."
+      updated="Last updated: 26 December 2026. These terms are between you and Glufloat (&quot;we&quot;, &quot;us&quot;)."
     >
       <p>
         By making an account or using the app, you agree to these terms. If
@@ -81,6 +81,11 @@ export default function TermsPage() {
         <li>
           If you came through a creator&apos;s or a pharmacy&apos;s link or
           code, you get 20% off your first 3 monthly payments.
+        </li>
+        <li>
+          If you joined with a friend&apos;s invite link, you get 20% off your
+          first monthly payment, after your 7 free days. If you also have a
+          creator&apos;s or a pharmacy&apos;s code, you get that offer instead.
         </li>
       </ul>
 

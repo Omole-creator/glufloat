@@ -9,6 +9,7 @@ import { isInternalEmail } from "@/lib/internalAccounts";
 import { paystackFee } from "@/lib/finance";
 import type { Tier } from "@/lib/pricing";
 import { SITE_URL } from "@/lib/site";
+import { firstNameOf } from "@/lib/friendGift";
 import {
   TIER_CREATOR_AMOUNTS,
   creatorPrice,
@@ -127,17 +128,22 @@ export type CreatorStatus = {
   discountLeft: number;
   /** The discounted monthly prices, kobo, when a discount applies. */
   prices: Record<Tier, number> | null;
+  /** A friend's gift (lib/friendGift.ts): 20% off the FIRST payment only. Never beside a code, which gives 3. */
+  gift: { from: string | null } | null;
 };
 
 /** What /app needs: is this person on a code, and do they still get 20% off? */
 export async function creatorStatusFor(admin: SupabaseClient, userId: string): Promise<CreatorStatus | null> {
   try {
     if (!(await creatorsReady(admin))) return null;
-    const [link, pays, rep] = await Promise.all([
+    const [link, pays, rep, ref] = await Promise.all([
       creatorLinkFor(admin, userId),
       admin.from("payments").select("reference", { count: "exact", head: true }).eq("user_id", userId).eq("status", "success"),
       admin.from("rep_patients").select("user_id").eq("user_id", userId).maybeSingle(),
+      admin.from("referrals").select("referrer_user_id").eq("referred_user_id", userId).maybeSingle(),
     ]);
+    // An unread payment count must never look like "has never paid".
+    if (pays.error) return null;
     const paymentsSoFar = pays.count ?? 0;
     let code: string | null = null;
     if (link) {
@@ -145,12 +151,18 @@ export async function creatorStatusFor(admin: SupabaseClient, userId: string): P
       code = (data?.code as string | undefined) ?? null;
     }
     const discount = !!code && creatorPrice("basic", paymentsSoFar) !== null;
+    let gift: CreatorStatus["gift"] = null;
+    if (!code && ref.data && paymentsSoFar === 0) {
+      const { data } = await admin.from("profiles").select("name").eq("id", ref.data.referrer_user_id as string).maybeSingle();
+      gift = { from: firstNameOf(data?.name as string | null) };
+    }
     return {
       code,
+      gift,
       canAdd: !link && paymentsSoFar === 0 && !rep.data,
       paymentsSoFar,
-      discountLeft: code ? Math.max(0, CREATOR_DISCOUNT_PAYMENTS - paymentsSoFar) : 0,
-      prices: discount ? { ...TIER_CREATOR_AMOUNTS } : null,
+      discountLeft: code ? Math.max(0, CREATOR_DISCOUNT_PAYMENTS - paymentsSoFar) : gift ? 1 : 0,
+      prices: discount || gift ? { ...TIER_CREATOR_AMOUNTS } : null,
     };
   } catch {
     return null;
@@ -183,7 +195,7 @@ export async function startCreatorPayment(
       currency: "NGN",
       callback_url: `${SITE_URL}/unlock`,
       channels: ["card", "bank", "ussd", "bank_transfer"],
-      metadata: { kind: "creator_discount", user_id: userId, tier, code: s.code },
+      metadata: { kind: s.gift ? "friend_gift" : "creator_discount", user_id: userId, tier, code: s.code },
     }),
   });
   const j = await res.json().catch(() => null);

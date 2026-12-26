@@ -84,6 +84,8 @@ export default function Navbar() {
     pathname === "/dietitians/paid" ||
     pathname === "/signin" ||
     pathname === "/signup" ||
+    pathname === "/tell-us" ||
+    pathname.startsWith("/i/") ||
     pathname === "/j" ||
     pathname.startsWith("/j/") ||
     pathname.startsWith("/hospital/join/");
