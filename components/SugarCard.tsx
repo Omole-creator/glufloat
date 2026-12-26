@@ -40,7 +40,7 @@ export default function SugarCard({ onSetTargets, onOpenReport }: { onSetTargets
       className="relative scroll-mt-24 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#2f8a42] to-[#256f35] p-5 text-white shadow-[0_20px_46px_-24px_rgba(37,111,53,0.9)]"
     >
       <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
-        <Droplet className="h-4 w-4" aria-hidden /> Your blood sugar
+        <Droplet className="h-4 w-4" aria-hidden /> Your blood sugar target
       </p>
 
       {targets ? (

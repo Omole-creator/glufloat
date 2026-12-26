@@ -943,27 +943,29 @@ export default function AppPage() {
               <DashboardLeftNav tabs={dashboardTabs} active={activeTab} onSelect={selectTab} />
             </div>
             <div className="min-w-0 md:flex-1">
-          {/* The levels they have completed, top left, so a finished level is never
-              lost; their plan sits in the
-              middle, and moves to the right once there is a star (founder, 2026-12-25). The greeting and "Eat the food you love, the
+          {/* The levels they have completed, top left, from "Level 0"; their plan
+              is always top right (founder, 2026-12-26). Level 0 is grey, never
+              red: red means "Better to skip" in this app. The greeting and "Eat the food you love, the
               right way" above the meals were taken out (founder, 2026-12-23). */}
           <h1 className="sr-only">Your Glufloat dashboard</h1>
-          <div className={`flex items-center gap-2 ${rewards.data?.level ? "justify-between" : "justify-center"}`}>
-            {rewards.on && rewards.data && rewards.data.level > 0 && (
+          <div className="flex items-center gap-2">
+            {rewards.on && rewards.data && !rewards.data.blocked && (
               <button
                 type="button"
-                aria-label={`You completed Level ${rewards.data.level}. Open your progress`}
+                aria-label={rewards.data.level ? `You completed Level ${rewards.data.level}. Open your progress` : "Level 0. Open your progress"}
                 onClick={() => {
                   setActiveTab("todaysmeal");
                   setProgress(true);
                 }}
-                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-leaf-deep py-1 pl-2 pr-3 text-xs font-bold text-white transition-colors hover:bg-leaf"
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-2 pr-3 text-xs font-bold transition-colors ${
+                  rewards.data.level ? "bg-leaf-deep text-white hover:bg-leaf" : "bg-white text-ink-soft ring-1 ring-inset ring-line hover:text-ink"
+                }`}
               >
-                <Star className="h-4 w-4 fill-current" aria-hidden />
+                <Star className={`h-4 w-4 ${rewards.data.level ? "fill-current" : ""}`} aria-hidden />
                 Level {rewards.data.level}
               </button>
             )}
-            <div className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}>
+            <div className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}>
               <Clock className="h-3.5 w-3.5 shrink-0" />
               {badge.label}
             </div>

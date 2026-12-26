@@ -146,9 +146,10 @@ async function others() {
   const state = { now: pilot, posts: [] };
   const { page, errors } = await open(1280, state);
   await page.getByRole("button", { name: "My progress" }).click();
-  const mid = await page.getByText("Glufloat Premium: active").first().boundingBox(), top = await page.locator("#dashboard-panel").boundingBox();
-  ok("no level yet: the plan sits in the middle", Math.abs(mid.x + mid.width / 2 - (top.x + top.width / 2)) < 14, [mid, top]);
-  ok("no level yet: no star", (await page.getByRole("button", { name: /^You completed Level/ }).count()) === 0);
+  const plan = await page.getByText("Glufloat Premium: active").first().boundingBox(), top = await page.locator("#dashboard-panel").boundingBox();
+  const zero = await page.getByRole("button", { name: "Level 0. Open your progress" }).boundingBox();
+  ok("no level yet: Level 0 left, the plan right", zero && Math.abs(zero.x - top.x) < 14 && Math.abs(plan.x + plan.width - (top.x + top.width)) < 14, [zero, plan, top]);
+  await page.screenshot({ path: "qa-shots/rw-level0.png" });
   await page.getByText("You complete Level 1 when you earn 300 points.").waitFor({ timeout: 8000 });
   ok("no prizes: the money is never mentioned", (await page.getByText("₦20,000").filter({ visible: true }).count()) === 0 && (await page.getByText("A glucometer or test strips").filter({ visible: true }).count()) === 0);
   await page.screenshot({ path: "qa-shots/rw-desktop.png", fullPage: true });
