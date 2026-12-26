@@ -29,6 +29,7 @@ export type UsageEvent =
   | "installed_iphone"
   | "installed_computer"
   | "targets_skipped" // "Not now" on the blood sugar target questions
+  | "streak_shared" // shared or saved the picture of their streak
   | "eating_now_tap"; // "Eating now? Save it and test your sugar." on Planned meals
 
 /** Fired once a tap that counts as activity is saved (lib/rewardsStore.ts listens). */

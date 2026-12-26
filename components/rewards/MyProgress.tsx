@@ -5,6 +5,7 @@ import { Banknote, CalendarHeart, Check, Droplet, Gift, Trophy } from "lucide-re
 import BankDetailsForm, { type BankOption } from "../BankDetailsForm";
 import { showToast } from "../Toast";
 import BigFlame from "./BigFlame";
+import ShareStreak from "./ShareStreak";
 import { ACTIVE_DAYS_A_WEEK, FRIEND_HOURS, GOAL_POINTS, LEVEL_POINTS, POINTS, REWARD_NAIRA, ROUND_DAYS, TESTS_A_WEEK } from "@/lib/points";
 import { localDayKey } from "@/lib/mealtime";
 import { loadRewards, useRewards, type RewardClaim, type Rewards } from "@/lib/rewardsStore";
@@ -293,7 +294,8 @@ export default function MyProgress({ onInvite }: { onInvite: () => void }) {
         </p>
       </section>
 
-      <section aria-label="My streak" className={`${tile} bg-leaf-deep`}>
+      <section aria-label="My streak" className={`${tile} relative bg-leaf-deep`}>
+        {r.streak >= 7 && <ShareStreak streak={r.streak} look="icon" />}
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[15px] font-semibold text-white/85">My streak</p>

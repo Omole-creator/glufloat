@@ -71,6 +71,20 @@ async function on() {
   ok("on: progress hides the meals", !(await page.locator("#todays-meal").isVisible()));
   ok("on: nothing wider than the phone", (await wide(page)) <= 0, await wide(page));
   await page.screenshot({ path: "qa-shots/rw-progress.png", fullPage: true });
+  const icon = page.getByRole("button", { name: "Share this streak" });
+  await page.waitForFunction(() => !document.querySelector('[aria-label="Share this streak"]')?.disabled, null, { timeout: 15000 });
+  await page.locator('section[aria-label="My streak"]').screenshot({ path: "qa-shots/rw-streak-card.png" });
+  const [dl] = await Promise.all([page.waitForEvent("download"), icon.click()]);
+  await dl.saveAs("qa-shots/rw-streak-picture.png");
+  ok("no share menu: the picture is saved", dl.suggestedFilename() === "glufloat-9-day-streak.png", dl.suggestedFilename());
+  // A phone's share menu, answered here.
+  await page.evaluate(() => {
+    navigator.canShare = () => true;
+    navigator.share = async (d) => void (window.__shared = { text: d.text, type: d.files[0].type, size: d.files[0].size });
+  });
+  await icon.click();
+  const sent = await page.evaluate(() => window.__shared);
+  ok("share menu gets the picture and the invite link", sent?.type === "image/png" && sent.size > 20000 && /9 day streak on Glufloat! Join me: https?:.*\/i\//.test(sent.text), sent);
   await page.getByRole("button", { name: "Hide me from this list" }).click();
   await page.waitForTimeout(500);
   ok("on: hide is sent", state.posts.some((p) => p.action === "hide" && p.hidden === true));
@@ -98,6 +112,7 @@ async function on() {
   await page.getByRole("heading", { name: "Well done!" }).waitFor({ timeout: 5000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: "qa-shots/rw-welldone.png" });
+  ok("an ordinary day has no share button", (await page.getByRole("button", { name: "Share my streak" }).count()) === 0);
   await page.getByRole("button", { name: "Continue" }).click();
   gain(8);
   await saved();
@@ -106,6 +121,9 @@ async function on() {
   const w = structuredClone(state.now); w.round.by.week += 25; state.now = w; gain(25);
   await saved();
   ok("a full week", await page.getByRole("heading", { name: "A full week. Well done!" }).waitFor({ timeout: 5000 }).then(() => true, () => false));
+  ok("a full week can be shared", await page.getByRole("button", { name: "Share my streak" }).isVisible());
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: "qa-shots/rw-week.png" });
   await page.getByRole("button", { name: "Continue" }).click();
   gain(200, { level: 2 });
   await saved();
@@ -150,6 +168,7 @@ async function others() {
   const zero = await page.getByRole("button", { name: "Level 0. Open your progress" }).boundingBox();
   ok("no level yet: Level 0 left, the plan right", zero && Math.abs(zero.x - top.x) < 14 && Math.abs(plan.x + plan.width - (top.x + top.width)) < 14, [zero, plan, top]);
   await page.screenshot({ path: "qa-shots/rw-level0.png" });
+  ok("no streak: no share icon", (await page.getByRole("button", { name: "Share this streak" }).count()) === 0);
   await page.getByText("You complete Level 1 when you earn 300 points.").waitFor({ timeout: 8000 });
   ok("no prizes: the money is never mentioned", (await page.getByText("₦20,000").filter({ visible: true }).count()) === 0 && (await page.getByText("A glucometer or test strips").filter({ visible: true }).count()) === 0);
   await page.screenshot({ path: "qa-shots/rw-desktop.png", fullPage: true });

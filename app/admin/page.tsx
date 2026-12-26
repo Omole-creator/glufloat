@@ -47,6 +47,7 @@ const USAGE_LABEL: Record<string, string> = {
   reading_logged: "Saved a sugar test",
   hba1c_logged: "Saved a 3-month sugar test",
   doctor_report: "Made a doctor's report",
+  streak_shared: "Shared their streak",
   meal_chosen: "Pressed \"Choose this meal\"",
   eating_now_tap: "Pressed \"Eating now?\" on a planned meal",
 };

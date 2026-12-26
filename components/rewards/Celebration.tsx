@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarCheck, Flame, Star, Trophy, type LucideIcon } from "lucide-react";
-import { LEVEL_POINTS } from "@/lib/points";
+import { ACTIVE_DAYS_A_WEEK, LEVEL_POINTS } from "@/lib/points";
 import { POINTS_GAINED, WELL_DONE, type WellDone } from "@/lib/rewardsStore";
 import BigFlame from "./BigFlame";
+import ShareStreak from "./ShareStreak";
 import { showToast } from "../Toast";
 
 const points = (n: number) => `${n} ${n === 1 ? "point" : "points"}`;
@@ -108,6 +109,8 @@ export default function Celebration({ onProgress }: { onProgress: () => void }) 
         <button ref={button} type="button" onClick={() => setShow(null)} className="w-full rounded-full bg-white py-4 text-base font-bold text-leaf-deep">
           Continue
         </button>
+        {/* Big moments only, and never a streak too short to be proud of. */}
+        {show.kind !== "day" && now.streak >= ACTIVE_DAYS_A_WEEK && <ShareStreak streak={now.streak} look="button" />}
         <button
           type="button"
           onClick={() => {
