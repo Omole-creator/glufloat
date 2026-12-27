@@ -106,6 +106,8 @@ export type PatientProfile = {
   ageYears: number | null;
   weightKg: number | null;
   heightCm: number | null;
+  /** They picked an estimate in My details, so no BMI is worked out from it. */
+  heightEstimated: boolean;
   activityLevel: string | null;
   goals: string[];
   conditions: string[];
@@ -130,6 +132,7 @@ export async function patientProfile(admin: SupabaseClient, uid: string): Promis
     ageYears: num(p.age_years),
     weightKg: num(p.weight_kg),
     heightCm: num(p.height_cm),
+    heightEstimated: !!p.height_estimated_at,
     activityLevel: (p.activity_level as string | null) ?? null,
     goals: arr(p.goals),
     conditions: arr(p.conditions),

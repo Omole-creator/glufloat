@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { closeMonth, lastMonth, loadPoints, prizeRights, recordCash, rewardsFor } from "../lib/rewardsServer";
 import { giveMonth } from "../lib/rewardPrizes";
+import { alreadySaved, streaksEndingTonight } from "../lib/mealReminders";
 
 type Row = Record<string, unknown>;
 const HOSPITAL_JOIN = "hospitals(*)";
@@ -199,6 +200,61 @@ void (async () => {
   const subs = g.t.subscriptions.length;
   await giveMonth(client(g), "off", "k4");
   ok("a hospital's patient: nothing written, paid by hand", g.t.subscriptions.length === subs && g.t.clinician_earnings.length === 1);
+
+  // Who gets the streak words in tonight's dinner reminder
+  {
+    const now = Date.now();
+    const ago = (d: number) => new Date(now - d * DAY).toISOString();
+    const ids = ["trial", "paid", "ended", "short", "today", "hosp", "dietdue", "nophone"];
+    const rows = (id: string, days: number[]) => days.map((d, k) => ({ id: `${id}${k}`, user_id: id, checked_at: ago(d), meal: "lunch", food_ids: null }));
+    const world2 = () =>
+      new Db({
+        app_settings: [{ key: "rewards", value: { on: true, start: ago(40) } }],
+        referrals: [], glucose_readings: [], usage_events: [], meal_impressions: [],
+        profiles: ids.map((id) => person(id, { trial_start: id === "trial" ? ago(5) : ago(40) })),
+        // Missed yesterday and the day before: tonight is the 3rd.
+        meal_checks: ids.flatMap((id) => rows(id, id === "short" ? [4, 3] : id === "today" ? [5, 4, 3, 0] : [6, 5, 4, 3])),
+        reward_devices: ids.filter((id) => id !== "nophone").map((id) => ({ device_id: id, user_id: id })),
+        subscriptions: [
+          { user_id: "paid", current_period_end: ago(-5) },
+          { user_id: "ended", current_period_end: ago(1) },
+          { user_id: "short", current_period_end: ago(-5) },
+          { user_id: "today", current_period_end: ago(-5) },
+          { user_id: "nophone", current_period_end: ago(-5) },
+        ],
+        hospitals: [
+          { id: "h", kind: "hospital", status: "active", plan: "care50", access_until: ago(-30) },
+          { id: "d", kind: "dietitian", status: "active", plan: "patient_pays", access_until: ago(-900) },
+        ],
+        hospital_patients: [
+          { user_id: "hosp", hospital_id: "h", status: "active", paid_until: null },
+          { user_id: "dietdue", hospital_id: "d", status: "active", paid_until: ago(1) },
+        ],
+      });
+    const got = await streaksEndingTonight(client(world2()));
+    ok("streak reminder: only people who can open a meal and would lose it tonight", [...got.keys()].sort().join() === "hosp,paid,trial", [...got]);
+    ok("streak reminder: says the real length", got.get("paid") === 4, [...got]);
+    const day = new Date("2027-01-05T11:00:00Z"); // 12pm in Lagos
+  const row = (user_id: string, checked_at: string, over: Row = {}): Row => ({ id: user_id, user_id, checked_at, meal: null, food_ids: null, ...over });
+  const lunches = new Db({
+    meal_checks: [
+      row("lunch", "2027-01-05T10:30:00Z"),
+      row("picked", "2027-01-05T07:00:00Z", { meal: "lunch" }),
+      row("breakfast", "2027-01-05T07:00:00Z"),
+      row("snack", "2027-01-05T10:40:00Z", { food_ids: ["walnut"] }),
+      row("yesterday", "2027-01-04T11:30:00Z", { meal: "lunch" }),
+    ],
+  });
+  ok("lunch reminder: skipped only for a lunch saved today", [...(await alreadySaved(client(lunches), "lunch", day))].sort().join() === "lunch,picked", [...(await alreadySaved(client(lunches), "lunch", day))]);
+  lunches.broken = "meal_checks";
+  ok("lunch reminder: nobody is skipped when the read fails", (await alreadySaved(client(lunches), "lunch", day)).size === 0);
+  const off = world2();
+    off.t.app_settings = [];
+    ok("streak reminder: nobody while rewards are off", (await streaksEndingTonight(client(off))).size === 0);
+    const down = world2();
+    down.broken = "meal_checks";
+    ok("streak reminder: nobody when a table cannot be read", (await streaksEndingTonight(client(down))).size === 0);
+  }
 
   console.log(bad ? `\n${bad} failed` : "\nall ok");
   process.exit(bad ? 1 : 0);

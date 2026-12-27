@@ -91,6 +91,30 @@ async function writeNutAllergies(list: string[] | null): Promise<void> {
   }
 }
 
+const HEIGHT_DEVICE = "gf_height_estimated";
+function readHeightDevice(uid: string): string | null {
+  try {
+    const [who, at] = (localStorage.getItem(HEIGHT_DEVICE) ?? "").split("|");
+    return who === uid && at ? at : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeHeightEstimate(uid: string, at: string | null): Promise<void> {
+  try {
+    if (at) localStorage.setItem(HEIGHT_DEVICE, `${uid}|${at}`);
+    else localStorage.removeItem(HEIGHT_DEVICE);
+  } catch {
+    /* storage blocked */
+  }
+  try {
+    await createClient().from("profiles").update({ height_estimated_at: at }).eq("id", uid);
+  } catch {
+    /* column not there yet */
+  }
+}
+
 /** Save just the nut answer (the card on Today), and tell the page. */
 export async function saveNutAllergies(list: string[]): Promise<void> {
   await writeNutAllergies(list);
@@ -106,6 +130,9 @@ export interface PersonalizationProfile {
   ageYears: number | null;
   weightKg: number | null;
   heightCm: number | null;
+  /** When they picked an estimated height; null for a real one. While it is
+   *  set, no weight status or BMI is shown anywhere (founder, 2026-12-27). */
+  heightEstimatedAt: string | null;
   conditions: Condition[];
   medDosesPerDay: number | null;
   medTimes: MedTime[];
@@ -125,6 +152,7 @@ const EMPTY: PersonalizationProfile = {
   ageYears: null,
   weightKg: null,
   heightCm: null,
+  heightEstimatedAt: null,
   conditions: [],
   medDosesPerDay: null,
   medTimes: [],
@@ -175,14 +203,11 @@ async function readPersonalizationProfileFresh(): Promise<PersonalizationProfile
     // Everything in one read. It used to be three reads (the details, then
     // med_types, then swallows), each on its own so a database missing one
     // migration lost only that field. The step-by-step reads below still run,
-    // but only when this one fails. Every field read below from `oneRead` must
-    // be in this list: nut_allergies was missing, so the answer was only ever
-    // read from the phone it was given on (fixed 2026-11-13).
+    // but only when this one fails. Every column, so a new one is simply missing
+    // until its SQL is run, and can never be left out of a list by mistake.
     const oneRead = await supabase
       .from("profiles")
-      .select(
-        "goals,activity_level,meal_pattern,sex,age_years,weight_kg,height_cm,conditions,med_doses_per_day,med_times,med_relation_to_food,med_types,swallows,nut_allergies",
-      )
+      .select("*")
       .eq("id", user.id)
       .single();
     const fullResult = !oneRead.error
@@ -260,6 +285,8 @@ async function readPersonalizationProfileFresh(): Promise<PersonalizationProfile
       ageYears: typeof data.age_years === "number" ? data.age_years : null,
       weightKg: typeof data.weight_kg === "number" ? data.weight_kg : null,
       heightCm: typeof data.height_cm === "number" ? data.height_cm : null,
+      // The device copy until supabase/height-estimate-schema.sql has been run.
+      heightEstimatedAt: "height_estimated_at" in data ? ((data.height_estimated_at as string | null) ?? null) : readHeightDevice(user.id),
       conditions,
       medDosesPerDay: typeof data.med_doses_per_day === "number" ? data.med_doses_per_day : null,
       medTimes,
@@ -354,6 +381,7 @@ export async function savePersonalizationProfile(p: PersonalizationProfile): Pro
       /* column not there yet */
     }
     await writeNutAllergies(p.nutAllergies);
+    await writeHeightEstimate(user.id, p.heightCm != null ? p.heightEstimatedAt : null);
     if (p.weightKg != null && p.weightKg !== previousWeight) {
       try {
         await supabase.from("weight_history").insert({ weight_kg: p.weightKg });

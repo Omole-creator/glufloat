@@ -21,7 +21,7 @@ function words(w: WellDone): { icon: LucideIcon; title: string; text: string } {
       text: now.prizes ? "You have won ₦20,000. Open My progress to see what happens next." : "That is a big achievement. Keep it up.",
     };
   if (w.kind === "level")
-    return { icon: Star, title: `You completed Level ${now.level}!`, text: `You complete Level ${now.level + 1} when you earn ${LEVEL_POINTS} more points.` };
+    return { icon: Star, title: `You reached Milestone ${now.level}!`, text: `You reach Milestone ${now.level + 1} when you earn ${LEVEL_POINTS} more points.` };
   if (w.kind === "week")
     return { icon: CalendarCheck, title: "A full week. Well done!", text: "You were active on 5 days this week. That is how good habits are made." };
   if (now.streak === 2) return { icon: Flame, title: "Day 2! You came back.", text: `You earned ${points(gained)}. Coming back is the hardest part, and you did it.` };

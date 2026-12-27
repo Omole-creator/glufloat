@@ -217,6 +217,11 @@ correct call answers like `{"due":0,"sent":0}`. It sends each person ONE
 reminder, about 2 hours after they tapped "Start my meal", and only if they
 have not already saved their 2-hour test.
 
+**The streak reminder needs no job of its own.** For anybody whose streak ends
+that night, the dinner send says so instead of its usual second line
+(`lib/mealReminders.ts`). Nobody is reminded of a meal they have already saved
+today. Add `?dry=1` to count them without sending anything.
+
 **d. Check it.** A correct call answers with JSON naming the meal and how many
 devices were reached, and a wrong secret answers 401:
 
@@ -319,3 +324,5 @@ month; Send 500 emails a day; Mail up to 5 mailboxes.
 **#49 `rewards-schema.sql`**: points and rewards (`reward_devices`, `reward_prefs`, `reward_claims`, `hospitals.rewards_cash`, and the `rewards` switch in `app_settings`, OFF to begin with). Running it changes nothing for members: turn the rewards on in Admin > Rewards. Until it runs, that page says "waiting for the database update". **Run by the founder 2026-12-24.**
 
 **#50 `feedback-invites-schema.sql`**: `member_feedback` (the feedback box and the one-tap answers in the "access has ended" email, read in Admin > Feedback) and `invite_link_visits` (one row per phone per inviter). Until it runs, feedback is emailed to glufloat@gmail.com instead and "Links opened" shows a dash.
+
+**#51 `height-estimate-schema.sql`**: marks a height that is an estimate (My details, "I don't know my height"). Until it runs, the mark is kept on the person's own phone, so their care team would still see a BMI.

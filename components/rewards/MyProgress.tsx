@@ -6,7 +6,7 @@ import BankDetailsForm, { type BankOption } from "../BankDetailsForm";
 import { showToast } from "../Toast";
 import BigFlame from "./BigFlame";
 import ShareStreak from "./ShareStreak";
-import { ACTIVE_DAYS_A_WEEK, FRIEND_HOURS, GOAL_POINTS, LEVEL_POINTS, POINTS, REWARD_NAIRA, ROUND_DAYS, TESTS_A_WEEK } from "@/lib/points";
+import { ACTIVE_DAYS_A_WEEK, FRIEND_HOURS, GOAL_POINTS, LEVEL_POINTS, POINTS, REWARD_NAIRA, ROUND_DAYS, TESTS_A_WEEK, streakLine } from "@/lib/points";
 import { localDayKey } from "@/lib/mealtime";
 import { loadRewards, useRewards, type RewardClaim, type Rewards } from "@/lib/rewardsStore";
 
@@ -305,7 +305,7 @@ export default function MyProgress({ onInvite }: { onInvite: () => void }) {
           <BigFlame lit={r.streak > 0} className="h-40 w-auto shrink-0" />
         </div>
         <p className="mt-3 text-base leading-snug">
-          {r.activeToday ? "Today is counted. Well done!" : r.streak ? "Open a meal today to keep your streak." : "Open a meal to start your streak."}
+          {streakLine(r)}
         </p>
         {week && (
           <div className="mt-5 border-t border-white/20 pt-4">
@@ -333,9 +333,9 @@ export default function MyProgress({ onInvite }: { onInvite: () => void }) {
 
       {r.prizes && <Prizes />}
 
-      <section aria-label="My level" className={`${tile} bg-brand`}>
+      <section aria-label="My milestone" className={`${tile} bg-brand`}>
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-display text-xl font-bold">Level {next}</h2>
+          <h2 className="font-display text-xl font-bold">Milestone {next}</h2>
           <p className="text-[15px] font-semibold">
             {r.levelPoints} of {LEVEL_POINTS}
           </p>
@@ -344,7 +344,7 @@ export default function MyProgress({ onInvite }: { onInvite: () => void }) {
           <div className="h-full rounded-full bg-white" style={{ width: `${(r.levelPoints / LEVEL_POINTS) * 100}%` }} />
         </div>
         <p className="mt-3 text-[15px] leading-snug">
-          You complete Level {next} when you earn {LEVEL_POINTS} {r.level ? "more points" : "points"}.
+          You reach Milestone {next} when you earn {LEVEL_POINTS} {r.level ? "more points" : "points"}.
         </p>
       </section>
 

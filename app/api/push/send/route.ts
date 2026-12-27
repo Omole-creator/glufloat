@@ -3,6 +3,7 @@ import webpush from "web-push";
 import type { RequestOptions } from "web-push";
 import { createAdminClient } from "@/lib/supabase/server";
 import { currentMeal, type NamedMeal } from "@/lib/mealtime";
+import { alreadySaved, streaksEndingTonight } from "@/lib/mealReminders";
 
 // web-push needs Node, not the edge runtime, and this must never be cached.
 export const runtime = "nodejs";
@@ -111,32 +112,47 @@ export async function POST(request: Request) {
     body?: string;
   };
   const meal = currentMeal();
-  const payload = JSON.stringify({
-    title: body.title || MEAL_PUSH[meal].title,
-    body: body.body || MEAL_PUSH[meal].body,
-    // Opens that meal's tab on the blue card.
-    url: `/app?meal=${meal}`,
-  });
+  const words = (streak?: number) =>
+    JSON.stringify({
+      title: body.title || MEAL_PUSH[meal].title,
+      body: body.body || (streak ? `Open your dinner today to keep your ${streak}-day streak.` : MEAL_PUSH[meal].body),
+      // Opens that meal's tab on the blue card.
+      url: `/app?meal=${meal}`,
+    });
 
   const admin = createAdminClient();
-  const { data: subs, error } = await admin
+  // The streak reminder changes the words of the dinner reminder, for the few
+  // whose streak ends tonight. It is never an extra one.
+  const dry = new URL(request.url).searchParams.get("dry") === "1";
+  // And nobody is reminded of a meal they have already saved.
+  const [ending, saved] = await Promise.all([
+    meal === "dinner" || dry ? streaksEndingTonight(admin) : new Map<string, number>(),
+    alreadySaved(admin, meal),
+  ]);
+  const { data: all, error } = await admin
     .from("push_subscriptions")
-    .select("id,endpoint,p256dh,auth");
+    .select("id,user_id,endpoint,p256dh,auth");
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  const subs = (all ?? []).filter((s) => !saved.has(s.user_id as string));
+  const skipped = (all?.length ?? 0) - subs.length;
+  // Counts only, nothing sent.
+  const streaks = subs.filter((s) => ending.has(s.user_id as string)).length;
+  if (dry) return NextResponse.json({ meal, dry: true, total: all?.length ?? 0, skipped, endingTonight: ending.size, streaks });
+
   let sent = 0;
   let removed = 0;
   await Promise.all(
-    (subs ?? []).map(async (s) => {
+    subs.map(async (s) => {
       try {
         await webpush.sendNotification(
           {
             endpoint: s.endpoint as string,
             keys: { p256dh: s.p256dh as string, auth: s.auth as string },
           },
-          payload,
+          words(ending.get(s.user_id as string)),
           MEAL_PUSH_OPTIONS,
         );
         sent += 1;
@@ -150,5 +166,5 @@ export async function POST(request: Request) {
     }),
   );
 
-  return NextResponse.json({ meal, total: subs?.length ?? 0, sent, removed });
+  return NextResponse.json({ meal, total: all?.length ?? 0, skipped, sent, removed, streaks });
 }

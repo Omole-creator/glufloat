@@ -61,10 +61,10 @@ async function on() {
   ok("on: the bar", (await names(page)) === "Today,Planned,Search,Invite,More", await names(page));
   ok("on: goal card gone, meals still first", (await page.locator("#weekly-goal").count()) === 0 && (await page.locator("#todays-meal").isVisible()));
   await page.screenshot({ path: "qa-shots/rw-today.png" });
-  const star = page.getByRole("button", { name: "You completed Level 1. Open your progress" });
+  const star = page.getByRole("button", { name: "You reached Milestone 1. Open your progress" });
   const plan = page.getByText("Glufloat Premium: active").first();
   const [sb, pb] = [await star.boundingBox(), await plan.boundingBox()];
-  ok("on: the level star is left, the plan right, one line", sb && pb && sb.x < 30 && sb.x + sb.width < pb.x && pb.x + pb.width > 325 && Math.abs(sb.y - pb.y) < 6, [sb, pb]);
+  ok("on: the milestone star is left, the plan right, one line", sb && pb && sb.x < 30 && sb.x + sb.width < pb.x && pb.x + pb.width > 325 && Math.abs(sb.y - pb.y) < 6, [sb, pb]);
   await star.click();
   await page.getByText("more points to win").waitFor({ timeout: 8000 });
   ok("on: every prize is shown", (await page.getByText("A glucometer or test strips").isVisible()) && (await page.getByText("30 days free").isVisible()));
@@ -127,7 +127,7 @@ async function on() {
   await page.getByRole("button", { name: "Continue" }).click();
   gain(200, { level: 2 });
   await saved();
-  ok("a new level", await page.getByRole("heading", { name: "You completed Level 2!" }).waitFor({ timeout: 5000 }).then(() => true, () => false));
+  ok("a new milestone", await page.getByRole("heading", { name: "You reached Milestone 2!" }).waitFor({ timeout: 5000 }).then(() => true, () => false));
   await page.getByRole("button", { name: "Continue" }).click();
   const g = structuredClone(state.now); g.round.reachedAt = new Date().toISOString();
   g.claims = [{ id: "1", kind: "cash", prize: "cash", period: g.round.startDay, status: "waiting", reason: null, choice: null }, { id: "2", kind: "first_place", prize: "meter", period: "2026-11", status: "waiting", reason: null, choice: null }];
@@ -165,11 +165,11 @@ async function others() {
   const { page, errors } = await open(1280, state);
   await page.getByRole("button", { name: "My progress" }).click();
   const plan = await page.getByText("Glufloat Premium: active").first().boundingBox(), top = await page.locator("#dashboard-panel").boundingBox();
-  const zero = await page.getByRole("button", { name: "Level 0. Open your progress" }).boundingBox();
-  ok("no level yet: Level 0 left, the plan right", zero && Math.abs(zero.x - top.x) < 14 && Math.abs(plan.x + plan.width - (top.x + top.width)) < 14, [zero, plan, top]);
+  const zero = await page.getByRole("button", { name: "Milestone 0. Open your progress" }).boundingBox();
+  ok("no milestone yet: Milestone 0 left, the plan right", zero && Math.abs(zero.x - top.x) < 14 && Math.abs(plan.x + plan.width - (top.x + top.width)) < 14, [zero, plan, top]);
   await page.screenshot({ path: "qa-shots/rw-level0.png" });
   ok("no streak: no share icon", (await page.getByRole("button", { name: "Share this streak" }).count()) === 0);
-  await page.getByText("You complete Level 1 when you earn 300 points.").waitFor({ timeout: 8000 });
+  await page.getByText("You reach Milestone 1 when you earn 300 points.").waitFor({ timeout: 8000 });
   ok("no prizes: the money is never mentioned", (await page.getByText("₦20,000").filter({ visible: true }).count()) === 0 && (await page.getByText("A glucometer or test strips").filter({ visible: true }).count()) === 0);
   await page.screenshot({ path: "qa-shots/rw-desktop.png", fullPage: true });
   state.now = { ...pilot, blocked: true };

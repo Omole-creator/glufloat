@@ -1,5 +1,5 @@
 // Points, levels, streaks and the leaderboard (lib/points.ts). npx tsx scripts/points-test.ts
-import { addDays, boardFor, boardName, firstPlaces, friendQualifiedAt, pointsState, reviewFlags, streakDays, type PointsInput } from "../lib/points";
+import { addDays, boardFor, boardName, firstPlaces, friendQualifiedAt, pointsState, reviewFlags, endsTonight, streakDays, streakLine, streakRun, type PointsInput } from "../lib/points";
 
 let bad = 0;
 const ok = (n: string, c: boolean, got?: unknown) => {
@@ -79,6 +79,34 @@ ok("today not done yet does not break it", streakDays(set(0, 1, 2), addDays(D0, 
 ok("2 missed in a week is forgiven", streakDays(set(0, 1, 4, 5), addDays(D0, 5)) === 4);
 ok("3 missed puts it out", streakDays(set(0, 1, 5), addDays(D0, 5)) === 1);
 ok("3 missed over two weeks does not", streakDays(set(0, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13), addDays(D0, 14)) === 12, streakDays(set(0, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13), addDays(D0, 14)));
+
+// The reminder: only on the evening the flame would really go out
+ok("no reminder on the 1st or 2nd missed day", !endsTonight(set(0, 1, 2), addDays(D0, 3)) && !endsTonight(set(0, 1, 2), addDays(D0, 4)));
+ok("reminder on the 3rd missed day", endsTonight(set(0, 1, 2), addDays(D0, 5)));
+ok("none once today is done", !endsTonight(set(0, 1, 2, 5), addDays(D0, 5)));
+ok("none after it has gone out, or with no streak", !endsTonight(set(0, 1, 2), addDays(D0, 6)) && !endsTonight(set(), D0));
+ok("missed days need not be in a row", endsTonight(set(0, 1, 3, 5), addDays(D0, 6)));
+
+// It must agree with what really happens at midnight, for every pattern of 9 days.
+let agree = true;
+for (let bits = 0; bits < 512; bits++) {
+  const days = set(...Array.from({ length: 9 }, (_, k) => k).filter((k) => bits & (1 << k)));
+  const today = addDays(D0, 8);
+  const lost = !days.has(today) && streakDays(days, today) > 0 && streakDays(days, addDays(today, 1)) === 0;
+  if (endsTonight(days, today) !== lost) agree = false;
+}
+ok("the last-chance rule matches the flame in all 512 patterns", agree);
+
+const line = (days: Set<string>, d: number) => {
+  const { count, missed } = streakRun(days, addDays(D0, d));
+  return streakLine({ streak: count, activeToday: days.has(addDays(D0, d)), streakMissed: missed });
+};
+ok("line: done today", line(set(0, 1, 2), 2) === "Today is counted. Well done!");
+ok("line: nothing missed", line(set(0, 1, 2), 3) === "Open a meal today to make it 4 days.", line(set(0, 1, 2), 3));
+ok("line: one missed is safe", line(set(0, 1, 2), 4).startsWith("Missed a day? Your streak is safe."), line(set(0, 1, 2), 4));
+ok("line: last chance", line(set(0, 1, 2), 5) === "Open a meal today to keep your streak.", line(set(0, 1, 2), 5));
+ok("line: gone out, or new", line(set(0, 1, 2), 6) === "Open a meal to start your streak." && line(set(), 0) === "Open a meal to start your streak.");
+ok("line: a missed day over a week ago is forgotten", line(set(0, 2, 3, 4, 5, 6, 7, 8), 9) === "Open a meal today to make it 9 days.", line(set(0, 2, 3, 4, 5, 6, 7, 8), 9));
 
 // Friends
 ok("used inside 72 hours", friendQualifiedAt(at(0, 8), [at(3, 7), at(5, 7)]) === new Date(at(3, 7)).toISOString());

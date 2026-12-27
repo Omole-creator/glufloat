@@ -223,7 +223,7 @@ export default async function RewardsAdminPage() {
                     {rights && !rights(p.profile.id).allowed && <span className="text-ink-soft"> (no prizes)</span>}
                   </span>
                   <span className="shrink-0 font-semibold text-ink">
-                    {points} · level {p.state.level} · {p.state.streak} days
+                    {points} · milestone {p.state.level} · {p.state.streak} days
                   </span>
                 </li>
               ))}

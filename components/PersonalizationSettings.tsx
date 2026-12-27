@@ -5,7 +5,7 @@ import { markTargetsAsked, useSugarTargets } from "@/lib/sugarTargetsStore";
 import { trackUsage } from "@/lib/usage";
 import { NUT_ALL, NUT_NONE, NUT_OPTIONS, nutAllergyLabel } from "@/lib/nutAllergy";
 import { useEffect, useState } from "react";
-import { Activity, ArrowLeft, Check, ChevronRight, Clock, HeartPulse, Pill, ShieldAlert, Ruler, Target, UserRound, Utensils, type LucideIcon } from "lucide-react";
+import { Activity, ArrowLeft, Check, ChevronDown, ChevronRight, Clock, HeartPulse, Pill, ShieldAlert, Ruler, Target, UserRound, Utensils, type LucideIcon } from "lucide-react";
 import {
   GOALS,
   ACTIVITY_LEVELS,
@@ -24,6 +24,7 @@ import {
   type MedType,
 } from "@/lib/personalizationProfile";
 import type { NamedMeal } from "@/lib/mealtime";
+import { GUESS_CM, GUESS_FEET, HEIGHT_GUESSES, HEIGHT_HINT, askHeightAgain, guessOf, parseHeight } from "@/lib/height";
 import { showToast } from "@/components/Toast";
 
 // No longer asked as a question (founder's call, 2026-08-29: one less thing
@@ -157,6 +158,107 @@ function NumberField({
   );
 }
 
+/**
+ * One box for cm or feet, and a way on for somebody who knows neither
+ * (founder, 2026-12-27: many could not finish because nobody was there to
+ * measure them).
+ */
+function HeightField({
+  text,
+  onText,
+  cm,
+  estimated,
+  sex,
+  onGuess,
+  onAskSex,
+  problem,
+}: {
+  text: string;
+  onText: (t: string) => void;
+  cm: number | null;
+  estimated: boolean;
+  sex: Sex | null;
+  onGuess: (cm: number) => void;
+  onAskSex: () => void;
+  problem: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [left, setLeft] = useState(false);
+  const wrong = text.trim() !== "" && cm == null && (left || problem);
+  return (
+    <div>
+      <label htmlFor="gf-height" className="block text-xs font-semibold text-white/80">
+        Height
+      </label>
+      <input
+        id="gf-height"
+        type="text"
+        autoComplete="off"
+        value={text}
+        onChange={(e) => {
+          setLeft(false);
+          onText(e.target.value);
+        }}
+        onBlur={() => setLeft(true)}
+        placeholder={HEIGHT_HINT}
+        aria-describedby="gf-height-note"
+        className="mt-1.5 w-full rounded-2xl bg-white px-4 py-3 text-sm text-ink outline-none ring-2 ring-transparent transition placeholder:font-normal placeholder:text-ink-soft/50 focus:ring-leaf"
+      />
+      <p id="gf-height-note" aria-live="polite" className={wrong ? "mt-2 rounded-xl bg-white/90 px-3 py-2 text-sm font-semibold text-verdict-red" : "mt-1.5 text-sm font-semibold text-white empty:hidden"}>
+        {wrong ? `Type your height like ${HEIGHT_HINT}.` : cm == null ? "" : estimated ? `Estimated height: about ${cm} cm.` : `That is ${cm} cm.`}
+      </p>
+
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="gf-height-guess"
+        onClick={() => setOpen((o) => !o)}
+        className="mt-2.5 flex w-full items-center justify-between gap-3 rounded-2xl bg-white/15 px-4 py-3 text-left text-sm font-semibold text-white ring-1 ring-inset ring-white/30 transition-colors hover:bg-white/25"
+      >
+        I don&apos;t know my height
+        <ChevronDown className={`h-5 w-5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+      </button>
+      {open && (
+        <div id="gf-height-guess" className="mt-2 space-y-2 rounded-2xl bg-white/10 p-3 ring-1 ring-inset ring-white/20">
+          {sex ? (
+            <>
+              <p className="px-1 text-sm font-semibold text-white">Select an estimated height</p>
+              {HEIGHT_GUESSES.map((g) => (
+                <OptionRow
+                  key={g.value}
+                  active={estimated && guessOf(sex, cm) === g.value}
+                  onClick={() => {
+                    onGuess(GUESS_CM[sex][g.value]);
+                    setOpen(false);
+                  }}
+                >
+                  {g.label} (about {GUESS_FEET[sex][g.value]})
+                </OptionRow>
+              ))}
+              <p className="px-1 text-xs text-white/80">You can change it any time.</p>
+            </>
+          ) : (
+            <button type="button" onClick={onAskSex} className="w-full px-1 py-1 text-left text-sm font-semibold text-white underline underline-offset-4">
+              Please choose male or female first.
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** "Not yet" to "Do you know your height now?", on this phone. */
+const HEIGHT_ASKS = "gf_height_asks";
+function readHeightAsks(): { count: number; last: number } {
+  try {
+    const v = JSON.parse(localStorage.getItem(HEIGHT_ASKS) ?? "{}") as { count?: number; last?: number };
+    return { count: Number(v.count) || 0, last: Number(v.last) || 0 };
+  } catch {
+    return { count: 0, last: 0 };
+  }
+}
+
 /** A picture chip for each answer on the summary. Decoration only. */
 const STEP_ICON: Record<StepId, LucideIcon> = {
   conditions: HeartPulse,
@@ -232,6 +334,11 @@ export default function PersonalizationSettings({
   const [ageYears, setAgeYears] = useState<number | null>(null);
   const [weightKg, setWeightKg] = useState<number | null>(null);
   const [heightCm, setHeightCm] = useState<number | null>(null);
+  const [heightText, setHeightText] = useState("");
+  const [heightEstimatedAt, setHeightEstimatedAt] = useState<string | null>(null);
+  /** They tried to save with a height we cannot read. */
+  const [heightProblem, setHeightProblem] = useState(false);
+  const [askHeight, setAskHeight] = useState(false);
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [medDosesPerDay, setMedDosesPerDay] = useState<number | null>(null);
   const [medTimes, setMedTimes] = useState<MedTime[]>([]);
@@ -274,6 +381,9 @@ export default function PersonalizationSettings({
       setAgeYears(p.ageYears);
       setWeightKg(p.weightKg);
       setHeightCm(p.heightCm);
+      setHeightText(p.heightCm != null ? String(p.heightCm) : "");
+      setHeightEstimatedAt(p.heightEstimatedAt);
+      setAskHeight(askHeightAgain(p.heightEstimatedAt, readHeightAsks(), Date.now()));
       setConditions(p.conditions);
       setMedDosesPerDay(p.medDosesPerDay);
       setMedTimes(p.medTimes);
@@ -287,7 +397,7 @@ export default function PersonalizationSettings({
       setStep(answeredBefore ? null : "conditions");
       setSavedSnap(
         JSON.stringify([
-          p.goals, p.activityLevel, p.sex, p.ageYears, p.weightKg, p.heightCm,
+          p.goals, p.activityLevel, p.sex, p.ageYears, p.weightKg, p.heightCm, p.heightEstimatedAt,
           p.conditions, p.medDosesPerDay, p.medTimes, p.medRelationToFood, p.medTypes, p.swallows, p.nutAllergies,
         ]),
       );
@@ -317,6 +427,34 @@ export default function PersonalizationSettings({
       return [...cur.filter((x) => x !== "unknown"), t];
     });
 
+  const typeHeight = (t: string) => {
+    setHeightText(t);
+    setHeightCm(parseHeight(t));
+    setHeightEstimatedAt(null);
+    setHeightProblem(false);
+  };
+  const guessHeight = (cm: number) => {
+    setHeightText(String(cm));
+    setHeightCm(cm);
+    setHeightEstimatedAt((at) => at ?? new Date().toISOString());
+    setHeightProblem(false);
+    setAskHeight(false);
+  };
+  const pickSex = (s: Sex) => {
+    // "Average" for a woman is not "Average" for a man.
+    const guess = heightEstimatedAt && sex ? guessOf(sex, heightCm) : null;
+    if (guess) guessHeight(GUESS_CM[s][guess]);
+    setSex(s);
+  };
+  const heightNotYet = () => {
+    try {
+      localStorage.setItem(HEIGHT_ASKS, JSON.stringify({ count: readHeightAsks().count + 1, last: Date.now() }));
+    } catch {
+      /* hides for this visit */
+    }
+    setAskHeight(false);
+  };
+
   const persist = () =>
     savePersonalizationProfile({
       goals,
@@ -326,6 +464,7 @@ export default function PersonalizationSettings({
       ageYears,
       weightKg,
       heightCm,
+      heightEstimatedAt,
       conditions,
       medDosesPerDay,
       medTimes,
@@ -353,7 +492,7 @@ export default function PersonalizationSettings({
   };
 
   const snapshot = JSON.stringify([
-    goals, activityLevel, sex, ageYears, weightKg, heightCm,
+    goals, activityLevel, sex, ageYears, weightKg, heightCm, heightEstimatedAt,
     conditions, medDosesPerDay, medTimes, medRelationToFood, medTypes, swallows, nutAllergies,
   ]);
   const unsaved = loaded && snapshot !== savedSnap;
@@ -384,6 +523,8 @@ export default function PersonalizationSettings({
    */
   const saveFromLast = async () => {
     setSaveFailed(false);
+    if (showGoals && !sex) return goTo("sex");
+    if (heightText.trim() && heightCm == null) return setHeightProblem(true);
     const ok = await persist();
     if (!ok) {
       setSaveFailed(true);
@@ -417,7 +558,9 @@ export default function PersonalizationSettings({
   const tdeeValue = clinical?.tdee ?? null;
   const targetValue = clinical?.target ?? null;
   // Needs only weight/height, so it can show before sex/age/activity are in.
-  const bmiValue = weightKg && heightCm ? bmi(weightKg, heightCm) : null;
+  // Never from an estimated height: a guess can name the wrong group (founder,
+  // 2026-12-27).
+  const bmiValue = weightKg && heightCm && !heightEstimatedAt ? bmi(weightKg, heightCm) : null;
 
   /** Each question: what it asks, a helper line, whether it has an answer, and the options. */
   const QUESTIONS: Record<StepId, { title: string; help?: string; answered: boolean; body: React.ReactNode }> = {
@@ -550,7 +693,7 @@ export default function PersonalizationSettings({
       help: "This changes how many calories your body uses.",
       answered: sex != null,
       body: SEXES.map((s) => (
-        <OptionRow key={s} active={sex === s} onClick={() => setSex((cur) => (cur === s ? null : s))}>
+        <OptionRow key={s} active={sex === s} onClick={() => pickSex(s)}>
           {SEX_LABEL[s]}
         </OptionRow>
       )),
@@ -563,7 +706,16 @@ export default function PersonalizationSettings({
         <div className="space-y-3.5">
           <NumberField id="gf-age" label="Age" unit="years" value={ageYears} onChange={setAgeYears} placeholder="45" min={1} max={120} />
           <NumberField id="gf-weight" label="Weight" unit="kg" value={weightKg} onChange={setWeightKg} placeholder="70" min={20} max={300} />
-          <NumberField id="gf-height" label="Height" unit="cm" value={heightCm} onChange={setHeightCm} placeholder="165" min={50} max={250} />
+          <HeightField
+            text={heightText}
+            onText={typeHeight}
+            cm={heightCm}
+            estimated={!!heightEstimatedAt}
+            sex={sex}
+            onGuess={guessHeight}
+            onAskSex={() => goTo("sex")}
+            problem={heightProblem}
+          />
         </div>
       ),
     },
@@ -613,7 +765,7 @@ export default function PersonalizationSettings({
           ? [
               ageYears != null ? `${ageYears} years` : null,
               weightKg != null ? `${weightKg} kg` : null,
-              heightCm != null ? `${heightCm} cm` : null,
+              heightCm != null ? `${heightEstimatedAt ? "about " : ""}${heightCm} cm${heightEstimatedAt ? " (estimate)" : ""}` : null,
             ]
               .filter(Boolean)
               .join(", ")
@@ -639,6 +791,9 @@ export default function PersonalizationSettings({
   if (step) {
     const q = QUESTIONS[step];
     const last = index === steps.length - 1;
+    // The one question that cannot be skipped: calories and the estimated
+    // heights both need it (founder, 2026-12-27).
+    const mustAnswer = step === "sex" && !sex;
     return (
       // Solid brand blue, white text (founder instruction, 2026-08-30).
       <div id="my-details-card" className="scroll-mt-28 rounded-3xl bg-brand p-5 shadow-[0_18px_44px_-20px_rgba(12,42,71,0.6)] sm:p-6">
@@ -676,16 +831,20 @@ export default function PersonalizationSettings({
           <button
             type="button"
             onClick={last ? saveFromLast : next}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-5 py-3 text-sm font-bold transition-all ${
+            disabled={mustAnswer}
+            className={`flex flex-1 disabled:opacity-50 items-center justify-center gap-1.5 rounded-full px-5 py-3 text-sm font-bold transition-all ${
               q.answered || last
                 ? "bg-leaf text-white shadow-[0_12px_26px_-12px_rgba(46,204,113,0.95)] hover:bg-leaf-deep"
                 : "bg-white/15 text-white ring-1 ring-inset ring-white/30 hover:bg-white/25"
             }`}
           >
-            {last ? "Save my details" : !q.answered ? "Skip" : "Next"}
+            {last ? "Save my details" : !q.answered && !mustAnswer ? "Skip" : "Next"}
             {!last && <ChevronRight className="h-4 w-4" strokeWidth={2.5} />}
           </button>
         </div>
+        {mustAnswer && (
+          <p className="mt-3 text-center text-sm font-semibold text-white">Please choose male or female to continue.</p>
+        )}
         {last && saveFailed && (
           <p className="mt-3 rounded-xl bg-white/90 px-3 py-2 text-sm font-semibold text-verdict-red">
             This did not save. Check your connection and try again.
@@ -725,6 +884,21 @@ export default function PersonalizationSettings({
             </button>
           )}
         </div>
+      )}
+
+      {askHeight && heightEstimatedAt && (
+        <section aria-label="Your height" className="mt-5 rounded-2xl bg-white p-4 text-ink">
+          <p className="font-display text-base font-bold">Do you know your height now?</p>
+          <p className="mt-1 text-sm text-ink-soft">Your real height makes your daily calories more exact. A clinic or pharmacy can measure you.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => goTo("body")} className="rounded-full bg-leaf px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-leaf-deep">
+              Add my height
+            </button>
+            <button type="button" onClick={heightNotYet} className="rounded-full border-2 border-line bg-white px-4 py-3 text-sm font-bold text-ink transition-colors hover:border-brand">
+              Not yet
+            </button>
+          </div>
+        </section>
       )}
 
       {targetValue != null && (
@@ -770,7 +944,8 @@ export default function PersonalizationSettings({
               ? "For your age and weight, we will not cut your food to help you lose weight. Eating less now can make you lose muscle. Talk to our dietitian first."
               : null;
             const line = [loseLine, gainLine].filter(Boolean).join(" ") || null;
-            if (!line) return null;
+            // It gives the weight group away, so not from an estimated height.
+            if (!line || heightEstimatedAt) return null;
             return (
               <div className="mt-3 border-t border-white/25 pt-3">
                 <p className="text-sm text-white/90">{line}</p>

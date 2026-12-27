@@ -949,7 +949,8 @@ export default function AppPage() {
               <DashboardLeftNav tabs={dashboardTabs} active={activeTab} onSelect={selectTab} />
             </div>
             <div className="min-w-0 md:flex-1">
-          {/* The levels they have completed, top left, from "Level 0"; their plan
+          {/* The milestones they have reached ("levels" until 2026-12-27), top left,
+              from "Milestone 0"; their plan
               is always top right (founder, 2026-12-26). The 0 is red, on
               his word. The greeting and "Eat the food you love, the
               right way" above the meals were taken out (founder, 2026-12-23). */}
@@ -958,7 +959,7 @@ export default function AppPage() {
             {rewards.on && rewards.data && !rewards.data.blocked && (
               <button
                 type="button"
-                aria-label={rewards.data.level ? `You completed Level ${rewards.data.level}. Open your progress` : "Level 0. Open your progress"}
+                aria-label={rewards.data.level ? `You reached Milestone ${rewards.data.level}. Open your progress` : "Milestone 0. Open your progress"}
                 onClick={() => {
                   setActiveTab("todaysmeal");
                   setProgress(true);
@@ -968,7 +969,7 @@ export default function AppPage() {
                 }`}
               >
                 <Star className={`h-4 w-4 ${rewards.data.level ? "fill-current" : ""}`} aria-hidden />
-                <span>Level {rewards.data.level || <span className="text-verdict-red">0</span>}</span>
+                <span>Milestone {rewards.data.level || <span className="text-verdict-red">0</span>}</span>
               </button>
             )}
             <div className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${badge.tone}`}>

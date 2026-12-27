@@ -35,6 +35,7 @@ const NO_PROFILE: PersonalizationProfile = {
   ageYears: null,
   weightKg: null,
   heightCm: null,
+  heightEstimatedAt: null,
   conditions: [],
   medDosesPerDay: null,
   medTimes: [],

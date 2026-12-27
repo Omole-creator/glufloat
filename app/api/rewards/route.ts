@@ -74,6 +74,7 @@ async function read(request: Request) {
     mealsToday: state.mealsToday,
     activeToday: state.activeToday,
     streak: state.streak,
+    streakMissed: state.streakMissed,
     friends: me.friends.length,
   };
   if (!light) {

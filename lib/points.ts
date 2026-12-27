@@ -74,6 +74,10 @@ export interface PointsState {
   mealsToday: number;
   activeToday: boolean;
   streak: number;
+  /** Nothing done today, and the flame goes out at midnight if it stays that way. */
+  streakEndsTonight: boolean;
+  /** Days already missed in the last 7, all forgiven so far (0 to 2). */
+  streakMissed: number;
   /** Points per calendar month, YYYY-MM, for the leaderboard. */
   months: Record<string, number>;
 }
@@ -100,8 +104,11 @@ export function friendQualifiedAt(joinedAt: string, useTimes: string[]): string 
  * out only when 3 days are missed inside any 7, so one bad network day never
  * ends it. Today counts once something is done, and is never "missed" yet.
  */
-export function streakDays(active: Set<string>, today: string): number {
-  if (active.size === 0) return 0;
+export const streakDays = (active: Set<string>, today: string): number => streakRun(active, today).count;
+
+/** The flame, and how many of the last 7 days were missed without ending it. */
+export function streakRun(active: Set<string>, today: string): { count: number; missed: number } {
+  if (active.size === 0) return { count: 0, missed: 0 };
   const now = num(today);
   const first = Math.min(...[...active].map(num));
   let count = 0;
@@ -119,7 +126,13 @@ export function streakDays(active: Set<string>, today: string): number {
       missed = [];
     }
   }
-  return count;
+  return { count, missed: missed.filter((m) => now - m < 7).length };
+}
+
+/** True only on the 3rd missed day of any 7: one or two missed days are forgiven. */
+export function endsTonight(active: Set<string>, today: string): boolean {
+  const { count, missed } = streakRun(active, today);
+  return !active.has(today) && count > 0 && missed >= 2;
 }
 
 export function pointsState(input: PointsInput, now: Date = new Date()): PointsState {
@@ -218,8 +231,23 @@ export function pointsState(input: PointsInput, now: Date = new Date()): PointsS
     mealsToday: (["breakfast", "lunch", "dinner"] as const).filter((s) => slots.has(`${today}:${s}`)).length,
     activeToday: activeDays.has(today),
     streak: streakDays(activeDays, today),
+    streakMissed: streakRun(activeDays, today).missed,
+    streakEndsTonight: endsTonight(activeDays, today),
     months,
   };
+}
+
+/**
+ * The line under the streak (founder, 2026-12-27). It used to say "Open a meal
+ * today to keep your streak" every day, as if one missed day ended it.
+ */
+export function streakLine(s: { streak: number; activeToday: boolean; streakMissed?: number }): string {
+  if (s.activeToday) return "Today is counted. Well done!";
+  if (!s.streak) return "Open a meal to start your streak.";
+  const missed = s.streakMissed ?? 0;
+  if (missed >= 2) return "Open a meal today to keep your streak.";
+  if (missed === 1) return "Missed a day? Your streak is safe. It only ends if you miss 3 days in 7.";
+  return `Open a meal today to make it ${s.streak + 1} days.`;
 }
 
 /** "Fa...": the first two letters of the first name, or "Someone". */

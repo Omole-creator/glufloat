@@ -31,6 +31,8 @@ export interface Rewards {
   mealsToday: number;
   activeToday: boolean;
   streak: number;
+  /** Days missed in the last 7 without ending the streak. */
+  streakMissed?: number;
   friends: number;
   board?: BoardRow[] | null;
   hidden?: boolean;
