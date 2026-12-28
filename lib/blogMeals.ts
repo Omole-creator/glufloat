@@ -37,6 +37,7 @@ export const BLOG_MEALS: Record<string, BlogMealsTarget> = {
   "can-a-diabetic-eat-beans-every-day": { foodId: "cooked-beans", label: "beans" },
   "best-swallow-for-diabetics-in-nigeria": { foodId: "amala-plantain", label: "plantain amala" },
   "is-moi-moi-good-for-diabetes": { foodId: "moi-moi", label: "moi moi" },
+  "diabetic-meal-plan-in-nigeria-chatgpt": { foodId: "ofada-rice", label: "ofada rice" },
 };
 
 /** Where the food waits between the post and /app (one device, read once). */
