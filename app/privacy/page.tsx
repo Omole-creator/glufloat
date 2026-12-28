@@ -16,7 +16,7 @@ export default function PrivacyPage() {
     <LegalShell
       eyebrow="The serious part"
       title="Privacy Policy"
-      updated="Last updated: 26 December 2026. Written to follow the Nigeria Data Protection Act 2023 (NDPA). Glufloat is the data controller."
+      updated="Last updated: 28 December 2026. Written to follow the Nigeria Data Protection Act 2023 (NDPA). Glufloat is the data controller."
     >
       <h2>1. Who we are</h2>
       <p>
@@ -117,6 +117,13 @@ export default function PrivacyPage() {
         number for itself, so if you open the same post five times we count one
         person, not five. It is not your name, email or address. If you later
         make an account, we note the first post you landed on.
+      </p>
+      <p>
+        In the same way, before you have an account, we count people who open
+        our home page and sign-up page, which sign-up button they tap, and how
+        far they get. We never keep what you typed unless you make an account.
+        Once you have an account, we also count which questions in My details
+        people reach, so we can make them easier.
       </p>
 
       <h2>5. Website statistics and cookies</h2>

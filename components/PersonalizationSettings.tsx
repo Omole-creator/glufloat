@@ -4,7 +4,7 @@ import SugarTargetsForm from "./SugarTargetsForm";
 import { markTargetsAsked, useSugarTargets } from "@/lib/sugarTargetsStore";
 import { trackUsage } from "@/lib/usage";
 import { NUT_ALL, NUT_NONE, NUT_OPTIONS, nutAllergyLabel } from "@/lib/nutAllergy";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Activity, ArrowLeft, Check, ChevronDown, ChevronRight, Clock, HeartPulse, Pill, ShieldAlert, Ruler, Target, UserRound, Utensils, type LucideIcon } from "lucide-react";
 import {
   GOALS,
@@ -25,6 +25,8 @@ import {
 } from "@/lib/personalizationProfile";
 import type { NamedMeal } from "@/lib/mealtime";
 import { GUESS_CM, GUESS_FEET, HEIGHT_GUESSES, HEIGHT_HINT, askHeightAgain, guessOf, parseHeight } from "@/lib/height";
+import { MAX_KG, MIN_KG, WEIGHT_GUESSES, askWeightAgain, guessKg, weightGuessOf, type WeightGuess } from "@/lib/weight";
+import WeightFigure from "./WeightFigure";
 import { showToast } from "@/components/Toast";
 
 // No longer asked as a question (founder's call, 2026-08-29: one less thing
@@ -248,11 +250,98 @@ function HeightField({
   );
 }
 
-/** "Not yet" to "Do you know your height now?", on this phone. */
-const HEIGHT_ASKS = "gf_height_asks";
-function readHeightAsks(): { count: number; last: number } {
+/**
+ * The weight box, and "I don't know my weight" with four pictures (founder,
+ * 2026-12-28), the same shape as the height above it. The kg beside each
+ * picture is worked out from their height (lib/weight.ts), so height comes first.
+ */
+function WeightField({
+  kg,
+  onType,
+  estimated,
+  sex,
+  heightCm,
+  onGuess,
+  onAskSex,
+}: {
+  kg: number | null;
+  onType: (n: number | null) => void;
+  estimated: boolean;
+  sex: Sex | null;
+  heightCm: number | null;
+  onGuess: (g: WeightGuess) => void;
+  onAskSex: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const link = "w-full px-1 py-1 text-left text-sm font-semibold text-white underline underline-offset-4";
+  return (
+    <div>
+      <NumberField id="gf-weight" label="Weight" unit="kg" value={kg} onChange={onType} placeholder="70" min={MIN_KG} max={MAX_KG} />
+      <p aria-live="polite" className="mt-1.5 text-sm font-semibold text-white empty:hidden">
+        {estimated && kg != null ? `Estimated weight: about ${kg} kg.` : ""}
+      </p>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="gf-weight-guess"
+        onClick={() => setOpen((o) => !o)}
+        className="mt-2.5 flex w-full items-center justify-between gap-3 rounded-2xl bg-white/15 px-4 py-3 text-left text-sm font-semibold text-white ring-1 ring-inset ring-white/30 transition-colors hover:bg-white/25"
+      >
+        I don&apos;t know my weight
+        <ChevronDown className={`h-5 w-5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+      </button>
+      {open && (
+        <div id="gf-weight-guess" className="mt-2 space-y-2 rounded-2xl bg-white/10 p-3 ring-1 ring-inset ring-white/20">
+          {!sex ? (
+            <button type="button" onClick={onAskSex} className={link}>
+              Please choose male or female first.
+            </button>
+          ) : heightCm == null ? (
+            <button type="button" onClick={() => document.getElementById("gf-height")?.focus()} className={link}>
+              Please fill in your height first.
+            </button>
+          ) : (
+            <>
+              <p className="px-1 text-sm font-semibold text-white">Which one looks most like you?</p>
+              {WEIGHT_GUESSES.map((g) => {
+                const on = estimated && weightGuessOf(heightCm, kg) === g.value;
+                return (
+                  <button
+                    key={g.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      onGuess(g.value);
+                      setOpen(false);
+                    }}
+                    className={`flex w-full items-center gap-3.5 rounded-2xl px-4 py-2 text-left transition-colors ${on ? "bg-leaf text-white" : "bg-white/95 text-ink hover:bg-white"}`}
+                  >
+                    <span aria-hidden className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-white bg-white text-leaf-deep" : "border-ink/25 bg-white"}`}>
+                      {on && <Check className="h-3.5 w-3.5" strokeWidth={3.5} />}
+                    </span>
+                    <span className="flex h-[92px] w-[72px] shrink-0 items-center justify-center rounded-xl bg-[#eaf2fb]">
+                      <WeightFigure size={g.value} sex={sex} />
+                    </span>
+                    <span className="text-sm font-semibold leading-snug">
+                      {g.label} <span className="block font-medium">(about {guessKg(heightCm, g.value)} kg)</span>
+                    </span>
+                  </button>
+                );
+              })}
+              <p className="px-1 text-xs text-white/80">You can change it any time.</p>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** "Not yet" to "Do you know your height (or weight) now?", on this phone. */
+type Measure = "height" | "weight";
+function readAsks(what: Measure): { count: number; last: number } {
   try {
-    const v = JSON.parse(localStorage.getItem(HEIGHT_ASKS) ?? "{}") as { count?: number; last?: number };
+    const v = JSON.parse(localStorage.getItem(`gf_${what}_asks`) ?? "{}") as { count?: number; last?: number };
     return { count: Number(v.count) || 0, last: Number(v.last) || 0 };
   } catch {
     return { count: 0, last: 0 };
@@ -315,10 +404,14 @@ type StepId =
  */
 export default function PersonalizationSettings({
   showGoals,
+  active,
   onSaved,
   dietitian,
 }: {
   showGoals: boolean;
+  /** This tab is the one on screen. The form stays mounted while hidden, and a
+   *  question nobody can see must not be counted as reached. */
+  active: boolean;
   /** Where "Talk to our dietitian first" leads: the chat for a Premium member,
    *  the Premium payment page for everyone else (founder, 2026-10-11). */
   dietitian?: { canChat: boolean; onOpenChat: () => void; premiumUrl: string };
@@ -339,6 +432,13 @@ export default function PersonalizationSettings({
   /** They tried to save with a height we cannot read. */
   const [heightProblem, setHeightProblem] = useState(false);
   const [askHeight, setAskHeight] = useState(false);
+  const [weightEstimatedAt, setWeightEstimatedAt] = useState<string | null>(null);
+  /** The picture they chose, so a changed height moves the estimate with it. */
+  const [weightGuess, setWeightGuess] = useState<WeightGuess | null>(null);
+  const [askWeight, setAskWeight] = useState(false);
+  /** Never answered before: each question they reach is counted once (lib/funnelStats.ts). */
+  const [firstTime, setFirstTime] = useState(false);
+  const counted = useRef(new Set<string>());
   const [conditions, setConditions] = useState<Condition[]>([]);
   const [medDosesPerDay, setMedDosesPerDay] = useState<number | null>(null);
   const [medTimes, setMedTimes] = useState<MedTime[]>([]);
@@ -383,7 +483,10 @@ export default function PersonalizationSettings({
       setHeightCm(p.heightCm);
       setHeightText(p.heightCm != null ? String(p.heightCm) : "");
       setHeightEstimatedAt(p.heightEstimatedAt);
-      setAskHeight(askHeightAgain(p.heightEstimatedAt, readHeightAsks(), Date.now()));
+      setAskHeight(askHeightAgain(p.heightEstimatedAt, readAsks("height"), Date.now()));
+      setWeightEstimatedAt(p.weightEstimatedAt);
+      setWeightGuess(p.weightEstimatedAt ? weightGuessOf(p.heightCm, p.weightKg) : null);
+      setAskWeight(askWeightAgain(p.weightEstimatedAt, readAsks("weight"), Date.now()));
       setConditions(p.conditions);
       setMedDosesPerDay(p.medDosesPerDay);
       setMedTimes(p.medTimes);
@@ -395,9 +498,10 @@ export default function PersonalizationSettings({
       const answeredBefore =
         p.medDosesPerDay != null || p.conditions.length > 0 || p.sex != null || p.activityLevel != null;
       setStep(answeredBefore ? null : "conditions");
+      setFirstTime(!answeredBefore);
       setSavedSnap(
         JSON.stringify([
-          p.goals, p.activityLevel, p.sex, p.ageYears, p.weightKg, p.heightCm, p.heightEstimatedAt,
+          p.goals, p.activityLevel, p.sex, p.ageYears, p.weightKg, p.heightCm, p.heightEstimatedAt, p.weightEstimatedAt,
           p.conditions, p.medDosesPerDay, p.medTimes, p.medRelationToFood, p.medTypes, p.swallows, p.nutAllergies,
         ]),
       );
@@ -427,15 +531,33 @@ export default function PersonalizationSettings({
       return [...cur.filter((x) => x !== "unknown"), t];
     });
 
+  // An estimated weight belongs to a height, so it follows the height.
+  const changeHeight = (cm: number | null) => {
+    setHeightCm(cm);
+    if (cm != null && weightEstimatedAt && weightGuess) setWeightKg(guessKg(cm, weightGuess));
+  };
+  const typeWeight = (kg: number | null) => {
+    if (kg === weightKg) return; // leaving the box is not typing in it
+    setWeightKg(kg);
+    setWeightEstimatedAt(null);
+    setWeightGuess(null);
+  };
+  const guessWeight = (g: WeightGuess) => {
+    if (heightCm == null) return;
+    setWeightKg(guessKg(heightCm, g));
+    setWeightGuess(g);
+    setWeightEstimatedAt((at) => at ?? new Date().toISOString());
+    setAskWeight(false);
+  };
   const typeHeight = (t: string) => {
     setHeightText(t);
-    setHeightCm(parseHeight(t));
+    changeHeight(parseHeight(t));
     setHeightEstimatedAt(null);
     setHeightProblem(false);
   };
   const guessHeight = (cm: number) => {
     setHeightText(String(cm));
-    setHeightCm(cm);
+    changeHeight(cm);
     setHeightEstimatedAt((at) => at ?? new Date().toISOString());
     setHeightProblem(false);
     setAskHeight(false);
@@ -446,14 +568,28 @@ export default function PersonalizationSettings({
     if (guess) guessHeight(GUESS_CM[s][guess]);
     setSex(s);
   };
-  const heightNotYet = () => {
-    try {
-      localStorage.setItem(HEIGHT_ASKS, JSON.stringify({ count: readHeightAsks().count + 1, last: Date.now() }));
-    } catch {
-      /* hides for this visit */
+  // What to ask for again, two weeks after an estimate: one card for both.
+  const asking: Measure[] = [
+    ...(askHeight && heightEstimatedAt ? (["height"] as const) : []),
+    ...(askWeight && weightEstimatedAt ? (["weight"] as const) : []),
+  ];
+  const notYet = () => {
+    for (const what of asking) {
+      try {
+        localStorage.setItem(`gf_${what}_asks`, JSON.stringify({ count: readAsks(what).count + 1, last: Date.now() }));
+      } catch {
+        /* hides for this visit */
+      }
     }
     setAskHeight(false);
+    setAskWeight(false);
   };
+
+  useEffect(() => {
+    if (!active || !loaded || !firstTime || !step || counted.current.has(step)) return;
+    counted.current.add(step);
+    void trackUsage(`details_${step}`);
+  }, [active, loaded, firstTime, step]);
 
   const persist = () =>
     savePersonalizationProfile({
@@ -465,6 +601,7 @@ export default function PersonalizationSettings({
       weightKg,
       heightCm,
       heightEstimatedAt,
+      weightEstimatedAt,
       conditions,
       medDosesPerDay,
       medTimes,
@@ -492,7 +629,7 @@ export default function PersonalizationSettings({
   };
 
   const snapshot = JSON.stringify([
-    goals, activityLevel, sex, ageYears, weightKg, heightCm, heightEstimatedAt,
+    goals, activityLevel, sex, ageYears, weightKg, heightCm, heightEstimatedAt, weightEstimatedAt,
     conditions, medDosesPerDay, medTimes, medRelationToFood, medTypes, swallows, nutAllergies,
   ]);
   const unsaved = loaded && snapshot !== savedSnap;
@@ -530,6 +667,8 @@ export default function PersonalizationSettings({
       setSaveFailed(true);
       return;
     }
+    if (firstTime) void trackUsage("details_saved");
+    setFirstTime(false);
     setSavedSnap(snapshot);
     showToast("Saved");
     setJustSaved(true);
@@ -558,9 +697,10 @@ export default function PersonalizationSettings({
   const tdeeValue = clinical?.tdee ?? null;
   const targetValue = clinical?.target ?? null;
   // Needs only weight/height, so it can show before sex/age/activity are in.
-  // Never from an estimated height: a guess can name the wrong group (founder,
-  // 2026-12-27).
-  const bmiValue = weightKg && heightCm && !heightEstimatedAt ? bmi(weightKg, heightCm) : null;
+  // Never from an estimated height or weight: a guess can name the wrong group
+  // (founder, 2026-12-27 and 28).
+  const guessed = !!heightEstimatedAt || !!weightEstimatedAt;
+  const bmiValue = weightKg && heightCm && !guessed ? bmi(weightKg, heightCm) : null;
 
   /** Each question: what it asks, a helper line, whether it has an answer, and the options. */
   const QUESTIONS: Record<StepId, { title: string; help?: string; answered: boolean; body: React.ReactNode }> = {
@@ -699,13 +839,12 @@ export default function PersonalizationSettings({
       )),
     },
     body: {
-      title: "Your age, weight and height",
+      title: "Your age, height and weight",
       help: "We use these to work out your daily calories.",
       answered: ageYears != null && weightKg != null && heightCm != null,
       body: (
         <div className="space-y-3.5">
           <NumberField id="gf-age" label="Age" unit="years" value={ageYears} onChange={setAgeYears} placeholder="45" min={1} max={120} />
-          <NumberField id="gf-weight" label="Weight" unit="kg" value={weightKg} onChange={setWeightKg} placeholder="70" min={20} max={300} />
           <HeightField
             text={heightText}
             onText={typeHeight}
@@ -715,6 +854,15 @@ export default function PersonalizationSettings({
             onGuess={guessHeight}
             onAskSex={() => goTo("sex")}
             problem={heightProblem}
+          />
+          <WeightField
+            kg={weightKg}
+            onType={typeWeight}
+            estimated={!!weightEstimatedAt}
+            sex={sex}
+            heightCm={heightCm}
+            onGuess={guessWeight}
+            onAskSex={() => goTo("sex")}
           />
         </div>
       ),
@@ -759,13 +907,13 @@ export default function PersonalizationSettings({
     activity: { label: "How active", value: activityLevel ? ACTIVITY_LABEL[activityLevel] : null },
     sex: { label: "Male or female", value: sex ? SEX_LABEL[sex] : null },
     body: {
-      label: "Age, weight, height",
+      label: "Age, height, weight",
       value:
         ageYears != null || weightKg != null || heightCm != null
           ? [
               ageYears != null ? `${ageYears} years` : null,
-              weightKg != null ? `${weightKg} kg` : null,
               heightCm != null ? `${heightEstimatedAt ? "about " : ""}${heightCm} cm${heightEstimatedAt ? " (estimate)" : ""}` : null,
+              weightKg != null ? `${weightEstimatedAt ? "about " : ""}${weightKg} kg${weightEstimatedAt ? " (estimate)" : ""}` : null,
             ]
               .filter(Boolean)
               .join(", ")
@@ -886,15 +1034,15 @@ export default function PersonalizationSettings({
         </div>
       )}
 
-      {askHeight && heightEstimatedAt && (
-        <section aria-label="Your height" className="mt-5 rounded-2xl bg-white p-4 text-ink">
-          <p className="font-display text-base font-bold">Do you know your height now?</p>
-          <p className="mt-1 text-sm text-ink-soft">Your real height makes your daily calories more exact. A clinic or pharmacy can measure you.</p>
+      {asking.length > 0 && (
+        <section aria-label={`Your ${asking.join(" and ")}`} className="mt-5 rounded-2xl bg-white p-4 text-ink">
+          <p className="font-display text-base font-bold">Do you know your {asking.join(" and ")} now?</p>
+          <p className="mt-1 text-sm text-ink-soft">Your real {asking.join(" and ")} {asking.length > 1 ? "make" : "makes"} your daily calories more exact. A clinic or pharmacy can {asking[0] === "height" ? "measure" : "weigh"} you.</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => goTo("body")} className="rounded-full bg-leaf px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-leaf-deep">
-              Add my height
+              Add my {asking.join(" and ")}
             </button>
-            <button type="button" onClick={heightNotYet} className="rounded-full border-2 border-line bg-white px-4 py-3 text-sm font-bold text-ink transition-colors hover:border-brand">
+            <button type="button" onClick={notYet} className="rounded-full border-2 border-line bg-white px-4 py-3 text-sm font-bold text-ink transition-colors hover:border-brand">
               Not yet
             </button>
           </div>
@@ -944,8 +1092,8 @@ export default function PersonalizationSettings({
               ? "For your age and weight, we will not cut your food to help you lose weight. Eating less now can make you lose muscle. Talk to our dietitian first."
               : null;
             const line = [loseLine, gainLine].filter(Boolean).join(" ") || null;
-            // It gives the weight group away, so not from an estimated height.
-            if (!line || heightEstimatedAt) return null;
+            // It gives the weight group away, so not from an estimate.
+            if (!line || guessed) return null;
             return (
               <div className="mt-3 border-t border-white/25 pt-3">
                 <p className="text-sm text-white/90">{line}</p>

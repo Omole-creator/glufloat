@@ -149,7 +149,7 @@ export default function AboutPage() {
               <h2 className="font-display text-2xl font-bold text-ink sm:text-3xl">
                 Ready to enjoy your food?
               </h2>
-              <TrialCta className="group mt-6 inline-flex items-center gap-2 rounded-full bg-leaf px-7 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] hover:bg-leaf-deep transition-all hover:-translate-y-1" />
+              <TrialCta place="about" className="group mt-6 inline-flex items-center gap-2 rounded-full bg-leaf px-7 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] hover:bg-leaf-deep transition-all hover:-translate-y-1" />
             </Reveal>
           </div>
         </section>

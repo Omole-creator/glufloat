@@ -38,7 +38,8 @@ export default function WeighInReminder() {
     let alive = true;
     (async () => {
       const p = await readPersonalizationProfile();
-      if (!p.weightKg) return;
+      // An estimated weight has its own question on My details.
+      if (!p.weightKg || p.weightEstimatedAt) return;
       const snooze = readNum(SNOOZE_KEY);
       if (snooze && Date.now() - snooze < SNOOZE_MS) return;
       let last = await lastWeighIn();

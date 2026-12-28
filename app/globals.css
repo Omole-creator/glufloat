@@ -465,3 +465,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .snack-float { animation: none; }
 }
+
+/* The woman with the board comes up from behind the green sugar card. */
+@keyframes placard-in { from { opacity: 0; transform: translateY(60px); } }
+.placard-in { animation: placard-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .placard-in { animation: none; } }

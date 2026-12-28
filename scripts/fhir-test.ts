@@ -40,7 +40,7 @@ const profile: PatientProfile = {
   medTimes: ["morning", "evening"],
   medRelation: "after",
   medTypes: ["metformin"],
-  nutAllergies: null, heightEstimated: false,
+  nutAllergies: null, heightEstimated: false, weightEstimated: false,
 };
 
 const reading = (id: number, mgdl: number, at: string, context: Reading["context"], mealCheckId: number | null): Reading => ({

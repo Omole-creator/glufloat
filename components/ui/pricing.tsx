@@ -174,6 +174,7 @@ export function Pricing({
             </ul>
 
             <TrialCta
+              place="pricing"
               className={`group relative mt-6 flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-bold text-white transition-all hover:-translate-y-0.5 ${
                 plan.isPopular
                   ? "bg-leaf shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] hover:bg-leaf-deep"

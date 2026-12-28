@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { signOut as signOutOfAccount } from "@/lib/account";
 import { clearAccessCache, useAccess } from "@/lib/useAccess";
+import { trackSite } from "@/lib/siteEvents";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import ProfessionalsMenu from "@/components/ProfessionalsMenu";
 
@@ -128,6 +129,7 @@ export default function Navbar() {
       </Link>
       <Link
         href="/signup"
+        onClick={() => trackSite("signup_click", "bar")}
         className={`hidden rounded-full px-5 py-2 text-sm font-bold text-white transition-colors lg:block ${
           onDark ? "bg-leaf hover:bg-leaf-deep" : "bg-brand hover:bg-brand-deep"
         }`}
@@ -347,7 +349,10 @@ export default function Navbar() {
             {!(onApp && sheetAction.href === "/app" && !isLocked) && (
               <Link
                 href={sheetAction.href}
-                onClick={() => setMenuOpen(false)}
+                onClick={() => {
+                  if (access.status === "anon") trackSite("signup_click", "menu");
+                  setMenuOpen(false);
+                }}
                 className="flex h-13 items-center justify-center rounded-full bg-leaf px-5 py-3.5 text-center text-base font-bold text-white shadow-[0_12px_26px_-12px_rgba(62,155,79,0.9)]"
               >
                 {sheetAction.label}

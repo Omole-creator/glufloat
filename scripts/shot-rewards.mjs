@@ -89,7 +89,7 @@ async function on() {
   await page.waitForTimeout(500);
   ok("on: hide is sent", state.posts.some((p) => p.action === "hide" && p.hidden === true));
   await bar(page).getByRole("button", { name: "Invite" }).click();
-  await page.getByText("Earn 6 points for every friend").waitFor({ timeout: 10000 });
+  await page.getByText("Earn 10 points for every friend").waitFor({ timeout: 10000 });
   ok("on: no invite money", (await page.getByText("30%").count()) === 0 && (await page.getByText("bank account").filter({ visible: true }).count()) === 0);
   await page.screenshot({ path: "qa-shots/rw-invite.png" });
   await bar(page).getByRole("button", { name: "More" }).click();
@@ -136,7 +136,7 @@ async function on() {
   ok("1,000 points", await page.getByRole("heading", { name: "You did it! 1,000 points!" }).waitFor({ timeout: 5000 }).then(() => true, () => false));
   await page.getByRole("button", { name: "See my progress" }).click();
   await page.getByText("You came first in November").waitFor({ timeout: 8000 });
-  await page.getByText("Where we send your ₦20,000").waitFor({ timeout: 15000 });
+  await page.getByText("Where we send your ₦10,000").waitFor({ timeout: 15000 });
   await page.getByRole("button", { name: "Test strips" }).click();
   await page.getByLabel("Your phone number").fill("08030000000");
   await page.getByLabel("Your address, with your town and state").fill("1 Test Street, Ikeja, Lagos");
@@ -170,7 +170,7 @@ async function others() {
   await page.screenshot({ path: "qa-shots/rw-level0.png" });
   ok("no streak: no share icon", (await page.getByRole("button", { name: "Share this streak" }).count()) === 0);
   await page.getByText("You reach Milestone 1 when you earn 300 points.").waitFor({ timeout: 8000 });
-  ok("no prizes: the money is never mentioned", (await page.getByText("₦20,000").filter({ visible: true }).count()) === 0 && (await page.getByText("A glucometer or test strips").filter({ visible: true }).count()) === 0);
+  ok("no prizes: the money is never mentioned", (await page.getByText("₦10,000").filter({ visible: true }).count()) === 0 && (await page.getByText("A glucometer or test strips").filter({ visible: true }).count()) === 0);
   await page.screenshot({ path: "qa-shots/rw-desktop.png", fullPage: true });
   state.now = { ...pilot, blocked: true };
   await page.getByRole("button", { name: "Today’s meals" }).click();

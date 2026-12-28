@@ -19,6 +19,7 @@ import { Pricing, type PricingPlan } from "@/components/ui/pricing";
 import CountUp from "@/components/CountUp";
 import FlipHeadline from "@/components/home/FlipHeadline";
 import TrialCta from "@/components/TrialCta";
+import SiteOpen from "@/components/SiteOpen";
 import HomeCodeBanner from "@/components/creator/HomeCodeBanner";
 
 // Only the home page may call itself "/". See the note in app/layout.tsx.
@@ -107,6 +108,7 @@ export default function Home() {
   return (
     <>
       <Navbar />
+      <SiteOpen />
 
       <HeroLanding
         title={<FlipHeadline />}
@@ -118,7 +120,7 @@ export default function Home() {
         ctaSlot={
           // One full-width button (founder, 2026-12-22): it spans the hero's
           // column, the same width as the photo under it.
-          <TrialCta
+          <TrialCta place="hero"
             className="group flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-leaf px-6 py-4 text-base font-bold text-white shadow-[0_16px_34px_-12px_rgba(70,184,94,0.85)] transition-all hover:-translate-y-1 hover:bg-leaf-deep hover:shadow-[0_22px_44px_-12px_rgba(70,184,94,0.95)] sm:py-[18px] sm:text-[17px]"
           />
         }
@@ -190,7 +192,7 @@ export default function Home() {
                 calories you need in a day. Glufloat does the opposite. It plans your meals around your
                 daily calorie target, and shows you what each meal does to your sugar readings.
               </p>
-              <TrialCta className="group mt-8 inline-flex items-center gap-2 rounded-full bg-leaf px-7 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
+              <TrialCta place="chatgpt" className="group mt-8 inline-flex items-center gap-2 rounded-full bg-leaf px-7 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
             </div>
             <ChatGptVideo />
           </div>
@@ -226,7 +228,7 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-                <TrialCta className="group flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-leaf px-4 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
+                <TrialCta place="try-it" className="group flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-leaf px-4 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
               </div>
             </Reveal>
           </div>
@@ -358,7 +360,7 @@ export default function Home() {
                   You don&apos;t have to be afraid of your food. Eat what you love, the right way, and
                   feel good after your meal.
                 </p>
-                <TrialCta className="group mt-8 inline-flex w-fit items-center gap-2 rounded-full bg-leaf px-7 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
+                <TrialCta place="joy" className="group mt-8 inline-flex w-fit items-center gap-2 rounded-full bg-leaf px-7 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
               </div>
             </div>
           </Reveal>
@@ -463,7 +465,7 @@ export default function Home() {
               Glufloat tells you what to eat and shows you what each meal does to your sugar. It
               takes a few seconds.
             </p>
-            <TrialCta className="group mt-8 inline-flex items-center gap-2 rounded-full bg-leaf px-8 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
+            <TrialCta place="close" className="group mt-8 inline-flex items-center gap-2 rounded-full bg-leaf px-8 py-4 text-base font-bold text-white shadow-[0_14px_30px_-10px_rgba(62,155,79,0.6)] transition-all hover:-translate-y-0.5 hover:bg-leaf-deep" />
             <p className="mt-4 text-sm text-white/60">
               7 days free, no card. Then N1,500 a month. Cancel anytime.
             </p>

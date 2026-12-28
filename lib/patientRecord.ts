@@ -108,6 +108,7 @@ export type PatientProfile = {
   heightCm: number | null;
   /** They picked an estimate in My details, so no BMI is worked out from it. */
   heightEstimated: boolean;
+  weightEstimated: boolean;
   activityLevel: string | null;
   goals: string[];
   conditions: string[];
@@ -133,6 +134,7 @@ export async function patientProfile(admin: SupabaseClient, uid: string): Promis
     weightKg: num(p.weight_kg),
     heightCm: num(p.height_cm),
     heightEstimated: !!p.height_estimated_at,
+    weightEstimated: !!p.weight_estimated_at,
     activityLevel: (p.activity_level as string | null) ?? null,
     goals: arr(p.goals),
     conditions: arr(p.conditions),
@@ -174,7 +176,7 @@ export async function patientWeights(admin: SupabaseClient, uid: string): Promis
 export function weightLineFor(profile: PatientProfile, weights: { kg: number; at: string }[]): string | null {
   const since = Date.now() - 120 * DAY_MS;
   const recent = weights.filter((w) => new Date(w.at).getTime() >= since);
-  const b = profile.weightKg && profile.heightCm ? bmi(profile.weightKg, profile.heightCm) : null;
+  const b = profile.weightKg && profile.heightCm && !profile.weightEstimated && !profile.heightEstimated ? bmi(profile.weightKg, profile.heightCm) : null;
   const f = weightFlag(recent, weightGoal(profile.goals as Goal[], b));
   return f ? weightFlagLine(f) : null;
 }

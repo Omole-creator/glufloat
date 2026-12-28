@@ -297,6 +297,7 @@ export default async function PostPage({ params }: Props) {
                 </p>
                 <CtaTracker slug={post.slug}>
                   <TrialCta
+                    place="blog"
                     className="group mt-6 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 font-display font-bold text-brand transition-transform hover:scale-105"
                     arrowClassName="h-4 w-4 transition-transform group-hover:translate-x-1"
                   />

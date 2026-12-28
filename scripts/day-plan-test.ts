@@ -44,7 +44,7 @@ const MEALS: NamedMeal[] = ["breakfast", "lunch", "dinner"];
 
 function profile(weightKg: number, activity: PersonalizationProfile["activityLevel"], goals: Goal[] = [], conditions: PersonalizationProfile["conditions"] = []): PersonalizationProfile {
   return {
-    nutAllergies: null, heightEstimatedAt: null,
+    nutAllergies: null, heightEstimatedAt: null, weightEstimatedAt: null,
     goals,
     activityLevel: activity,
     mealPattern: ["breakfast", "lunch", "dinner"],

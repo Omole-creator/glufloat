@@ -7,9 +7,13 @@ import { currentMeal, localDayKey, type NamedMeal } from "./mealtime";
  *                     (the extras card and snacks earn nothing)
  *   a sugar test     10, up to 3 a week, whatever the number says
  *   an active week   25, active on any 5 of its 7 days, given on the 5th day
- *   a friend          6, no limit: joined by the person's link and used
+ *   a friend         10, no limit: joined by the person's link and used
  *                     Glufloat (a meal, a test, View details or Try another
  *                     meal) within 72 hours of signing up
+ *
+ * (The prize went from ₦20,000 to ₦10,000 and a friend from 6 points to 10 on
+ * 2026-12-28, before any member had seen or won it. A perfect month alone is
+ * 940, so 1,000 always needs friends: 6 with nothing missed.)
  *
  * 1,000 points inside a person's own 30 days wins the cash. Their 30 days
  * start on the first day they do anything here, like a data plan, and end 30
@@ -20,9 +24,9 @@ import { currentMeal, localDayKey, type NamedMeal } from "./mealtime";
  * friends, on the server (lib/rewardsServer.ts), so no phone can write its own
  * score. Pure. Test: npx tsx scripts/points-test.ts
  */
-export const POINTS = { meal: 8, test: 10, week: 25, friend: 6 } as const;
+export const POINTS = { meal: 8, test: 10, week: 25, friend: 10 } as const;
 export const GOAL_POINTS = 1000;
-export const REWARD_NAIRA = 20_000;
+export const REWARD_NAIRA = 10_000;
 export const LEVEL_POINTS = 300;
 export const ROUND_DAYS = 30;
 export const TESTS_A_WEEK = 3;

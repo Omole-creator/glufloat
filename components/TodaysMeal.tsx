@@ -18,6 +18,7 @@ import { practiceRules } from "@/lib/practiceRules";
 import { loggedFoodCounts, likedFoodCounts, todaysEaten, foodCountsThisWeek, INTAKE_CHANGED } from "@/lib/history";
 import { trackUsage } from "@/lib/usage";
 import type { Food } from "@/lib/types";
+import { MEAL_OPENED } from "./Placard";
 import { nextEatenMeal } from "@/lib/mealPattern";
 import { readPersonalizationProfile, PERSONALIZATION_CHANGED, type PersonalizationProfile } from "@/lib/personalizationProfile";
 import { biasVector, type PlateAxes } from "@/lib/personalization";
@@ -36,6 +37,7 @@ const NO_PROFILE: PersonalizationProfile = {
   weightKg: null,
   heightCm: null,
   heightEstimatedAt: null,
+  weightEstimatedAt: null,
   conditions: [],
   medDosesPerDay: null,
   medTimes: [],
@@ -220,6 +222,12 @@ export default function TodaysMeal({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planAll, goToNow, personalize]);
+
+  // A reminder opened one of today's meals: that counts as opening it.
+  const openedByLink = !!openMeal && !needsDetails && view === openMeal && !!plans[openMeal];
+  useEffect(() => {
+    if (openedByLink) window.dispatchEvent(new Event(MEAL_OPENED));
+  }, [openedByLink]);
 
   // A reminder tapped while the app is already open.
   useEffect(() => {
@@ -719,6 +727,7 @@ export default function TodaysMeal({
                   aria-label={`${MEAL_LABEL[m]}, ${status}${chosen[m] ? ", chosen" : ""}`}
                   onClick={() => {
                     setView(isOpen ? null : m);
+                    if (!isOpen) window.dispatchEvent(new Event(MEAL_OPENED));
                     setSnackOpen(false);
                     setPulseDetails(false);
                   }}

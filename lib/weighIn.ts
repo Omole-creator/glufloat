@@ -46,8 +46,9 @@ export function weighInDue(lastIso: string | null, now = Date.now()): boolean {
 /** Save today's weight. Updates the profile (and so the target) and the history. */
 export async function saveWeighIn(weightKg: number): Promise<boolean> {
   const p = await readPersonalizationProfile();
-  const same = p.weightKg === weightKg;
-  const ok = await savePersonalizationProfile({ ...p, weightKg });
+  // After an estimate the save itself records it, even when the number is the same.
+  const same = p.weightKg === weightKg && !p.weightEstimatedAt;
+  const ok = await savePersonalizationProfile({ ...p, weightKg, weightEstimatedAt: null });
   if (!ok) return false;
   // savePersonalizationProfile only records a CHANGED weight. A weigh-in that
   // came out the same is still a weigh-in.
@@ -83,7 +84,7 @@ async function currentWeightFlagFresh(): Promise<WeightFlag | null> {
     ]);
     if (error || !data) return null;
     const points = data.map((r) => ({ kg: Number(r.weight_kg), at: r.recorded_at as string }));
-    const b = p.weightKg && p.heightCm ? bmi(p.weightKg, p.heightCm) : null;
+    const b = p.weightKg && p.heightCm && !p.weightEstimatedAt && !p.heightEstimatedAt ? bmi(p.weightKg, p.heightCm) : null;
     return weightFlag(points, weightGoal(p.goals, b));
   } catch {
     return null;

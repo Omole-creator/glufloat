@@ -114,7 +114,7 @@ async function guessed() {
   await page.screenshot({ path: "qa-shots/height-summary.png", fullPage: true });
   await btn(card, "Not yet").click();
   ok("Not yet puts it away", (await card.getByText("Do you know your height now?").count()) === 0);
-  await card.getByRole("button", { name: "Change: Age, weight, height" }).click();
+  await card.getByRole("button", { name: "Change: Age, height, weight" }).click();
   await card.getByLabel("Height", { exact: true }).fill("5'4");
   await btn(card, "Save my details").click();
   await page.waitForTimeout(1500);

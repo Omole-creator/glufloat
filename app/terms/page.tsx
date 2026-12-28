@@ -16,7 +16,7 @@ export default function TermsPage() {
     <LegalShell
       eyebrow="The serious part"
       title="Terms of Use"
-      updated="Last updated: 26 December 2026. These terms are between you and Glufloat (&quot;we&quot;, &quot;us&quot;)."
+      updated="Last updated: 28 December 2026. These terms are between you and Glufloat (&quot;we&quot;, &quot;us&quot;)."
     >
       <p>
         By making an account or using the app, you agree to these terms. If
@@ -98,7 +98,7 @@ export default function TermsPage() {
         </li>
         <li>
           If you reach 1,000 points within your own 30 days, you can win
-          N20,000. Your points then restart.
+          N10,000. Your points then restart.
         </li>
         <li>
           The person with the most points in a calendar month, with at least
@@ -107,7 +107,7 @@ export default function TermsPage() {
         </li>
         <li>
           Each phone earns points for one account. Each bank account can
-          receive one N20,000 in 30 days.
+          receive one N10,000 in 30 days.
         </li>
         <li>
           We check every winner before we pay. We pay within 7 days. If we

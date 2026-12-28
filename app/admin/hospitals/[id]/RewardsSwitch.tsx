@@ -26,7 +26,7 @@ export default function RewardsSwitch({ hospitalId, on }: { hospitalId: string; 
     <section className="flex items-center justify-between gap-4 rounded-2xl border border-[#e3e9f1] bg-white p-5 sm:p-6">
       <div>
         <h2 className="font-display text-lg font-bold text-ink">Patients can win prizes</h2>
-        <p className="mt-1 text-sm text-ink-soft">{on ? "They see the ₦20,000 and can win it." : "They do not see the ₦20,000 and cannot win it."}</p>
+        <p className="mt-1 text-sm text-ink-soft">{on ? "They see the ₦10,000 and can win it." : "They do not see the ₦10,000 and cannot win it."}</p>
       </div>
       <button type="button" role="switch" aria-checked={on} aria-label="Patients can win prizes" onClick={flip} disabled={busy} className="flex shrink-0 items-center gap-2.5 disabled:opacity-50">
         <span className={`text-sm font-bold ${on ? "text-leaf-deep" : "text-ink-soft"}`}>{on ? "ON" : "OFF"}</span>

@@ -33,12 +33,12 @@ i = empty();
 for (let d = 0; d < 30; d++) { for (const h of [8, 13, 19]) i.meals.push(meal(d, h)); i.tests.push({ at: at(d, 7) }, { at: at(d, 21) }); i.taps.push({ at: at(d, 9) }); }
 s = run(i, 29);
 ok("940 without friends", s.round!.points === 940 && !s.round!.reachedAt, s.round);
-i.friends = Array.from({ length: 10 }, (_, k) => ({ at: at(k + 1, 12) }));
+i.friends = Array.from({ length: 6 }, (_, k) => ({ at: at(k + 1, 12) }));
 s = run(i, 29);
-ok("10 friends make exactly 1,000", s.round!.points === 1000 && !!s.round!.reachedAt, s.round);
+ok("6 friends make exactly 1,000", s.round!.points === 1000 && !!s.round!.reachedAt, s.round);
 i.friends.push({ at: at(20, 12) });
-ok("the 11th friend still counts", run(i, 29).round!.points === 1006);
-ok("level is total / 300", run(i, 29).level === 3 && run(i, 29).levelPoints === 106);
+ok("the 7th friend still counts", run(i, 29).round!.points === 1010);
+ok("level is total / 300", run(i, 29).level === 3 && run(i, 29).levelPoints === 110);
 
 // Active week: taps alone, once a day, 5 of 7
 i = empty();

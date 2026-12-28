@@ -326,3 +326,5 @@ month; Send 500 emails a day; Mail up to 5 mailboxes.
 **#50 `feedback-invites-schema.sql`**: `member_feedback` (the feedback box and the one-tap answers in the "access has ended" email, read in Admin > Feedback) and `invite_link_visits` (one row per phone per inviter). Until it runs, feedback is emailed to glufloat@gmail.com instead and "Links opened" shows a dash.
 
 **#51 `height-estimate-schema.sql`**: marks a height that is an estimate (My details, "I don't know my height"). Until it runs, the mark is kept on the person's own phone, so their care team would still see a BMI.
+
+**#52 `weight-tracking-schema.sql`**: marks a weight that is an estimate (My details, "I don't know my weight"), lets a click on the meals box in a blog post be kept, and adds `site_events` (home page, sign-up buttons and sign-up steps, before an account). **Run by the founder 2026-12-28.**

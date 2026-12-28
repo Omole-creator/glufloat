@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { useAccess } from "@/lib/useAccess";
+import { trackSite, type Place } from "@/lib/siteEvents";
 
 // The call to action on every public page, said the right way to whoever is reading.
 //
@@ -11,12 +12,15 @@ import { useAccess } from "@/lib/useAccess";
 // stays pre-rendered, which is what the whole SEO side of the site depends on.
 
 type Props = {
+  /** Which button this is, so the admin can see which one people tap. */
+  place: Place;
   /** The button's own look, copied from the section it sits in. */
   className: string;
   arrowClassName?: string;
 };
 
 export default function TrialCta({
+  place,
   className,
   arrowClassName = "h-5 w-5 transition-transform group-hover:translate-x-1",
 }: Props) {
@@ -37,7 +41,7 @@ export default function TrialCta({
         : { label: "Sign up for free", href: "/trial" };
 
   return (
-    <Link href={href} className={className}>
+    <Link href={href} className={className} onClick={() => access.status === "anon" && trackSite("signup_click", place)}>
       {label}
       <ArrowRight className={arrowClassName} />
     </Link>

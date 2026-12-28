@@ -18,7 +18,7 @@ function words(w: WellDone): { icon: LucideIcon; title: string; text: string } {
     return {
       icon: Trophy,
       title: "You did it! 1,000 points!",
-      text: now.prizes ? "You have won ₦20,000. Open My progress to see what happens next." : "That is a big achievement. Keep it up.",
+      text: now.prizes ? "You have won ₦10,000. Open My progress to see what happens next." : "That is a big achievement. Keep it up.",
     };
   if (w.kind === "level")
     return { icon: Star, title: `You reached Milestone ${now.level}!`, text: `You reach Milestone ${now.level + 1} when you earn ${LEVEL_POINTS} more points.` };

@@ -30,6 +30,7 @@ export type UsageEvent =
   | "installed_computer"
   | "targets_skipped" // "Not now" on the blood sugar target questions
   | "streak_shared" // shared or saved the picture of their streak
+  | `details_${string}` // reached a question of My details, or "details_saved" (lib/funnelStats.ts)
   | "eating_now_tap"; // "Eating now? Save it and test your sugar." on Planned meals
 
 /** Fired once a tap that counts as activity is saved (lib/rewardsStore.ts listens). */

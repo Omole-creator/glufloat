@@ -23,6 +23,7 @@ import { TRIAL_DAYS } from "@/lib/trial";
 import { isInternalEmail } from "@/lib/internalAccounts";
 import { fetchAll } from "@/lib/adminFetch";
 import { inviteStats } from "@/lib/inviteStats";
+import { detailsFunnel, signupFunnel, type SiteRow } from "@/lib/funnelStats";
 import { displayLabel } from "@/lib/foodName";
 import { chatStats } from "@/lib/chatChase";
 import { waitLabel } from "@/lib/chat";
@@ -372,7 +373,8 @@ export default async function AdminPage({
 
   // Invites from members (lib/inviteStats.ts). Opened links are counted from
   // the day feedback-invites-schema.sql runs; before that `ok` is false.
-  const [refRows, visitRows, mealTaps] = await Promise.all([
+  const [siteRows, refRows, visitRows, mealTaps] = await Promise.all([
+    fetchAll<SiteRow>(() => admin.from("site_events").select("event,place,visitor,created_at").order("id")),
     fetchAll<{ referred_user_id: string; referrer_user_id: string; created_at: string }>(() =>
       admin.from("referrals").select("referred_user_id,referrer_user_id,created_at").order("referred_user_id"),
     ),
@@ -399,6 +401,13 @@ export default async function AdminPage({
     payers: new Set(Y.flatMap((y) => (y.user_id ? [y.user_id] : []))),
     inPeriod: (iso) => inPeriod(iso, period),
   });
+  // Before an account, and My details (lib/funnelStats.ts). The sign-up steps
+  // wait for weight-tracking-schema.sql (#52).
+  const signing = signupFunnel(siteRows.rows, (iso) => inPeriod(iso, period));
+  const filling = detailsFunnel(U, (iso) => inPeriod(iso, period));
+  const site = (n: number) => (siteRows.ok ? n.toLocaleString() : "—");
+  const siteSub = (s: string) => (siteRows.ok ? s : waiting);
+
   const nameOf = new Map(P.map((p) => [p.id, p.name || p.email]));
 
   return (
@@ -413,6 +422,8 @@ export default async function AdminPage({
         items={[
           { id: "money", label: "Money" },
           { id: "growth", label: "Growth" },
+          { id: "signing", label: "Signing up" },
+          { id: "details", label: "My details" },
           { id: "invites", label: "Invites" },
           { id: "usage", label: "How they use it" },
           { id: "installed", label: "Installed app" },
@@ -491,6 +502,36 @@ export default async function AdminPage({
               rows={[...sourceCounts].map(([label, value]) => ({ label, value }))}
               empty="Nobody signed up in this period."
             />
+          </AdminCard>
+        </div>
+      </AdminSection>
+
+      <AdminSection id="signing" title="Signing up" sub={`Visitors with no account, each phone counted once. ${period.label}. Counted since 28 December 2026.`}>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <AdminTile label="Opened the home page" value={site(signing.home)} sub={siteSub("visitors")} />
+          <AdminTile label="Tapped a sign-up button" value={site(signing.clicked)} sub={siteSub(`${signing.clickedNoAccount} did not make an account`)} />
+          <AdminTile label="Opened the sign-up page" value={site(signing.opened)} sub={siteSub(`${signing.started} started typing · ${signing.professionals} chose hospital or dietitian`)} />
+          <AdminTile label="Made an account there" value={site(signing.done)} sub={siteSub(`${pct(signing.done, signing.opened)} of those who opened it · ${signing.openedNoAccount} left`)} />
+        </div>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <AdminCard title="Which button they tapped">
+            <BarList rows={signing.places} empty={siteRows.ok ? "No taps in this period." : "Waiting for the database update."} />
+          </AdminCard>
+          <AdminCard title="Why an account was not made" sub="People who tapped Create account and were stopped">
+            <BarList rows={signing.errors} empty={siteRows.ok ? "Nobody was stopped in this period." : "Waiting for the database update."} />
+          </AdminCard>
+        </div>
+      </AdminSection>
+
+      <AdminSection id="details" title="My details" sub={`Members who saw the questions for the first time in ${period.label}. Counted since 28 December 2026.`}>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <AdminTile label="Opened the questions" value={filling.opened.toLocaleString()} sub="people" />
+          <AdminTile label="Finished and saved" value={filling.saved.toLocaleString()} sub={`${pct(filling.saved, filling.opened)} of those who opened it`} />
+          <AdminTile label="Have not finished" value={filling.left.toLocaleString()} sub="people" />
+        </div>
+        <div className="mt-4">
+          <AdminCard title="The question they stopped at">
+            <BarList rows={filling.stoppedAt} empty="Nobody stopped in this period." />
           </AdminCard>
         </div>
       </AdminSection>

@@ -93,8 +93,9 @@ export default function PatientDetail({
     [ym, hid, name, patientId],
   );
 
-  // Never from an estimated height (founder, 2026-12-27).
-  const b = profile.weightKg && profile.heightCm && !profile.heightEstimated ? bmi(profile.weightKg, profile.heightCm) : null;
+  // Never from an estimated height or weight (founder, 2026-12-27 and 28).
+  const guessed = profile.heightEstimated || profile.weightEstimated;
+  const b = profile.weightKg && profile.heightCm && !guessed ? bmi(profile.weightKg, profile.heightCm) : null;
   const stats = useMemo(() => {
     if (readings.length === 0) return null;
     const v = readings.map((r) => r.mgdl);
@@ -201,9 +202,9 @@ ${SITE_URL}/hospital/patients/${patientId}`,
 
         <Card title="Weight" icon={<Scale className="h-4 w-4" />}>
           <dl className="divide-y divide-[#f0f3f7]">
-            <Row k="Weight" v={profile.weightKg ? `${profile.weightKg} kg` : "Not given"} />
+            <Row k="Weight" v={profile.weightKg ? `${profile.weightKg} kg${profile.weightEstimated ? " (estimate)" : ""}` : "Not given"} />
             <Row k="Height" v={profile.heightCm ? `${profile.heightCm} cm${profile.heightEstimated ? " (estimate)" : ""}` : "Not given"} />
-            {!profile.heightEstimated && <Row k="BMI" v={b ? `${b.toFixed(1)}, ${BMI_WORD[bmiCategory(b)]}` : "Not given"} />}
+            {!guessed && <Row k="BMI" v={b ? `${b.toFixed(1)}, ${BMI_WORD[bmiCategory(b)]}` : "Not given"} />}
           </dl>
           {weightLine && <p className="mt-3 rounded-xl bg-verdict-yellow/15 px-3 py-2 text-sm text-ink">{weightLine}</p>}
           {weights.length > 1 && (

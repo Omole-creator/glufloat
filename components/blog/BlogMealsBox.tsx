@@ -2,6 +2,8 @@
 
 import { ArrowRight, UtensilsCrossed } from "lucide-react";
 import { trackPost } from "@/lib/attribution";
+import { trackSite } from "@/lib/siteEvents";
+import { useAccess } from "@/lib/useAccess";
 import { BLOG_FOOD_KEY, type BlogMealsTarget } from "@/lib/blogMeals";
 
 /**
@@ -10,7 +12,9 @@ import { BLOG_FOOD_KEY, type BlogMealsTarget } from "@/lib/blogMeals";
  * the click once per device (event cta_mid).
  */
 export default function BlogMealsBox({ slug, target }: { slug: string; target: BlogMealsTarget }) {
+  const { access } = useAccess();
   const onClick = () => {
+    if (access.status === "anon") trackSite("signup_click", "blog-box");
     try {
       if ("foodId" in target) localStorage.setItem(BLOG_FOOD_KEY, target.foodId);
       else localStorage.removeItem(BLOG_FOOD_KEY);

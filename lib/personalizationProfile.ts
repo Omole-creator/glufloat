@@ -91,25 +91,26 @@ async function writeNutAllergies(list: string[] | null): Promise<void> {
   }
 }
 
-const HEIGHT_DEVICE = "gf_height_estimated";
-function readHeightDevice(uid: string): string | null {
+/** Which measure is an estimate, and since when. Kept on the phone too, until its SQL has run. */
+type Estimate = "height" | "weight";
+function readEstimateDevice(what: Estimate, uid: string): string | null {
   try {
-    const [who, at] = (localStorage.getItem(HEIGHT_DEVICE) ?? "").split("|");
+    const [who, at] = (localStorage.getItem(`gf_${what}_estimated`) ?? "").split("|");
     return who === uid && at ? at : null;
   } catch {
     return null;
   }
 }
 
-async function writeHeightEstimate(uid: string, at: string | null): Promise<void> {
+async function writeEstimate(what: Estimate, uid: string, at: string | null): Promise<void> {
   try {
-    if (at) localStorage.setItem(HEIGHT_DEVICE, `${uid}|${at}`);
-    else localStorage.removeItem(HEIGHT_DEVICE);
+    if (at) localStorage.setItem(`gf_${what}_estimated`, `${uid}|${at}`);
+    else localStorage.removeItem(`gf_${what}_estimated`);
   } catch {
     /* storage blocked */
   }
   try {
-    await createClient().from("profiles").update({ height_estimated_at: at }).eq("id", uid);
+    await createClient().from("profiles").update(what === "height" ? { height_estimated_at: at } : { weight_estimated_at: at }).eq("id", uid);
   } catch {
     /* column not there yet */
   }
@@ -133,6 +134,9 @@ export interface PersonalizationProfile {
   /** When they picked an estimated height; null for a real one. While it is
    *  set, no weight status or BMI is shown anywhere (founder, 2026-12-27). */
   heightEstimatedAt: string | null;
+  /** The same for a weight picked from the pictures (founder, 2026-12-28). It
+   *  is never written to weight_history, so no graph or flag is built on it. */
+  weightEstimatedAt: string | null;
   conditions: Condition[];
   medDosesPerDay: number | null;
   medTimes: MedTime[];
@@ -153,6 +157,7 @@ const EMPTY: PersonalizationProfile = {
   weightKg: null,
   heightCm: null,
   heightEstimatedAt: null,
+  weightEstimatedAt: null,
   conditions: [],
   medDosesPerDay: null,
   medTimes: [],
@@ -286,7 +291,8 @@ async function readPersonalizationProfileFresh(): Promise<PersonalizationProfile
       weightKg: typeof data.weight_kg === "number" ? data.weight_kg : null,
       heightCm: typeof data.height_cm === "number" ? data.height_cm : null,
       // The device copy until supabase/height-estimate-schema.sql has been run.
-      heightEstimatedAt: "height_estimated_at" in data ? ((data.height_estimated_at as string | null) ?? null) : readHeightDevice(user.id),
+      heightEstimatedAt: "height_estimated_at" in data ? ((data.height_estimated_at as string | null) ?? null) : readEstimateDevice("height", user.id),
+      weightEstimatedAt: "weight_estimated_at" in data ? ((data.weight_estimated_at as string | null) ?? null) : readEstimateDevice("weight", user.id),
       conditions,
       medDosesPerDay: typeof data.med_doses_per_day === "number" ? data.med_doses_per_day : null,
       medTimes,
@@ -333,9 +339,12 @@ export async function savePersonalizationProfile(p: PersonalizationProfile): Pro
     // The weight before this save, so a change can be kept in weight_history
     // (profiles.weight_kg is overwritten, and the old number would be lost).
     let previousWeight: number | null = null;
+    let wasEstimate = !!readEstimateDevice("weight", user.id);
     try {
-      const prev = await supabase.from("profiles").select("weight_kg").eq("id", user.id).single();
-      const w = (prev.data as { weight_kg?: unknown } | null)?.weight_kg;
+      const prev = await supabase.from("profiles").select("*").eq("id", user.id).single();
+      const row = prev.data as { weight_kg?: unknown; weight_estimated_at?: unknown } | null;
+      const w = row?.weight_kg;
+      wasEstimate = wasEstimate || !!row?.weight_estimated_at;
       previousWeight = typeof w === "number" ? w : null;
     } catch {
       /* unknown: treated as a change below */
@@ -381,8 +390,11 @@ export async function savePersonalizationProfile(p: PersonalizationProfile): Pro
       /* column not there yet */
     }
     await writeNutAllergies(p.nutAllergies);
-    await writeHeightEstimate(user.id, p.heightCm != null ? p.heightEstimatedAt : null);
-    if (p.weightKg != null && p.weightKg !== previousWeight) {
+    await writeEstimate("height", user.id, p.heightCm != null ? p.heightEstimatedAt : null);
+    const weightEstimatedAt = p.weightKg != null ? p.weightEstimatedAt : null;
+    await writeEstimate("weight", user.id, weightEstimatedAt);
+    // A guess never joins the record; the real weight does, even if it matches the guess.
+    if (p.weightKg != null && !weightEstimatedAt && (p.weightKg !== previousWeight || wasEstimate)) {
       try {
         await supabase.from("weight_history").insert({ weight_kg: p.weightKg });
       } catch {

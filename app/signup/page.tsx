@@ -1,7 +1,7 @@
 "use client";
 
 import SignupCode from "@/components/creator/SignupCode";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Check, ChevronDown, Hospital, Lock, Mail, Stethoscope, UserRound } from "lucide-react";
@@ -13,6 +13,7 @@ import { partnerCode, sourcePost } from "@/lib/attribution";
 import { SIGNUP_CHOICES, type UserType } from "@/lib/userType";
 import { normalizePhone } from "@/lib/phone";
 import { isPhoneLoginEmail } from "@/lib/phoneLogin";
+import { signupErrorOf, trackSite, type SignupError } from "@/lib/siteEvents";
 
 /**
  * Redesigned 2026-10-12 (founder: the old page "looks archaic"). The look
@@ -36,27 +37,35 @@ export default function SignUpPage() {
   // door is a choice at the very top, not a small link under the form.
   const [path, setPath] = useState<"me" | "hospital" | "dietitian">("me");
 
+  // How far people get, never what they type (lib/siteEvents.ts).
+  useEffect(() => trackSite("signup_open"), []);
+  const stop = (why: SignupError, message: string) => {
+    trackSite("signup_error", why);
+    setErr(message);
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    trackSite("signup_try");
     // A health worker looking at the app and a person living with diabetes are
     // two different numbers. Mixed together they tell you nothing, so this one
     // is not optional.
     if (!userType) {
-      setErr("Please tap which one you are.");
+      stop("type", "Please tap which one you are.");
       return;
     }
     // We ring or WhatsApp people to help them, so the number has to be real.
     // Count only the digits, so spaces, +234 and 0 all pass.
     const digits = phone.replace(/\D/g, "");
     if (digits.length < 10) {
-      setErr("Please put a phone number we can reach you on.");
+      stop("phone", "Please put a phone number we can reach you on.");
       return;
     }
     // The stand-in addresses for phone-only hospital patients are made on the
     // server only (lib/phoneLogin.ts). Nobody may claim one from here.
     if (isPhoneLoginEmail(email)) {
-      setErr("Please use your own email address.");
+      stop("email", "Please use your own email address.");
       return;
     }
     setBusy(true);
@@ -83,11 +92,12 @@ export default function SignUpPage() {
       },
     });
     if (error) {
-      setErr(error.message);
+      stop(signupErrorOf(error.message), error.message);
       setBusy(false);
       return;
     }
     // Email confirmation is off, so we are signed in now. Go start the trial.
+    trackSite("signup_done");
     clearAccessCache();
     router.push("/trial");
     router.refresh();
@@ -116,7 +126,10 @@ export default function SignUpPage() {
             type="button"
             role="tab"
             aria-selected={path === t.id}
-            onClick={() => setPath(t.id)}
+            onClick={() => {
+              setPath(t.id);
+              if (t.id !== "me") trackSite("signup_tab", t.id);
+            }}
             className={`flex items-center justify-center gap-1.5 rounded-xl px-1 py-1.5 text-[13px] font-bold leading-tight transition-all sm:text-sm ${
               path === t.id ? "bg-brand text-white" : "text-ink-soft hover:text-ink"
             }`}
@@ -183,7 +196,7 @@ export default function SignUpPage() {
       <>
       {/* One page, no "Next" (founder, 2026-12-24). Name and phone share a row
           so the whole form fits a phone screen without scrolling. */}
-      <form onSubmit={submit} className="space-y-1.5 lg:space-y-3">
+      <form onSubmit={submit} onChange={() => trackSite("signup_start")} className="space-y-1.5 lg:space-y-3">
         <div className="grid grid-cols-2 gap-1.5 lg:gap-3">
           <Field compact label="Full name" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
           <Field

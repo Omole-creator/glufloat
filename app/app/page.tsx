@@ -15,6 +15,7 @@ import { ChevronRight,
   Menu,
   Search,
   Star,
+  Trophy,
   Stethoscope,
   Target,
   UserRound,
@@ -32,6 +33,8 @@ import MonthReport from "@/components/MonthReport";
 import TodaysMeal from "@/components/TodaysMeal";
 import DashboardSnapshot from "@/components/DashboardSnapshot";
 import SugarCard from "@/components/SugarCard";
+import Placard from "@/components/Placard";
+import { REWARD_NAIRA } from "@/lib/points";
 import SugarTargetsAsk from "@/components/SugarTargetsAsk";
 import SugarTargetsForm from "@/components/SugarTargetsForm";
 import WeeklyGoal from "@/components/WeeklyGoal";
@@ -955,6 +958,19 @@ export default function AppPage() {
               his word. The greeting and "Eat the food you love, the
               right way" above the meals were taken out (founder, 2026-12-23). */}
           <h1 className="sr-only">Your Glufloat dashboard</h1>
+          {/* The prize, above everything on Today (founder, 2026-12-28). Only for
+              somebody who can win it, and not again once this round is won. */}
+          {rewards.on && activeTab === "todaysmeal" && !progress && rewards.data?.prizes && !rewards.data.blocked && !rewards.data.round?.reachedAt && (
+            <button
+              type="button"
+              onClick={() => setProgress(true)}
+              className="mb-3 flex w-full items-center gap-2.5 rounded-full bg-leaf-deep py-2.5 pl-4 pr-3 text-left text-white transition-colors hover:bg-leaf"
+            >
+              <Trophy className="h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden />
+              <span className="flex-1 font-display text-base font-bold leading-tight">Win ₦{REWARD_NAIRA.toLocaleString("en-US")} this month</span>
+              <ChevronRight className="h-5 w-5 shrink-0" strokeWidth={3} aria-hidden />
+            </button>
+          )}
           <div className="flex items-center gap-2">
             {rewards.on && rewards.data && !rewards.data.blocked && (
               <button
@@ -1148,6 +1164,14 @@ export default function AppPage() {
                   in "More"; the three questions are on My details. */}
 
               {/* The green sugar card: their targets always in view (2026-12-23). */}
+              {/* Once a day, after a meal is opened (founder, 2026-12-28): she stands
+                  behind the green sugar card, so nothing may sit between them. */}
+              {!(hospital && access.daysLeft <= 1) && (
+                <Placard
+                  endsToday={trialEnding || (renewSoon && access.daysLeft <= 1)}
+                  onChoosePlan={() => (access.status === "trial" ? setShowPayNow(true) : selectTab("plan"))}
+                />
+              )}
               <SugarCard
                 onSetTargets={() => selectTab("targets")}
                 onOpenReport={() => {
@@ -1189,6 +1213,7 @@ export default function AppPage() {
               <MedicineNamePrompt onOpenDetails={() => selectTab("personalize")} />
               <EmrSharePrompt mode="setting" />
               <PersonalizationSettings
+                active={activeTab === "personalize"}
                 showGoals={canUseGoalPersonalization(access)}
                 onSaved={scrollToMeal}
                 dietitian={{
