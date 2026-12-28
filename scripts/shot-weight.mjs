@@ -153,6 +153,7 @@ async function today(name, width, prizes, days) {
   ok(`${name}: the words fit the board`, await words.evaluate((e) => e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth));
   const b = await board.boundingBox(), g = await page.locator("#log-reading").boundingBox(), t = await page.locator("#todays-meal").boundingBox();
   ok(`${name}: under the meals, tucked behind the green card`, b.y >= t.y + t.height - 1 && b.y + b.height > g.y && b.y + b.height - g.y < 20, { b, g, t });
+  if (width === 360) ok(`${name}: not used up before she is seen`, (await page.evaluate(() => localStorage.getItem("gf_placard_seen"))) === null);
   await row.click();
   await board.evaluate((e) => e.scrollIntoView({ block: "center" }));
   await page.waitForTimeout(400);

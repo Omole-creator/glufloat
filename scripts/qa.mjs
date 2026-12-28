@@ -29,6 +29,15 @@ if (!QA_EMAIL || !QA_PASSWORD) {
 }
 
 const browser = await chromium.launch();
+// These runs must never count as real visitors (site_events, post_events).
+for (const make of ["newPage", "newContext"]) {
+  const real = browser[make].bind(browser);
+  browser[make] = async (options) => {
+    const made = await real(options);
+    await made.route("**/api/track", (r) => r.fulfill({ status: 204 }));
+    return made;
+  };
+}
 const results = [];
 
 // A failing locator must record a FAIL, not crash the run and hide every later
