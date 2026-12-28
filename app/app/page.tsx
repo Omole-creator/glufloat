@@ -958,13 +958,15 @@ export default function AppPage() {
               his word. The greeting and "Eat the food you love, the
               right way" above the meals were taken out (founder, 2026-12-23). */}
           <h1 className="sr-only">Your Glufloat dashboard</h1>
-          {/* The prize, above everything on Today (founder, 2026-12-28). Only for
+          {/* Room for the yellow bar, two lines on a phone, which is fixed over this. */}
+          {(trialEnding || renewSoon) && <div className="h-7" aria-hidden />}
+          {/* The prize, just under the menu, well clear of the milestone line (founder, 2026-12-28). Only for
               somebody who can win it, and not again once this round is won. */}
           {rewards.on && activeTab === "todaysmeal" && !progress && rewards.data?.prizes && !rewards.data.blocked && !rewards.data.round?.reachedAt && (
             <button
               type="button"
               onClick={() => setProgress(true)}
-              className="mb-3 flex w-full items-center gap-2.5 rounded-full bg-leaf-deep py-2.5 pl-4 pr-3 text-left text-white transition-colors hover:bg-leaf"
+              className={`${trialEnding || renewSoon ? "" : "-mt-10"} mb-7 flex w-full items-center gap-2.5 rounded-full bg-leaf-deep py-2.5 pl-4 pr-3 text-left text-white transition-colors hover:bg-leaf`}
             >
               <Trophy className="h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden />
               <span className="flex-1 font-display text-base font-bold leading-tight">Win ₦{REWARD_NAIRA.toLocaleString("en-US")} this month</span>

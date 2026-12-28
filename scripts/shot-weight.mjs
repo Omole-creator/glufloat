@@ -142,6 +142,14 @@ async function today(name, width, prizes, days) {
   await page.getByRole("button", { name: /^Milestone 0/ }).waitFor();
   ok(`${name}: the prize line`, (await win.count()) === (prizes ? 1 : 0));
   if (prizes) ok(`${name}: above the milestone`, (await win.boundingBox()).y < (await page.getByRole("button", { name: /^Milestone 0/ }).boundingBox()).y);
+  if (prizes) {
+    const line = await win.boundingBox(), badge = await page.getByRole("button", { name: /^Milestone 0/ }).boundingBox();
+    const bar = days === 1 ? page.getByText("Your free trial ends tomorrow.") : page.getByRole("button", { name: "Open menu" });
+    const over = await bar.boundingBox();
+    const above = line.y - (over.y + over.height), below = badge.y - (line.y + line.height);
+    ok(`${name}: close under the top bar, clear of the milestone`, above >= 4 && above <= 32 && below >= 24, { above, below });
+    await page.screenshot({ path: `qa-shots/prize-${name}.png` });
+  }
   const row = page.getByRole("button", { name: /, now(, chosen)?$/ });
   await row.waitFor({ timeout: 20000 });
   ok(`${name}: she waits for a meal to be opened`, (await board.count()) === 0);
