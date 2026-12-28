@@ -6,6 +6,10 @@ import { platesWithFood } from "../lib/nextMeal";
 let fail = 0;
 const ok = (c: boolean, m: string) => { if (!c) { fail++; console.log("FAIL", m); } else console.log("ok  ", m); };
 for (const [slug, t] of Object.entries(BLOG_MEALS)) {
+  if ("title" in t) {
+    ok(!!t.title && !!t.text && !/[—–;]/.test(t.title + t.text), `${slug}: own words, no dash or semicolon`);
+    continue;
+  }
   const f = getFood(t.foodId);
   const n = f ? Object.values(platesWithFood(t.foodId)).reduce((a, x) => a + x.length, 0) : 0;
   ok(!!f && n > 0, `${slug}: ${t.foodId} is a real food on ${n} Glufloat plates`);

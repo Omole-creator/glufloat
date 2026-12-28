@@ -17,7 +17,10 @@
  * (platesWithFood), or the reader lands on a card with no meals under it.
  * scripts/blog-meals-test.ts checks that.
  */
-export type BlogMealsTarget = { foodId: string; label: string };
+export type BlogMealsTarget =
+  | { foodId: string; label: string }
+  /** A post about the whole day, not one food: its own words, and /app opens on Today. */
+  | { title: string; text: string };
 
 export const BLOG_MEALS: Record<string, BlogMealsTarget> = {
   "is-okra-good-for-diabetes-high-blood-pressure-and-kidney-problems": { foodId: "okra-soup", label: "okra soup" },
@@ -37,7 +40,10 @@ export const BLOG_MEALS: Record<string, BlogMealsTarget> = {
   "can-a-diabetic-eat-beans-every-day": { foodId: "cooked-beans", label: "beans" },
   "best-swallow-for-diabetics-in-nigeria": { foodId: "amala-plantain", label: "plantain amala" },
   "is-moi-moi-good-for-diabetes": { foodId: "moi-moi", label: "moi moi" },
-  "diabetic-meal-plan-in-nigeria-chatgpt": { foodId: "ofada-rice", label: "ofada rice" },
+  "diabetic-meal-plan-in-nigeria-chatgpt": {
+    title: "See what to eat today, made for your body",
+    text: "Breakfast, lunch and dinner, with the right portion size. Free for 7 days. No card needed.",
+  },
 };
 
 /** Where the food waits between the post and /app (one device, read once). */

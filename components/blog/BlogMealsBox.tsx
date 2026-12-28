@@ -12,7 +12,8 @@ import { BLOG_FOOD_KEY, type BlogMealsTarget } from "@/lib/blogMeals";
 export default function BlogMealsBox({ slug, target }: { slug: string; target: BlogMealsTarget }) {
   const onClick = () => {
     try {
-      localStorage.setItem(BLOG_FOOD_KEY, target.foodId);
+      if ("foodId" in target) localStorage.setItem(BLOG_FOOD_KEY, target.foodId);
+      else localStorage.removeItem(BLOG_FOOD_KEY);
       if (!localStorage.getItem(`gf_ctamid_${slug}`)) {
         localStorage.setItem(`gf_ctamid_${slug}`, "1");
         trackPost(slug, "cta_mid");
@@ -29,10 +30,12 @@ export default function BlogMealsBox({ slug, target }: { slug: string; target: B
         </span>
         <div>
           <p className="font-display text-lg font-bold leading-snug text-white">
-            See Glufloat meals with {target.label}
+            {"title" in target ? target.title : `See Glufloat meals with ${target.label}`}
           </p>
           <p className="mt-1 text-sm leading-relaxed text-white/80">
-            What to eat it with, and the right portion size. Free for 7 days. No card needed.
+            {"text" in target
+              ? target.text
+              : "What to eat it with, and the right portion size. Free for 7 days. No card needed."}
           </p>
         </div>
       </div>
