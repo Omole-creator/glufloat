@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Download, Share, SquarePlus, X } from "lucide-react";
+import { takeTurn } from "@/lib/popupTurn";
 import { INSTALL_READY, VIA_COOKIE, installKind, isInstalledApp, type InstallPromptEvent } from "@/lib/install";
 
 const DONE_KEY = "gf_app_installed";
@@ -59,6 +60,7 @@ export default function InstallApp() {
   const [ready, setReady] = useState<InstallPromptEvent | null>(null);
   const [showSteps, setShowSteps] = useState(false);
   const [closed, setClosed] = useState(false);
+  const [myTurn, setMyTurn] = useState(false);
 
   useEffect(() => {
     if (hiddenOnThisPhone()) return;
@@ -78,11 +80,20 @@ export default function InstallApp() {
     };
   }, []);
 
-  if (!kind || closed || !allowed(path)) return null;
   // Android: only once Chrome is ready, so one tap always opens the phone's own
   // install box. No waiting after a tap and no steps by hand (founder).
-  if (kind === "android" && !ready) return null;
-  if (kind === "iphone" && path !== "/app" && document.cookie.includes(`${VIA_COOKIE}=`)) return null;
+  const due =
+    !!kind &&
+    !closed &&
+    allowed(path) &&
+    !(kind === "android" && !ready) &&
+    !(kind === "iphone" && path !== "/app" && document.cookie.includes(`${VIA_COOKIE}=`));
+  // One pop-up per visit: it waits for another visit when one has been shown.
+  useEffect(() => {
+    if (due) setMyTurn(takeTurn("install"));
+  }, [due]);
+
+  if (!due || !myTurn) return null;
 
   const later = () => {
     remember(LATER_KEY, String(Date.now()));

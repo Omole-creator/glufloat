@@ -17,7 +17,7 @@ const ok = (n, c, d) => {
   if (!c) failed++;
 };
 const DAYS = (n) => new Date(Date.now() - n * 86400000).toISOString();
-const NEW = { sex: null, age_years: null, weight_kg: null, height_cm: null, height_estimated_at: null, weight_estimated_at: null, goals: [], activity_level: null, conditions: [], med_doses_per_day: null };
+const NEW = { sex: null, age_years: null, weight_kg: null, height_cm: null, height_estimated_at: null, nut_allergies: null, weight_estimated_at: null, goals: [], activity_level: null, conditions: [], med_doses_per_day: null };
 
 const browser = await chromium.launch();
 async function open(over, before) {
@@ -65,17 +65,14 @@ const btn = (card, name) => card.getByRole("button", { name, exact: true });
 
 async function firstTime() {
   const { page, card, errors, saves, history, events } = await open(NEW);
-  for (let i = 0; i < 12 && !(await card.getByText("Are you male or female?").count()); i++) {
-    if (await card.getByText("How active are you?").count()) await card.getByRole("button").filter({ hasText: "Light" }).first().click();
-    await card.getByRole("button", { name: /^(Next|Skip)$/ }).click();
-    await page.waitForTimeout(150);
-  }
+  ok("five questions, male or female first", (await card.getByText("Question 1 of 5").isVisible()) && (await card.getByText("Are you male or female?").isVisible()));
+  await page.screenshot({ path: "qa-shots/details-1.png", fullPage: true });
   await btn(card, "Female").click();
+  await card.getByLabel("How old are you?").fill("50");
   await btn(card, "Next").click();
-  const age = card.getByLabel("Age"), h = card.getByLabel("Height", { exact: true }), w = card.getByLabel("Weight", { exact: true });
+  const h = card.getByLabel("Height", { exact: true }), w = card.getByLabel("Weight", { exact: true });
   const top = async (l) => (await l.boundingBox()).y;
-  ok("age, then height, then weight", (await top(age)) < (await top(h)) && (await top(h)) < (await top(w)) && (await card.getByText("Your age, height and weight").isVisible()));
-  await age.fill("50");
+  ok("then height, then weight", (await top(h)) < (await top(w)) && (await card.getByText("Your height and weight").isVisible()));
   await btn(card, "I don't know my weight").click();
   await btn(card, "Please fill in your height first.").click();
   ok("height is asked for first", await h.evaluate((e) => e === document.activeElement));
@@ -87,7 +84,7 @@ async function firstTime() {
   await card.getByRole("button", { name: /^Big/ }).click();
   ok("picked: the box and the line", (await w.inputValue()) === "75" && (await card.getByText("Estimated weight: about 75 kg.").isVisible()) && (await card.locator("#gf-weight-guess").count()) === 0);
   await w.focus();
-  await age.focus();
+  await h.focus();
   ok("going through the box keeps the estimate", await card.getByText("Estimated weight: about 75 kg.").isVisible());
   await h.fill("5'7");
   ok("a new height moves it", (await w.inputValue()) === "87", await w.inputValue());
@@ -103,26 +100,44 @@ async function firstTime() {
   await btn(card, "I don't know my weight").click();
   await card.getByRole("button", { name: /^Slim/ }).click();
   ok("nothing wider than the phone", (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+  await btn(card, "Next").click();
+  await card.getByRole("button").filter({ hasText: "Light" }).first().click();
+  await btn(card, "Next").click();
+  await card.getByText("What are your goals?").waitFor();
+  await card.getByRole("button", { name: /^(Next|Skip)$/ }).click();
+  ok("the last is health, and the nut answer cannot be skipped", (await card.getByText("Question 5 of 5").isVisible()) && (await btn(card, "Save my details").isDisabled()));
+  await btn(card, "Yes").click();
+  ok("Yes with no nut picked is not an answer", (await btn(card, "Save my details").isDisabled()) && (await card.getByText("Which ones?", { exact: false }).isVisible()));
+  await card.getByRole("button", { name: /Groundnut/ }).first().click();
+  await page.screenshot({ path: "qa-shots/details-5.png", fullPage: true });
+  ok("nothing wider than the phone on the last question", (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
   await btn(card, "Save my details").click();
-  await page.waitForTimeout(1500);
+  // Until it has reached the save: the database is sometimes slow to answer.
+  for (let i = 0; i < 40 && !saves.length; i++) await page.waitForTimeout(400);
+  await page.waitForTimeout(1200);
   const sent = Object.assign({}, ...saves);
+  ok("the nut answer is saved, medicine is left open", Array.isArray(sent.nut_allergies) && sent.nut_allergies.length === 1 && sent.med_doses_per_day == null, sent);
   ok("saved with the mark, never in the weight record", sent.weight_kg === 59 && !!sent.weight_estimated_at && sent.height_estimated_at === null && history.length === 0, { sent, history });
   const d = events.filter((e) => e.startsWith("details_"));
-  ok("each question counted once, then the save", new Set(d).size === d.length && d[0] === "details_conditions" && d.includes("details_body") && d.at(-1) === "details_saved", d);
+  ok("each question counted once, then the save", new Set(d).size === d.length && d.join() === "details_about,details_body,details_activity,details_goals,details_health,details_saved", d);
   ok("first time: no page errors", errors.length === 0, errors);
 }
 
 async function guessed() {
+  const top = async (l) => (await l.boundingBox()).y;
   const { page, card, errors, saves, history, events } = await open({ sex: "female", age_years: 50, weight_kg: 75, height_cm: 158, height_estimated_at: DAYS(15), weight_estimated_at: DAYS(15), goals: ["gain_weight"], activity_level: "light", conditions: [], med_doses_per_day: 0 });
   ok("estimate: calories show, weight status does not", (await card.getByText("kcal a day").isVisible()) && (await card.getByText("Weight status").count()) === 0 && (await card.getByText("for your weight", { exact: false }).count()) === 0);
-  ok("estimate: said on the summary", await card.getByText("50 years, about 158 cm (estimate), about 75 kg (estimate)").isVisible());
+  ok("estimate: said on the summary", await card.getByText("about 158 cm (estimate), about 75 kg (estimate)").isVisible());
   ok("one card asks for both", await card.getByText("Do you know your height and weight now?").isVisible());
+  ok("medicine and swallows are under More about you", (await top(card.getByText("More about you"))) < (await top(card.getByRole("button", { name: "Change: Diabetes medicine" }))) && (await top(card.getByRole("button", { name: "Change: Health and nut allergy" }))) < (await top(card.getByText("More about you"))));
   await page.screenshot({ path: "qa-shots/weight-summary.png", fullPage: true });
   await btn(card, "Add my height and weight").click();
   await card.getByLabel("Height", { exact: true }).fill("160");
   await card.getByLabel("Weight", { exact: true }).fill("75");
   await btn(card, "Save my details").click();
-  await page.waitForTimeout(1500);
+  // Until it has reached the save: the database is sometimes slow to answer.
+  for (let i = 0; i < 40 && !saves.length; i++) await page.waitForTimeout(400);
+  await page.waitForTimeout(1200);
   const sent = Object.assign({}, ...saves);
   ok("real numbers clear both marks and join the record", sent.weight_kg === 75 && sent.weight_estimated_at === null && sent.height_estimated_at === null && history.length === 1 && history[0].weight_kg === 75, { sent, history });
   ok("somebody changing answers is not counted as new", !events.some((e) => e.startsWith("details_")), events);
@@ -150,6 +165,7 @@ async function today(name, width, prizes, days) {
     ok(`${name}: close under the top bar, clear of the milestone`, above >= 4 && above <= 32 && below >= 24, { above, below });
     await page.screenshot({ path: `qa-shots/prize-${name}.png` });
   }
+  if (days) ok(`${name}: the Pay now line ${days === 1 ? "rests on the last day" : "shows"}`, (await page.getByText("Want to pay now?").count()) === (days === 1 ? 0 : 1));
   const row = page.getByRole("button", { name: /, now(, chosen)?$/ });
   await row.waitFor({ timeout: 20000 });
   ok(`${name}: she waits for a meal to be opened`, (await board.count()) === 0);
@@ -185,6 +201,7 @@ async function today(name, width, prizes, days) {
 const run = (list) => Promise.all(list.map((p) => p.catch((e) => ok("ran to the end", false, String(e).slice(0, 600)))));
 await run([firstTime(), guessed(), today("phone", 360, true)]);
 await run([today("computer", 1280, false), today("lastday", 360, true, 1), today("trial", 360, true, 4)]);
+await Promise.all(browser.contexts().flatMap((c) => c.pages()).map((p) => p.unrouteAll({ behavior: "ignoreErrors" })));
 await browser.close();
 console.log(failed ? `\n${failed} failed` : "\nall ok");
 process.exit(failed ? 1 : 0);

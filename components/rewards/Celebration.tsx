@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { CalendarCheck, Flame, Star, Trophy, type LucideIcon } from "lucide-react";
 import { ACTIVE_DAYS_A_WEEK, LEVEL_POINTS } from "@/lib/points";
 import { POINTS_GAINED, WELL_DONE, type WellDone } from "@/lib/rewardsStore";
+import { usedTurn } from "@/lib/popupTurn";
 import BigFlame from "./BigFlame";
 import ShareStreak from "./ShareStreak";
 import { showToast } from "../Toast";
@@ -48,7 +49,10 @@ export default function Celebration({ onProgress }: { onProgress: () => void }) 
         run();
       }, 500);
     };
-    const big = (e: Event) => later(() => setShow((e as CustomEvent<WellDone>).detail));
+    const big = (e: Event) => later(() => {
+        usedTurn("welldone");
+        setShow((e as CustomEvent<WellDone>).detail);
+      });
     const small = (e: Event) => later(() => showToast(`You earned ${points((e as CustomEvent<number>).detail)}`));
     window.addEventListener(WELL_DONE, big);
     window.addEventListener(POINTS_GAINED, small);

@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ShieldCheck } from "lucide-react";
 import { useRewards } from "@/lib/rewardsStore";
+import { usedTurn } from "@/lib/popupTurn";
 
 const KEY = "gf_sugar_notice";
-const WEEK = 7 * 86_400_000;
+const MONTH = 30 * 86_400_000;
 
 /**
  * Asks for true sugar numbers, when a person is about to record one: the first
- * time, then at most once a week (founder's own words, 2026-12-24).
+ * time, then at most once a month (founder's own words, 2026-12-24; weekly until 2026-12-29).
  */
 export default function SugarNotice({ when }: { when: boolean }) {
   const { on } = useRewards();
@@ -18,10 +19,11 @@ export default function SugarNotice({ when }: { when: boolean }) {
   useEffect(() => {
     if (!when || !on) return;
     try {
-      if (Date.now() - Number(localStorage.getItem(KEY) || 0) < WEEK) return;
+      if (Date.now() - Number(localStorage.getItem(KEY) || 0) < MONTH) return;
     } catch {
       return; // it could not be remembered, so it would show every time
     }
+    usedTurn("sugar-notice");
     setShow(true);
   }, [when, on]);
 

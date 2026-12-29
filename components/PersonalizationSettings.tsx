@@ -350,31 +350,21 @@ function readAsks(what: Measure): { count: number; last: number } {
 
 /** A picture chip for each answer on the summary. Decoration only. */
 const STEP_ICON: Record<StepId, LucideIcon> = {
-  conditions: HeartPulse,
-  nuts: ShieldAlert,
+  about: UserRound,
+  body: Ruler,
+  activity: Activity,
+  goals: Target,
+  health: HeartPulse,
   medDoses: Pill,
   medTimes: Clock,
   medRelation: Utensils,
   medTypes: Pill,
   swallows: Utensils,
-  goals: Target,
-  activity: Activity,
-  sex: UserRound,
-  body: Ruler,
 };
 
-type StepId =
-  | "conditions"
-  | "nuts"
-  | "medDoses"
-  | "medTimes"
-  | "medRelation"
-  | "medTypes"
-  | "swallows"
-  | "goals"
-  | "activity"
-  | "sex"
-  | "body";
+type FirstStep = "about" | "body" | "activity" | "goals" | "health";
+type LaterStep = "medDoses" | "medTimes" | "medRelation" | "medTypes" | "swallows";
+type StepId = FirstStep | LaterStep;
 
 /**
  * "My details": health conditions, medicine timing and, for Plus/Dietitian
@@ -399,12 +389,19 @@ type StepId =
  *   calorie target, with "See my meal for today". Tapping any answer goes straight back to that question;
  * - somebody who has answered before opens straight onto that summary.
  *
+ * FIVE QUESTIONS FIRST (founder, 2026-12-29: 11 lost people before their first
+ * meal). Medicine and swallows are "More about you": in the summary from day
+ * one, and asked on Today after the first saved meal (components/MoreAboutYou).
+ * They change no food a new person sees. Health and nuts stay in the five,
+ * because without them a meal could harm somebody.
+ *
  * Conditions and medicine are free on every tier (safety, not a perk); the goal
  * and body questions only appear when `showGoals` is true.
  */
 export default function PersonalizationSettings({
   showGoals,
   active,
+  openMore = 0,
   onSaved,
   dietitian,
 }: {
@@ -412,6 +409,8 @@ export default function PersonalizationSettings({
   /** This tab is the one on screen. The form stays mounted while hidden, and a
    *  question nobody can see must not be counted as reached. */
   active: boolean;
+  /** Goes up when "Answer now" on Today is tapped: opens the medicine question. */
+  openMore?: number;
   /** Where "Talk to our dietitian first" leads: the chat for a Premium member,
    *  the Premium payment page for everyone else (founder, 2026-10-11). */
   dietitian?: { canChat: boolean; onOpenChat: () => void; premiumUrl: string };
@@ -468,7 +467,7 @@ export default function PersonalizationSettings({
     return () => clearTimeout(t);
   }, [justSaved]);
   /** The question on screen, or null for the summary. */
-  const [step, setStep] = useState<StepId | null>("conditions");
+  const [step, setStep] = useState<StepId | null>("health");
   /** The answers as last saved, to tell "changes not saved yet". */
   const [savedSnap, setSavedSnap] = useState("");
 
@@ -496,8 +495,8 @@ export default function PersonalizationSettings({
       setNutAllergies(p.nutAllergies);
       // Answered before: open on the summary, not on question 1 again.
       const answeredBefore =
-        p.medDosesPerDay != null || p.conditions.length > 0 || p.sex != null || p.activityLevel != null;
-      setStep(answeredBefore ? null : "conditions");
+        p.medDosesPerDay != null || p.conditions.length > 0 || p.sex != null || p.activityLevel != null || (!showGoals && p.nutAllergies != null);
+      setStep(answeredBefore ? null : showGoals ? "about" : "health");
       setFirstTime(!answeredBefore);
       setSavedSnap(
         JSON.stringify([
@@ -507,7 +506,12 @@ export default function PersonalizationSettings({
       );
       setLoaded(true);
     });
+    // Read once: the plan is known before this is on the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (openMore > 0) setStep("medDoses");
+  }, [openMore]);
 
   const toggleGoal = (g: Goal) =>
     setGoals((cur) => (cur.includes(g) ? cur.filter((x) => x !== g) : [...cur, g]));
@@ -608,7 +612,7 @@ export default function PersonalizationSettings({
       medRelationToFood,
       medTypes,
       swallows,
-      nutAllergies,
+      nutAllergies: nutsAnswered ? nutAllergies : null,
     });
 
   const save = async () => {
@@ -637,14 +641,12 @@ export default function PersonalizationSettings({
   if (!loaded) return null;
 
   const takesMedicine = medDosesPerDay != null && medDosesPerDay > 0;
-  const steps: StepId[] = [
-    "conditions",
-    "nuts",
-    "medDoses",
-    ...(takesMedicine ? (["medTimes", "medRelation", "medTypes"] as StepId[]) : []),
-    "swallows",
-    ...(showGoals ? (["goals", "activity", "sex", "body"] as StepId[]) : []),
-  ];
+  const firstSteps: StepId[] = showGoals ? ["about", "body", "activity", "goals", "health"] : ["health"];
+  const laterSteps: StepId[] = ["medDoses", ...(takesMedicine ? (["medTimes", "medRelation", "medTypes"] as const) : []), "swallows"];
+  const onLater = !!step && laterSteps.includes(step);
+  // One answer changed from the summary: that question alone, with its own Save.
+  const single = !firstTime && !!step && !onLater;
+  const steps = onLater ? laterSteps : single ? [step] : firstSteps;
   const index = step ? steps.indexOf(step) : steps.length;
   const goTo = (s: StepId | null) => {
     setStep(s);
@@ -660,8 +662,13 @@ export default function PersonalizationSettings({
    */
   const saveFromLast = async () => {
     setSaveFailed(false);
-    if (showGoals && !sex) return goTo("sex");
-    if (heightText.trim() && heightCm == null) return setHeightProblem(true);
+    if (!onLater) {
+      if (showGoals && !sex) return goTo("about");
+      if (unreadableHeight) {
+        setHeightProblem(true);
+        return goTo("body");
+      }
+    }
     const ok = await persist();
     if (!ok) {
       setSaveFailed(true);
@@ -672,7 +679,7 @@ export default function PersonalizationSettings({
     setSavedSnap(snapshot);
     showToast("Saved");
     setJustSaved(true);
-    setAskTargets(true);
+    setAskTargets(!onLater);
     setStep(null);
   };
   const afterTargets = () => {
@@ -682,7 +689,11 @@ export default function PersonalizationSettings({
       document.getElementById("my-details-card")?.scrollIntoView({ behavior: "smooth", block: "start" }),
     );
   };
-  const next = () => goTo(index + 1 < steps.length ? steps[index + 1] : null);
+  const unreadableHeight = heightText.trim() !== "" && heightCm == null;
+  const next = () => {
+    if (step === "body" && unreadableHeight) return setHeightProblem(true);
+    goTo(index + 1 < steps.length ? steps[index + 1] : null);
+  };
   const back = () => goTo(index > 0 ? steps[index - 1] : null);
 
   // The clinic way (lib/tdee.ts clinicalTarget): the same numbers every other
@@ -702,12 +713,16 @@ export default function PersonalizationSettings({
   const guessed = !!heightEstimatedAt || !!weightEstimatedAt;
   const bmiValue = weightKg && heightCm && !guessed ? bmi(weightKg, heightCm) : null;
 
+  // [] is "Yes" with no nut picked yet: not an answer.
+  const nutsAnswered = nutAllergies !== null && nutAllergies.length > 0;
+  const nutsYes = nutAllergies !== null && !nutAllergies.includes(NUT_NONE) && !nutAllergies.includes(NUT_ALL);
+
   /** Each question: what it asks, a helper line, whether it has an answer, and the options. */
   const QUESTIONS: Record<StepId, { title: string; help?: string; answered: boolean; body: React.ReactNode }> = {
-    conditions: {
+    health: {
       title: "Do you have any of these?",
       help: "Tick all that apply.",
-      answered: true,
+      answered: nutsAnswered,
       body: (
         <>
           {CONDITIONS.map((c) => (
@@ -718,24 +733,29 @@ export default function PersonalizationSettings({
           <OptionRow multi active={conditions.length === 0} onClick={() => setConditions([])}>
             None of these
           </OptionRow>
-        </>
-      ),
-    },
-    nuts: {
-      title: "Has eating any nut ever made your body react?",
-      help: "For example itching, swelling of the lips or face, a rash, vomiting, or trouble breathing.",
-      answered: nutAllergies !== null && nutAllergies.length > 0,
-      body: (
-        <>
+
+          <div className="pt-5">
+            <h3 className="text-sm font-semibold leading-snug text-white">Has eating any nut ever made your body react?</h3>
+            <p className="mt-1 text-xs text-white/70">
+              For example itching, swelling of the lips or face, a rash, vomiting, or trouble breathing.
+            </p>
+          </div>
           <OptionRow active={nutAllergies?.includes(NUT_NONE) ?? false} onClick={() => setNutAllergies([NUT_NONE])}>
             No
           </OptionRow>
-          <p className="pt-2 text-sm font-semibold text-white">Yes. Which ones? Tick all that apply.</p>
-          {NUT_OPTIONS.map((o) => (
-            <OptionRow key={o.value} multi active={nutAllergies?.includes(o.value) ?? false} onClick={() => toggleNut(o.value)}>
-              {o.label}
-            </OptionRow>
-          ))}
+          <OptionRow active={nutsYes} onClick={() => setNutAllergies((cur) => (nutsYes ? cur : []))}>
+            Yes
+          </OptionRow>
+          {nutsYes && (
+            <div className="space-y-2.5 rounded-2xl bg-white/10 p-3 ring-1 ring-inset ring-white/20">
+              <p className="px-1 text-sm font-semibold text-white">Which ones? Tick all that apply.</p>
+              {NUT_OPTIONS.map((o) => (
+                <OptionRow key={o.value} multi active={nutAllergies?.includes(o.value) ?? false} onClick={() => toggleNut(o.value)}>
+                  {o.label}
+                </OptionRow>
+              ))}
+            </div>
+          )}
           <OptionRow active={nutAllergies?.includes(NUT_ALL) ?? false} onClick={() => setNutAllergies([NUT_ALL])}>
             I am not sure, or I don&apos;t know which
           </OptionRow>
@@ -828,23 +848,29 @@ export default function PersonalizationSettings({
         </OptionRow>
       )),
     },
-    sex: {
+    about: {
       title: "Are you male or female?",
       help: "This changes how many calories your body uses.",
-      answered: sex != null,
-      body: SEXES.map((s) => (
-        <OptionRow key={s} active={sex === s} onClick={() => pickSex(s)}>
-          {SEX_LABEL[s]}
-        </OptionRow>
-      )),
+      answered: sex != null && ageYears != null,
+      body: (
+        <>
+          {SEXES.map((s) => (
+            <OptionRow key={s} active={sex === s} onClick={() => pickSex(s)}>
+              {SEX_LABEL[s]}
+            </OptionRow>
+          ))}
+          <div className="pt-3">
+            <NumberField id="gf-age" label="How old are you?" unit="years" value={ageYears} onChange={setAgeYears} placeholder="45" min={1} max={120} />
+          </div>
+        </>
+      ),
     },
     body: {
-      title: "Your age, height and weight",
+      title: "Your height and weight",
       help: "We use these to work out your daily calories.",
-      answered: ageYears != null && weightKg != null && heightCm != null,
+      answered: weightKg != null && heightCm != null,
       body: (
         <div className="space-y-3.5">
-          <NumberField id="gf-age" label="Age" unit="years" value={ageYears} onChange={setAgeYears} placeholder="45" min={1} max={120} />
           <HeightField
             text={heightText}
             onText={typeHeight}
@@ -852,7 +878,7 @@ export default function PersonalizationSettings({
             estimated={!!heightEstimatedAt}
             sex={sex}
             onGuess={guessHeight}
-            onAskSex={() => goTo("sex")}
+            onAskSex={() => goTo("about")}
             problem={heightProblem}
           />
           <WeightField
@@ -862,7 +888,7 @@ export default function PersonalizationSettings({
             sex={sex}
             heightCm={heightCm}
             onGuess={guessWeight}
-            onAskSex={() => goTo("sex")}
+            onAskSex={() => goTo("about")}
           />
         </div>
       ),
@@ -871,13 +897,11 @@ export default function PersonalizationSettings({
 
   /** One line per answer on the summary. */
   const ANSWERS: Record<StepId, { label: string; value: string | null }> = {
-    conditions: {
-      label: "Health conditions",
-      value: conditions.length ? conditions.map((c) => CONDITION_LABEL[c]).join(", ") : "None",
-    },
-    nuts: {
-      label: "Nut allergy",
-      value: nutAllergyLabel(nutAllergies),
+    health: {
+      label: "Health and nut allergy",
+      value: nutsAnswered
+        ? `${conditions.length ? conditions.map((c) => CONDITION_LABEL[c]).join(", ") : "No health condition"}. Nut allergy: ${nutAllergyLabel(nutAllergies)}.`
+        : null,
     },
     medDoses: {
       label: "Diabetes medicine",
@@ -905,21 +929,49 @@ export default function PersonalizationSettings({
     },
     goals: { label: "Goals", value: goals.length ? goals.map((g) => GOAL_LABEL[g]).join(", ") : null },
     activity: { label: "How active", value: activityLevel ? ACTIVITY_LABEL[activityLevel] : null },
-    sex: { label: "Male or female", value: sex ? SEX_LABEL[sex] : null },
+    about: { label: "Male or female, and age", value: [sex ? SEX_LABEL[sex] : null, ageYears != null ? `${ageYears} years` : null].filter(Boolean).join(", ") || null },
     body: {
-      label: "Age, height, weight",
+      label: "Height and weight",
       value:
-        ageYears != null || weightKg != null || heightCm != null
-          ? [
-              ageYears != null ? `${ageYears} years` : null,
-              heightCm != null ? `${heightEstimatedAt ? "about " : ""}${heightCm} cm${heightEstimatedAt ? " (estimate)" : ""}` : null,
-              weightKg != null ? `${weightEstimatedAt ? "about " : ""}${weightKg} kg${weightEstimatedAt ? " (estimate)" : ""}` : null,
-            ]
-              .filter(Boolean)
-              .join(", ")
-          : null,
+        [
+          heightCm != null ? `${heightEstimatedAt ? "about " : ""}${heightCm} cm${heightEstimatedAt ? " (estimate)" : ""}` : null,
+          weightKg != null ? `${weightEstimatedAt ? "about " : ""}${weightKg} kg${weightEstimatedAt ? " (estimate)" : ""}` : null,
+        ]
+          .filter(Boolean)
+          .join(", ") || null,
     },
   };
+
+  /** The rows of the summary: the five, then "More about you". */
+  const rows = (list: StepId[]) => (
+    <ul className="divide-y divide-line overflow-hidden rounded-3xl bg-white shadow-[0_12px_30px_-18px_rgba(0,0,0,0.45)]">
+        {list.map((s) => {
+          const a = ANSWERS[s];
+          const StepIcon = STEP_ICON[s];
+          return (
+            <li key={s}>
+              <button
+                type="button"
+                onClick={() => goTo(s)}
+                aria-label={`Change: ${a.label}`}
+                className="group flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-mist"
+              >
+                <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${a.value ? "bg-brand/[0.08] text-brand" : "bg-verdict-yellow/20 text-ink"}`}>
+                  <StepIcon className="h-[18px] w-[18px]" strokeWidth={2.2} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-semibold text-ink-soft">{a.label}</span>
+                  <span className={`block text-sm font-semibold ${a.value ? "text-ink" : "text-brand"}`}>
+                    {a.value ?? "Tap to answer"}
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-ink-soft/60 transition-transform group-hover:translate-x-0.5" />
+              </button>
+            </li>
+          );
+        })}
+    </ul>
+  );
 
   const header = (
     <div className="flex items-center gap-3">
@@ -929,7 +981,7 @@ export default function PersonalizationSettings({
       <div className="min-w-0">
         <p className="font-display text-base font-bold leading-tight text-white">My details</p>
         <p className="text-xs text-white/75">
-          {step ? `Question ${index + 1} of ${steps.length}` : "Tap any answer to change it."}
+          {single ? "Change your answer, then save." : step ? `Question ${index + 1} of ${steps.length}` : "Tap any answer to change it."}
         </p>
       </div>
     </div>
@@ -939,14 +991,15 @@ export default function PersonalizationSettings({
   if (step) {
     const q = QUESTIONS[step];
     const last = index === steps.length - 1;
-    // The one question that cannot be skipped: calories and the estimated
-    // heights both need it (founder, 2026-12-27).
-    const mustAnswer = step === "sex" && !sex;
+    // The two that cannot be skipped: calories and the estimated heights both
+    // need male or female (founder, 2026-12-27), and no meal may be picked for
+    // somebody before the nut question is answered (2026-12-29).
+    const mustAnswer = step === "about" ? !sex : step === "health" && !nutsAnswered;
     return (
       // Solid brand blue, white text (founder instruction, 2026-08-30).
       <div id="my-details-card" className="scroll-mt-28 rounded-3xl bg-brand p-5 shadow-[0_18px_44px_-20px_rgba(12,42,71,0.6)] sm:p-6">
         {header}
-        <div
+        {!single && <div
           className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/20"
           role="progressbar"
           aria-label="How far through the questions you are"
@@ -958,7 +1011,7 @@ export default function PersonalizationSettings({
             className="h-full rounded-full bg-leaf transition-[width] duration-500 ease-out"
             style={{ width: `${((index + 1) / steps.length) * 100}%` }}
           />
-        </div>
+        </div>}
 
         <div key={step} className="step-in mt-6">
           <h2 className="text-sm font-semibold leading-snug text-white">{q.title}</h2>
@@ -967,7 +1020,7 @@ export default function PersonalizationSettings({
         </div>
 
         <div className="mt-7 flex items-center gap-3">
-          {index > 0 ? (
+          {index > 0 || !firstTime ? (
             <button
               type="button"
               onClick={back}
@@ -986,12 +1039,14 @@ export default function PersonalizationSettings({
                 : "bg-white/15 text-white ring-1 ring-inset ring-white/30 hover:bg-white/25"
             }`}
           >
-            {last ? "Save my details" : !q.answered && !mustAnswer ? "Skip" : "Next"}
+            {last ? "Save my details" : q.answered || mustAnswer || (step === "body" && (heightText.trim() !== "" || weightKg != null)) ? "Next" : "Skip"}
             {!last && <ChevronRight className="h-4 w-4" strokeWidth={2.5} />}
           </button>
         </div>
         {mustAnswer && (
-          <p className="mt-3 text-center text-sm font-semibold text-white">Please choose male or female to continue.</p>
+          <p className="mt-3 text-center text-sm font-semibold text-white">
+            {step === "about" ? "Please choose male or female to continue." : "Please answer the nut question to continue."}
+          </p>
         )}
         {last && saveFailed && (
           <p className="mt-3 rounded-xl bg-white/90 px-3 py-2 text-sm font-semibold text-verdict-red">
@@ -1128,33 +1183,9 @@ export default function PersonalizationSettings({
         </p>
       )}
 
-      <ul className="mt-5 divide-y divide-line overflow-hidden rounded-3xl bg-white shadow-[0_12px_30px_-18px_rgba(0,0,0,0.45)]">
-        {steps.map((s) => {
-          const a = ANSWERS[s];
-          const StepIcon = STEP_ICON[s];
-          return (
-            <li key={s}>
-              <button
-                type="button"
-                onClick={() => goTo(s)}
-                aria-label={`Change: ${a.label}`}
-                className="group flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-mist"
-              >
-                <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${a.value ? "bg-brand/[0.08] text-brand" : "bg-verdict-yellow/20 text-ink"}`}>
-                  <StepIcon className="h-[18px] w-[18px]" strokeWidth={2.2} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-semibold text-ink-soft">{a.label}</span>
-                  <span className={`block text-sm font-semibold ${a.value ? "text-ink" : "text-brand"}`}>
-                    {a.value ?? "Tap to answer"}
-                  </span>
-                </span>
-                <ChevronRight className="h-5 w-5 shrink-0 text-ink-soft/60 transition-transform group-hover:translate-x-0.5" />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="mt-5">{rows(firstSteps)}</div>
+      <h2 className="mb-2.5 mt-6 px-1 text-sm font-bold text-white">More about you</h2>
+      {rows(laterSteps)}
 
       {unsaved && (
         <p className="mt-5 rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold text-white ring-1 ring-inset ring-white/25">

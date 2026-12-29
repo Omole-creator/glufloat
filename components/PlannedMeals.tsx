@@ -7,7 +7,7 @@ import MealDetailsSheet from "./MealDetailsSheet";
 import { loadDayEnv } from "@/lib/dayPlanEnv";
 import { planMealToday, mealWhen, scaledGrams, scaledKcal, DAY_PLAN_CHANGED } from "@/lib/dayPlan";
 import { syncPlannedToPhone, unchoosePlanned, PLANNED_CHANGED } from "@/lib/plannedMeals";
-import { isExtraFood, mealIdeaCalories, mealIdeaCarbs, mealIdeaFoodsForBuilder, type MealIdea } from "@/lib/nextMeal";
+import { mealIdeaCalories, mealIdeaCarbs, mealIdeaFoodsForBuilder, type MealIdea } from "@/lib/nextMeal";
 import { INTAKE_CHANGED } from "@/lib/history";
 import { SWAP_CHANGED } from "@/lib/mealSwapMemory";
 import { PERSONALIZATION_CHANGED } from "@/lib/personalizationProfile";
@@ -44,7 +44,8 @@ export default function PlannedMeals({
   onGoToday: () => void;
 }) {
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [saved, setSaved] = useState<Set<NamedMeal>>(new Set());
+  /** The foods of every meal saved as eaten today. */
+  const [eaten, setEaten] = useState<string[][]>([]);
   const [clock, setClock] = useState<NamedMeal>("breakfast");
   const [dayKey, setDayKey] = useState("");
   const [details, setDetails] = useState<{ meal: NamedMeal; foods: Food[] } | null>(null);
@@ -62,7 +63,7 @@ export default function PlannedMeals({
     const env = await loadDayEnv(personalize);
     setDayKey(dk);
     setClock(env.clockMeal);
-    setSaved(new Set(env.rows.filter((r) => r.foodIds.some((id) => !isExtraFood(id))).map((r) => r.meal)));
+    setEaten(env.rows.map((r) => r.foodIds));
     setRows(
       planned.map((r) => {
         // The plate they chose, with its own swap, even if Today's meals is
@@ -134,7 +135,10 @@ export default function PlannedMeals({
       {rows?.map((r) => {
         const Icon = ICON[r.meal];
         const w = mealWhen(r.meal, clock);
-        const done = saved.has(r.meal);
+        // "Saved" is for THIS plate only. It used to mean any meal saved at that
+        // meal-time, so a chosen lunch could say Saved, with no way to remove it,
+        // because of a different food eaten earlier (founder, 2026-12-29).
+        const done = eaten.some((ids) => r.idea.foods.every((f) => ids.includes(f.id)));
         const eatNow = w === "now" && !done;
         return (
           <article
@@ -146,16 +150,14 @@ export default function PlannedMeals({
                 <Icon className="h-5 w-5" strokeWidth={2.2} aria-hidden />
               </span>
               <h3 className="min-w-0 flex-1 font-display text-lg font-bold text-white">{LABEL[r.meal]}</h3>
-              {!done && (
-                <button
-                  type="button"
-                  onClick={() => setRemoving(r.meal)}
-                  aria-label={`Remove ${r.meal} from my planned meals`}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-verdict-red text-white shadow-sm transition-transform hover:scale-105"
-                >
-                  <Trash2 className="h-4.5 w-4.5" strokeWidth={2.2} />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setRemoving(r.meal)}
+                aria-label={`Remove ${r.meal} from my planned meals`}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-verdict-red text-white shadow-sm transition-transform hover:scale-105"
+              >
+                <Trash2 className="h-4.5 w-4.5" strokeWidth={2.2} />
+              </button>
               {done ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-leaf px-2.5 py-1 text-xs font-bold text-white">
                   <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden /> Saved
@@ -172,7 +174,10 @@ export default function PlannedMeals({
             </header>
             {removing === r.meal && (
               <div className="flex flex-wrap items-center gap-2 border-b border-white/10 bg-black/20 px-4 py-3 sm:px-5">
-                <p className="min-w-0 flex-1 text-sm font-semibold text-white">Remove this {r.meal} from your planned meals?</p>
+                <p className="basis-full text-sm font-semibold leading-relaxed text-white">
+                  Remove this {r.meal} from your planned meals?
+                  {done && " It stays in your report as a meal you ate."}
+                </p>
                 <button type="button" onClick={() => remove(r.meal)} className="rounded-full bg-verdict-red px-4 py-2 text-sm font-bold text-white">
                   Yes, remove it
                 </button>

@@ -5,8 +5,8 @@
 // Checks: a lunch planned at 8am is the same lunch (and the same calorie
 // share) at 1pm on a day that goes to plan; a kept plate stays when the
 // person's history changes but goes when a safety rule no longer allows it;
-// "Try another meal" really changes the plate; no starch is on two plates of
-// one day; lunch and dinner never both take the last swallow of the week.
+// "Try another meal" really changes the plate; no main food (starch, beans) or soup is on two
+// plates of one day, not even after choosing a lunch and browsing others; lunch and dinner never both take the last swallow of the week.
 
 // A small in-memory localStorage and window, as the browser would give.
 const store = new Map<string, string>();
@@ -20,9 +20,10 @@ const store = new Map<string, string>();
 } as Storage;
 (globalThis as unknown as { window: EventTarget }).window = new EventTarget();
 
-import { planMealToday, mealsOfDay, type DayEnv } from "../lib/dayPlan";
+import { isMainFood, planMealToday, mealsOfDay, type DayEnv } from "../lib/dayPlan";
 import { writeShown, writeOatShown, clearShownToday, shownToday, writeSkipped } from "../lib/mealRotationMemory";
-import { isOatPlate, mealIdeaCalories, SWALLOW_IDS, SWALLOW_WEEKLY_LIMIT } from "../lib/nextMeal";
+import { writeLocal } from "../lib/plannedLocal";
+import { isOatPlate, oatNextChoice, swapInPlate, swappableFoods, swapTurn, mealIdeaCalories, SWALLOW_IDS, SWALLOW_WEEKLY_LIMIT } from "../lib/nextMeal";
 import { getFood } from "../lib/search";
 import { biasVector, type Goal } from "../lib/personalization";
 import { clinicalTarget } from "../lib/tdee";
@@ -103,9 +104,39 @@ for (const p of PROFILES) {
     // 8am: the whole day.
     const morning = planDay(env(p, day, "breakfast"));
 
-    // 1. No starch on two plates of one day.
-    const starches = MEALS.flatMap((m) => morning[m]!.idea.foods.filter((f) => f.role === "starch").map((f) => f.id));
-    check("no starch twice in a day", new Set(starches).size === starches.length, { day, starches });
+    // 1. No main food or soup on two plates of one day.
+    const mains = MEALS.flatMap((m) => morning[m]!.idea.foods.map((f) => f.id).filter(isMainFood));
+    check("no main food or soup twice in a day", new Set(mains).size === mains.length, { day, mains });
+
+    // 1b. "Change" never brings in a food of another of today's meals, and the
+    // swap it makes is the same one after a reload.
+    for (const m of ["lunch", "dinner"] as NamedMeal[]) {
+      const pm = morning[m]!;
+      const rest = MEALS.filter((x) => x !== m).flatMap((x) => morning[x]!.idea.foods.map((f) => f.id).filter(isMainFood));
+      for (const id of swappableFoods(m, pm.idea, pm.ctx)) {
+        const next = isOatPlate(pm.idea) ? oatNextChoice(pm.idea, id, pm.ctx) : null;
+        const turn = swapTurn(m, pm.idea, id, pm.ctx);
+        const to = next ?? (turn === null ? null : swapInPlate(m, pm.idea, id, pm.ctx, turn)!.swapped!.to.id);
+        check("a change is not another meal's food", !!to && !rest.includes(to), { day, m, id, to });
+        if (turn !== null) {
+          const again = swapInPlate(m, pm.idea, id, { ...pm.ctx, sameDay: new Set() }, turn)!.swapped!.to.id;
+          check("the same change after a reload", again === swapInPlate(m, pm.idea, id, pm.ctx, turn)!.swapped!.to.id, { day, id });
+        }
+      }
+    }
+
+    // 1c. The lunch is CHOSEN, the person browses other lunches, then looks
+    // for a dinner: the chosen lunch's food must not come up.
+    const eaten = morning.lunch!.idea.foods.map((f) => f.id);
+    const shown = new Map(store);
+    writeLocal(day, [{ meal: "lunch", plateIndex: morning.lunch!.base.index, foodIds: eaten, swap: null }]);
+    writeShown("lunch", day, planMealToday(env(p, day, "breakfast"), "lunch", 1).base.index);
+    for (let n = 1; n <= 8; n++) {
+      const d = planMealToday(env(p, day, "breakfast"), "dinner", n).idea.foods.map((f) => f.id);
+      check("dinner never repeats the chosen lunch", !d.some((id) => isMainFood(id) && eaten.includes(id)), { day, n, eaten, d });
+    }
+    store.clear();
+    for (const [k, v] of shown) store.set(k, v);
 
     // 2. Breakfast eaten as planned: lunch at 1pm is the same plate and size.
     const ate: EatenToday[] = [

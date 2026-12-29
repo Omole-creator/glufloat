@@ -34,6 +34,7 @@ import TodaysMeal from "@/components/TodaysMeal";
 import DashboardSnapshot from "@/components/DashboardSnapshot";
 import SugarCard from "@/components/SugarCard";
 import Placard from "@/components/Placard";
+import MoreAboutYou from "@/components/MoreAboutYou";
 import { REWARD_NAIRA } from "@/lib/points";
 import SugarTargetsAsk from "@/components/SugarTargetsAsk";
 import SugarTargetsForm from "@/components/SugarTargetsForm";
@@ -271,6 +272,8 @@ export default function AppPage() {
   // once per device (gf_fitme_hint_seen), dismissed by its own close button
   // or by tapping "Fit me" itself.
   const [showFitMeHint, setShowFitMeHint] = useState(false);
+  /** Counts taps on "Answer now": My details opens on its medicine question. */
+  const [moreQuestions, setMoreQuestions] = useState(0);
   const dismissFitMeHint = () => {
     setShowFitMeHint(false);
     try {
@@ -998,7 +1001,8 @@ export default function AppPage() {
           {/* Somebody who wants to pay before the free week is over could not
               find a way (founder, 2026-11-20). A doctor's patient already has
               their own Premium line below. */}
-          {access.status === "trial" && !doctorNeedsPremium && (
+          {/* Not on the last day: the yellow bar and the board ask then (founder, 2026-12-29). */}
+          {access.status === "trial" && !doctorNeedsPremium && !trialEnding && (
             <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
               Want to pay now? Your free days stay.
               <button
@@ -1184,6 +1188,14 @@ export default function AppPage() {
 
               {!rewards.on && <WeeklyGoal place="below" />}
 
+              <MoreAboutYou
+                personalize={canUseGoalPersonalization(access)}
+                onAnswer={() => {
+                  setMoreQuestions((n) => n + 1);
+                  selectTab("personalize");
+                }}
+              />
+
               <DashboardSnapshot show={canUseGoalPersonalization(access)} />
 
               {/* "Two quick things to start with" (FirstStepsChecklist) was taken off
@@ -1216,6 +1228,7 @@ export default function AppPage() {
               <EmrSharePrompt mode="setting" />
               <PersonalizationSettings
                 active={activeTab === "personalize"}
+                openMore={moreQuestions}
                 showGoals={canUseGoalPersonalization(access)}
                 onSaved={scrollToMeal}
                 dietitian={{

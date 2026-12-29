@@ -17,7 +17,7 @@ const ok = (n, c, d) => {
   if (!c) failed++;
 };
 const DAYS = (n) => new Date(Date.now() - n * 86400000).toISOString();
-const NEW = { sex: null, age_years: null, weight_kg: null, height_cm: null, height_estimated_at: null, goals: [], activity_level: null, conditions: [], med_doses_per_day: null };
+const NEW = { sex: null, age_years: null, weight_kg: null, height_cm: null, height_estimated_at: null, nut_allergies: null, goals: [], activity_level: null, conditions: [], med_doses_per_day: null };
 
 const browser = await chromium.launch();
 async function open(over) {
@@ -70,9 +70,9 @@ async function firstTime() {
   ok("male or female cannot be skipped", (await btn(card, "Next").isDisabled()) && (await btn(card, "Skip").count()) === 0 && (await card.getByText("Please choose male or female to continue.").isVisible()));
   await page.screenshot({ path: "qa-shots/height-sex.png" });
   await btn(card, "Female").click();
+  await card.getByLabel("How old are you?").fill("50");
   await btn(card, "Next").click();
-  await card.getByLabel("Age").fill("50");
-  await card.getByLabel("Weight").fill("74");
+  await card.getByLabel("Weight", { exact: true }).fill("74");
   const h = card.getByLabel("Height", { exact: true });
   ok("the box says how to write it", (await h.getAttribute("placeholder")) === "165 or 5'5");
   await h.fill("5'7");
@@ -80,7 +80,7 @@ async function firstTime() {
   await h.fill("5.7");
   ok("5.7 is 5 foot 7", await card.getByText("That is 170 cm.").isVisible());
   await h.fill("57");
-  await btn(card, "Save my details").click();
+  await btn(card, "Next").click();
   ok("a height we cannot read is not saved", (await card.getByText("Type your height like 165 or 5'5.").isVisible()) && saves.length === 0, saves);
   await btn(card, "I don't know my height").click();
   ok("the estimates", (await card.getByText("Select an estimated height").isVisible()) && (await card.getByText("Average (about 5'2)").isVisible()) && (await card.getByText("You can change it any time.").isVisible()));
@@ -98,8 +98,15 @@ async function firstTime() {
   await btn(card, "I don't know my height").click();
   await card.getByRole("button", { name: "Average (about 5'6)" }).click();
   ok("nothing wider than the phone", (await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+  await btn(card, "Next").click();
+  await card.getByRole("button").filter({ hasText: "Light" }).first().click();
+  await btn(card, "Next").click();
+  await card.getByRole("button", { name: /^(Next|Skip)$/ }).click();
+  await btn(card, "No").click();
   await btn(card, "Save my details").click();
-  await page.waitForTimeout(1500);
+  // Until it has reached the save: the database is sometimes slow to answer.
+  for (let i = 0; i < 40 && !saves.length; i++) await page.waitForTimeout(400);
+  await page.waitForTimeout(1200);
   const sent = Object.assign({}, ...saves);
   ok("saved with the mark", sent.height_cm === 168 && !!sent.height_estimated_at && sent.sex === "male", sent);
   ok("first time: no page errors", errors.length === 0, errors);
@@ -114,10 +121,12 @@ async function guessed() {
   await page.screenshot({ path: "qa-shots/height-summary.png", fullPage: true });
   await btn(card, "Not yet").click();
   ok("Not yet puts it away", (await card.getByText("Do you know your height now?").count()) === 0);
-  await card.getByRole("button", { name: "Change: Age, height, weight" }).click();
+  await card.getByRole("button", { name: "Change: Height and weight" }).click();
   await card.getByLabel("Height", { exact: true }).fill("5'4");
   await btn(card, "Save my details").click();
-  await page.waitForTimeout(1500);
+  // Until it has reached the save: the database is sometimes slow to answer.
+  for (let i = 0; i < 40 && !saves.length; i++) await page.waitForTimeout(400);
+  await page.waitForTimeout(1200);
   const sent = Object.assign({}, ...saves);
   ok("a real height clears the mark", sent.height_cm === 163 && sent.height_estimated_at === null, sent);
   // The sugar targets come first after a save.
@@ -127,6 +136,7 @@ async function guessed() {
 }
 
 await Promise.all([firstTime(), guessed()].map((p) => p.catch((e) => ok("ran to the end", false, String(e).slice(0, 600)))));
+await Promise.all(browser.contexts().flatMap((c) => c.pages()).map((p) => p.unrouteAll({ behavior: "ignoreErrors" })));
 await browser.close();
 console.log(failed ? `\n${failed} failed` : "\nall ok");
 process.exit(failed ? 1 : 0);

@@ -15,7 +15,9 @@
  *   same lunch at 1pm on a day that goes to plan.
  * - The weekly counts include today's other planned plates that are not eaten
  *   yet, so lunch and dinner cannot both take the last swallow of the week.
- * - A starch already on another of today's plates is not offered again.
+ * - The main food (swallow, rice, yam, beans) and the soup of another of
+ *   today's meals are not offered again (founder, 2026-12-29). A meal the
+ *   person CHOSE is the one compared with, not the plate they are browsing.
  *
  * Nothing here records a meal as eaten. Only "I ate this" does that.
  */
@@ -31,6 +33,7 @@ import {
 } from "./nextMeal";
 import { eatenAtMeal, type EatenToday } from "./history";
 import { oatSkipFor, shownToday, toAvoid } from "./mealRotationMemory";
+import { readLocal } from "./plannedLocal";
 import { withStoredSwap, shownPlateWithSwap, applySwap, type StoredSwap } from "./mealSwapMemory";
 import { personalRotationKey, type PersonalizationProfile } from "./personalizationProfile";
 import { getFood } from "./search";
@@ -106,8 +109,15 @@ export function mealTargetToday(env: DayEnv, meal: NamedMeal): number | null {
   return mealShareFor(t, e, p.mealPattern, meal, p.conditions);
 }
 
-/** The food ids on today's plate for another meal, swap applied, or null. */
+/**
+ * The food ids of today's plate for another meal, swap applied, or null: the
+ * one they chose, else the one the card shows. Until 2026-12-29 it was always
+ * the one shown, so "Try another meal" at lunch, after choosing a lunch, let
+ * the chosen lunch come up again at dinner.
+ */
 function pinnedIds(m: NamedMeal, dayKey: string): string[] | null {
+  const chosen = readLocal(dayKey).find((r) => r.meal === m);
+  if (chosen && chosen.foodIds.length > 0) return chosen.foodIds;
   const i = shownToday(m, dayKey);
   if (i == null) return null;
   const plate = ideasFor(m)[i];
@@ -127,16 +137,19 @@ function weekWithPlan(env: DayEnv, meal: NamedMeal): Map<string, number> {
   return out;
 }
 
-/** Starches on today's other plates. */
-function starchesElsewhere(env: DayEnv, meal: NamedMeal): Set<string> {
+/** The main foods and soups of today's other meals: planned, or already eaten. */
+function mainsElsewhere(env: DayEnv, meal: NamedMeal): Set<string> {
   const out = new Set<string>();
-  for (const m of MEAL_ORDER) {
-    if (m === meal) continue;
-    for (const id of pinnedIds(m, env.dayKey) ?? []) {
-      if (getFood(id)?.role === "starch") out.add(id);
-    }
-  }
+  const add = (ids: string[]) => ids.filter(isMainFood).forEach((id) => out.add(id));
+  for (const m of MEAL_ORDER) if (m !== meal) add(pinnedIds(m, env.dayKey) ?? []);
+  for (const r of env.rows) if (r.meal !== meal) add(r.foodIds);
   return out;
+}
+
+/** What makes a meal "the same food" as another: its swallow, rice, yam or beans, and its soup. */
+export function isMainFood(id: string): boolean {
+  const role = getFood(id)?.role;
+  return role === "starch" || role === "legume" || role === "soup";
 }
 
 /**
@@ -153,6 +166,7 @@ export function planMealToday(
   const p = env.profile;
   const calTarget = mealTargetToday(env, meal);
   const week = weekWithPlan(env, meal);
+  const sameDay = mainsElsewhere(env, meal);
   const oat = { skip: oatSkipFor(meal, env.dayKey), highNeed: (env.dailyTarget ?? 0) >= OAT_HIGH_NEED_TARGET };
   const base = planForDay(
     meal,
@@ -171,7 +185,7 @@ export function planMealToday(
     oat,
     {
       pin: chosen ? chosen.plateIndex : offset > 0 ? null : shownToday(meal, env.dayKey),
-      avoidStarches: starchesElsewhere(env, meal),
+      avoidMains: sameDay,
     },
   );
   const ctx: SwapContext = {
@@ -181,6 +195,7 @@ export function planMealToday(
     rules: env.rules,
     calorieTargetForMeal: calTarget,
     oat,
+    sameDay,
   };
   const idea = chosen ? applySwap(meal, env.dayKey, base, ctx, chosen.swap) : withStoredSwap(meal, env.dayKey, base, ctx);
   return { meal, base, idea, ctx, calTarget };

@@ -27,7 +27,10 @@ export default function NutAllergyPrompt({ onOpenDetails }: { onOpenDetails: () 
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const check = () => readPersonalizationProfile().then((p) => setShow(p.nutAllergies === null && !snoozed()));
+    const check = () => readPersonalizationProfile().then((p) => setShow(
+        // Somebody new meets it inside My details' own questions.
+        p.nutAllergies === null && !snoozed() && (p.medDosesPerDay !== null || p.sex !== null || p.activityLevel !== null || p.conditions.length > 0),
+      ));
     check();
     window.addEventListener(PERSONALIZATION_CHANGED, check);
     return () => window.removeEventListener(PERSONALIZATION_CHANGED, check);

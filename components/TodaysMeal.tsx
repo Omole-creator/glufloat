@@ -6,7 +6,7 @@ import { RefreshCw, ArrowRight, ArrowLeftRight, Sunrise, Sun, Moon, Check, Flame
 import FoodIcon from "./FoodIcon";
 import SnackRow from "./SnackRow";
 import { currentMeal, localDayKey, type NamedMeal } from "@/lib/mealtime";
-import { isOatPlate, oatFoodKind, oatNextChoice, oatPlateWith, mealIdeaCalories, mealIdeaCarbs, mealIdeaFoodsForBuilder, ideasFor, isExtraFood, swapInPlate, swappableFoods, type MealIdea } from "@/lib/nextMeal";
+import { isOatPlate, oatFoodKind, oatNextChoice, oatPlateWith, mealIdeaCalories, mealIdeaCarbs, mealIdeaFoodsForBuilder, ideasFor, isExtraFood, swapInPlate, swapTurn, swappableFoods, type MealIdea } from "@/lib/nextMeal";
 import { writeSwap, shownPlateWithSwap, swapFor } from "@/lib/mealSwapMemory";
 import { choosePlanned, readPlanned, syncPlannedToPhone, PLANNED_CHANGED, type PlannedRecord } from "@/lib/plannedMeals";
 import MealDetailsSheet from "./MealDetailsSheet";
@@ -25,7 +25,7 @@ import { biasVector, type PlateAxes } from "@/lib/personalization";
 import { clinicalTarget } from "@/lib/tdee";
 import { clearShownToday, markOatSkipped, writeOatShown, writeShown, writeSkipped, shownToday } from "@/lib/mealRotationMemory";
 import { logImpression, rememberSuggested, type ImpressionPlate } from "@/lib/mealImpressions";
-import { scaledGrams, scaledKcal, DAY_PLAN_CHANGED, MEAL_ORDER, mealsOfDay, mealWhen, planMealToday, type DayEnv, type PlannedMeal } from "@/lib/dayPlan";
+import { isMainFood, scaledGrams, scaledKcal, DAY_PLAN_CHANGED, MEAL_ORDER, mealsOfDay, mealWhen, planMealToday, type DayEnv, type PlannedMeal } from "@/lib/dayPlan";
 
 const NO_PROFILE: PersonalizationProfile = {
   nutAllergies: null,
@@ -392,7 +392,9 @@ export default function TodaysMeal({
     const mealCalories = mealIdeaCalories(idea);
     const mealCarbs = mealIdeaCarbs(idea);
     const base = planned.base;
-    const swapCtx = planned.ctx;
+    // "Change" is checked against the other meals as they stand now.
+    const others = meals.filter((m) => m !== meal).flatMap((m) => chosen[m]?.foodIds ?? plans[m]?.idea.foods.map((f) => f.id) ?? []);
+    const swapCtx = { ...planned.ctx, sameDay: new Set(others.filter(isMainFood)) };
     const setIdeaFor = (m: NamedMeal, next: MealIdea, newBase?: MealIdea) =>
       setPlans((all) => {
         const cur = all[m];
@@ -470,11 +472,12 @@ export default function TodaysMeal({
         setPulseDetails(true);
         return;
       }
-      const next = swapInPlate(meal, idea, food.id, swapCtx);
+      const turn = swapTurn(meal, idea, food.id, swapCtx);
+      const next = turn === null ? null : swapInPlate(meal, idea, food.id, swapCtx, turn);
       if (!next) return;
       void trackUsage("meal_swap");
       // The plate kept for today stays the planned one; the swap is laid on it.
-      writeSwap(meal, { day: dayKey, meal, plate: idea.index, from: food.id, to: next.swapped!.to.id, turn: 0 });
+      writeSwap(meal, { day: dayKey, meal, plate: idea.index, from: food.id, to: next.swapped!.to.id, turn: turn! });
       setIdeaFor(meal, next);
       if (isChosen) saveChosen(base, next);
       setPulseDetails(true);

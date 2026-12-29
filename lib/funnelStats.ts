@@ -41,19 +41,13 @@ export function signupFunnel(all: SiteRow[], inPeriod: (iso: string) => boolean)
   };
 }
 
-/** The My details questions in the order they are asked. */
+/** The first five My details questions, in the order they are asked (five since 2026-12-29). */
 export const DETAIL_STEPS = [
-  ["conditions", "Health conditions"],
-  ["nuts", "Nut allergy"],
-  ["medDoses", "How often they take medicine"],
-  ["medTimes", "When they take it"],
-  ["medRelation", "Before or after eating"],
-  ["medTypes", "Which medicine"],
-  ["swallows", "Swallows they eat"],
-  ["goals", "Goals"],
+  ["about", "Male or female, and age"],
+  ["body", "Height and weight"],
   ["activity", "How active"],
-  ["sex", "Male or female"],
-  ["body", "Age, height and weight"],
+  ["goals", "Goals"],
+  ["health", "Health and nut allergy"],
 ] as const;
 
 export interface UseRow {

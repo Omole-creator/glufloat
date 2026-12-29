@@ -1329,11 +1329,15 @@ export function planForDay(
     const kept = base.find((s) => s.idea.index === day.pin);
     if (kept) return finishPlate(kept.idea, kept.planCalories, calorieTargetForMeal, conditions);
   }
-  // A starch already on another of today's plates is not offered again
-  // (eba at lunch and eba at dinner, side by side on one card).
-  if (day.avoidStarches && day.avoidStarches.size > 0) {
-    const fresh = base.filter((s) => !list[s.idea.index].some((id) => day.avoidStarches!.has(id)));
-    if (fresh.length > 0) base = fresh;
+  // The main food and the soup of another of today's meals are not offered
+  // again (eba and egusi at lunch and at dinner). When every plate left shares
+  // one, a different soup gives way first: never the same swallow or rice.
+  if (day.avoidMains && day.avoidMains.size > 0) {
+    const without = (ids: string[]) => base.filter((s) => !list[s.idea.index].some((id) => ids.includes(id)));
+    const all = [...day.avoidMains];
+    const fresh = without(all);
+    const freshMain = fresh.length > 0 ? fresh : without(all.filter((id) => getFood(id)?.role !== "soup"));
+    if (freshMain.length > 0) base = freshMain;
   }
 
   // A calorie target (Plus/Dietitian tier) is NOT a minor tiebreak added on
@@ -1574,10 +1578,10 @@ export function planForDay(
 
 /**
  * Same-day rules for `planForDay` (the day's three meals shown together).
- * `pin`: the plate index already shown for this meal today. `avoidStarches`:
- * starches on today's other plates.
+ * `pin`: the plate index already shown for this meal today. `avoidMains`: the
+ * main foods and soups of today's other meals.
  */
-export type SameDayRules = { pin?: number | null; avoidStarches?: ReadonlySet<string> };
+export type SameDayRules = { pin?: number | null; avoidMains?: ReadonlySet<string> };
 
 /** The bigger servings and the lean-meat size, on a chosen plate. */
 function finishPlate(
@@ -1665,6 +1669,8 @@ export interface SwapContext {
   calorieTargetForMeal?: number | null;
   /** Oat swallow's one card today, and the higher weekly count (OatRules). */
   oat?: OatRules;
+  /** Main foods and soups of today's other meals: "Change" never brings one in. */
+  sameDay?: ReadonlySet<string>;
 }
 
 /** The approved swaps for one missing food on this plate that this person may have, in order.
@@ -1712,6 +1718,18 @@ function swapsFor(meal: NamedMeal, idea: MealIdea, fromId: string, ctx: SwapCont
   return out;
 }
 
+/**
+ * Which of a food's swaps "Change" makes: the first that does not bring in a
+ * food of another of today's meals, or null for none. It is a place in the full
+ * list, kept with the swap, so the same one is made again after a reload even
+ * when the other meals have changed since.
+ */
+export function swapTurn(meal: NamedMeal, idea: MealIdea, foodId: string, ctx: SwapContext = {}): number | null {
+  const had = new Set(idea.foods.map((f) => f.id));
+  const at = swapsFor(meal, idea, foodId, ctx).findIndex((o) => !o.ids.some((id) => ctx.sameDay?.has(id) && !had.has(id)));
+  return at < 0 ? null : at;
+}
+
 /** The foods on this plate that have a swap this person may use (to show the button only there). */
 export function swappableFoods(meal: NamedMeal, idea: MealIdea, ctx: SwapContext = {}): Set<string> {
   const ids = new Set<string>();
@@ -1723,7 +1741,7 @@ export function swappableFoods(meal: NamedMeal, idea: MealIdea, ctx: SwapContext
     for (const f of idea.foods) if (oatNextChoice(idea, f.id, ctx)) ids.add(f.id);
     if (idea.changed) return ids;
   }
-  for (const f of idea.foods) if (swapsFor(meal, idea, f.id, ctx).length > 0) ids.add(f.id);
+  for (const f of idea.foods) if (swapTurn(meal, idea, f.id, ctx) !== null) ids.add(f.id);
   return ids;
 }
 
@@ -1757,7 +1775,7 @@ export function oatNextChoice(idea: MealIdea, foodId: string, ctx: SwapContext =
   const at = pool.indexOf(foodId);
   for (let i = 1; i < pool.length; i++) {
     const id = pool[(at + i) % pool.length];
-    if (excluded.has(id) || avoid.has(id) || !getFood(id)) continue;
+    if (excluded.has(id) || avoid.has(id) || ctx.sameDay?.has(id) || !getFood(id)) continue;
     const ids = idea.foods.map((f) => (f.id === foodId ? id : f.id));
     const items = ids.map((x) => ({ food: getFood(x)!, portion: rightSizePortion(x) }));
     if (scoreMeal(items).verdict === "green") return id;

@@ -18,37 +18,13 @@ import { forget, shared } from "@/lib/readCache";
 import { restoreSwap, type StoredSwap } from "./mealSwapMemory";
 import { writeShown } from "./mealRotationMemory";
 import type { NamedMeal } from "./mealtime";
+import { readLocal, writeLocal, type PlannedRecord } from "./plannedLocal";
 
-export type PlannedRecord = {
-  meal: NamedMeal;
-  plateIndex: number;
-  foodIds: string[];
-  swap: StoredSwap | null;
-};
+export type { PlannedRecord };
 
 export const PLANNED_CHANGED = "gf-planned-changed";
 const PLANNED = "planned:";
-const LOCAL_KEY = "gf_meal_planned";
 const MEALS: NamedMeal[] = ["breakfast", "lunch", "dinner"];
-
-type Local = { day: string; records: PlannedRecord[] };
-
-function readLocal(day: string): PlannedRecord[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null") as Local | null;
-    return v && v.day === day && Array.isArray(v.records) ? v.records : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeLocal(day: string, records: PlannedRecord[]): void {
-  try {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify({ day, records }));
-  } catch {
-    /* ignore */
-  }
-}
 
 function isMeal(v: unknown): v is NamedMeal {
   return v === "breakfast" || v === "lunch" || v === "dinner";

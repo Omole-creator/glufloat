@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { currentUser } from "@/lib/authUser";
+import { takeTurn } from "@/lib/popupTurn";
 import { PAID_NOTHING, PAID_QUESTION } from "@/lib/feedback";
 
 const KEY = "glufloat_feedback_v1";
@@ -50,6 +51,7 @@ export default function FeedbackPopup({ paying = false }: { paying?: boolean }) 
         if (gone) return;
         if (j?.askPaid) {
           t = setTimeout(() => {
+            if (!takeTurn("feedback")) return; // asked on another visit
             setPaid(true);
             setOpen(true);
           }, PAID_DELAY_MS);
@@ -60,7 +62,9 @@ export default function FeedbackPopup({ paying = false }: { paying?: boolean }) 
       const u = await currentUser();
       const since = u?.created_at ? new Date(u.created_at).getTime() : NaN;
       if (gone || !Number.isFinite(since) || Date.now() - since < MIN_ACCOUNT_AGE_MS) return;
-      t = setTimeout(() => setOpen(true), DELAY_MS);
+      t = setTimeout(() => {
+        if (takeTurn("feedback")) setOpen(true);
+      }, DELAY_MS);
     })();
     return () => {
       gone = true;

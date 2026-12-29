@@ -51,7 +51,7 @@ export async function dueMemberEmails(db: SupabaseClient, nowMs: number): Promis
     all("profiles", () =>
       db
         .from("profiles")
-        .select("id,email,name,user_type,trial_start,sex,age_years,weight_kg,height_cm,activity_level,med_doses_per_day")
+        .select("id,email,name,user_type,trial_start,sex,age_years,weight_kg,height_cm,activity_level,med_doses_per_day,nut_allergies")
         .in("user_type", ["diabetic", "caregiver"])
         .order("id"),
     ),
@@ -109,6 +109,7 @@ export async function dueMemberEmails(db: SupabaseClient, nowMs: number): Promis
         heightCm: num(p.height_cm),
         activityLevel: (p.activity_level as string | null) ?? null,
         medDosesPerDay: num(p.med_doses_per_day),
+        nutAllergies: (p.nut_allergies as string[] | null) ?? null,
       },
       lastOpenDay: lastOpen.get(id) ?? null,
       hasPush: pushIds.has(id),
