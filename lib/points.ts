@@ -7,13 +7,13 @@ import { currentMeal, localDayKey, type NamedMeal } from "./mealtime";
  *                     (the extras card and snacks earn nothing)
  *   a sugar test     10, up to 3 a week, whatever the number says
  *   an active week   25, active on any 5 of its 7 days, given on the 5th day
- *   a friend         10, no limit: joined by the person's link and used
- *                     Glufloat (a meal, a test, View details or Try another
- *                     meal) within 72 hours of signing up
+ *   a friend         20, no limit: joined by the person's link and saved a
+ *                     meal within 72 hours of signing up (founder, 2026-12-29:
+ *                     a tap on View details no longer counts)
  *
  * (The prize went from ₦20,000 to ₦10,000 and a friend from 6 points to 10 on
- * 2026-12-28, before any member had seen or won it. A perfect month alone is
- * 940, so 1,000 always needs friends: 6 with nothing missed.)
+ * 2026-12-28, and to 20 on 2026-12-29, before any friend had joined. A perfect
+ * month alone is 940, so 1,000 always needs friends: 3 with nothing missed.)
  *
  * 1,000 points inside a person's own 30 days wins the cash. Their 30 days
  * start on the first day they do anything here, like a data plan, and end 30
@@ -24,7 +24,7 @@ import { currentMeal, localDayKey, type NamedMeal } from "./mealtime";
  * friends, on the server (lib/rewardsServer.ts), so no phone can write its own
  * score. Pure. Test: npx tsx scripts/points-test.ts
  */
-export const POINTS = { meal: 8, test: 10, week: 25, friend: 10 } as const;
+export const POINTS = { meal: 8, test: 10, week: 25, friend: 20 } as const;
 export const GOAL_POINTS = 1000;
 export const REWARD_NAIRA = 10_000;
 export const LEVEL_POINTS = 300;
@@ -92,10 +92,10 @@ export const addDays = (day: string, n: number) => new Date((num(day) + n) * DAY
 
 export const levelFor = (total: number) => Math.floor(total / LEVEL_POINTS);
 
-/** When a friend qualifies: the first time they use Glufloat, if inside 72 hours of joining. */
-export function friendQualifiedAt(joinedAt: string, useTimes: string[]): string | null {
+/** When a friend qualifies: their first saved meal, if inside 72 hours of joining. */
+export function friendQualifiedAt(joinedAt: string, mealTimes: string[]): string | null {
   const joined = Date.parse(joinedAt);
-  const first = useTimes
+  const first = mealTimes
     .map((t) => Date.parse(t))
     .filter((t) => t >= joined)
     .sort((a, b) => a - b)[0];

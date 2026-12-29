@@ -16,7 +16,7 @@ export default function TermsPage() {
     <LegalShell
       eyebrow="The serious part"
       title="Terms of Use"
-      updated="Last updated: 28 December 2026. These terms are between you and Glufloat (&quot;we&quot;, &quot;us&quot;)."
+      updated="Last updated: 29 December 2026. These terms are between you and Glufloat (&quot;we&quot;, &quot;us&quot;)."
     >
       <p>
         By making an account or using the app, you agree to these terms. If
@@ -93,8 +93,8 @@ export default function TermsPage() {
       <ul>
         <li>
           You earn points for saving meals and sugar tests, being active on 5
-          days of a week, and inviting friends who join with your link and use
-          Glufloat within 72 hours. The app shows the points for each.
+          days of a week, and inviting friends who join with your link and save
+          a meal within 72 hours. The app shows the points for each.
         </li>
         <li>
           If you reach 1,000 points within your own 30 days, you can win

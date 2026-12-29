@@ -33,12 +33,12 @@ i = empty();
 for (let d = 0; d < 30; d++) { for (const h of [8, 13, 19]) i.meals.push(meal(d, h)); i.tests.push({ at: at(d, 7) }, { at: at(d, 21) }); i.taps.push({ at: at(d, 9) }); }
 s = run(i, 29);
 ok("940 without friends", s.round!.points === 940 && !s.round!.reachedAt, s.round);
-i.friends = Array.from({ length: 6 }, (_, k) => ({ at: at(k + 1, 12) }));
+i.friends = Array.from({ length: 3 }, (_, k) => ({ at: at(k + 1, 12) }));
 s = run(i, 29);
-ok("6 friends make exactly 1,000", s.round!.points === 1000 && !!s.round!.reachedAt, s.round);
+ok("3 friends make exactly 1,000", s.round!.points === 1000 && !!s.round!.reachedAt, s.round);
 i.friends.push({ at: at(20, 12) });
-ok("the 7th friend still counts", run(i, 29).round!.points === 1010);
-ok("level is total / 300", run(i, 29).level === 3 && run(i, 29).levelPoints === 110);
+ok("the 4th friend still counts", run(i, 29).round!.points === 1020);
+ok("level is total / 300", run(i, 29).level === 3 && run(i, 29).levelPoints === 120);
 
 // Active week: taps alone, once a day, 5 of 7
 i = empty();
@@ -109,7 +109,7 @@ ok("line: gone out, or new", line(set(0, 1, 2), 6) === "Open a meal to start you
 ok("line: a missed day over a week ago is forgotten", line(set(0, 2, 3, 4, 5, 6, 7, 8), 9) === "Open a meal today to make it 9 days.", line(set(0, 2, 3, 4, 5, 6, 7, 8), 9));
 
 // Friends
-ok("used inside 72 hours", friendQualifiedAt(at(0, 8), [at(3, 7), at(5, 7)]) === new Date(at(3, 7)).toISOString());
+ok("saved a meal inside 72 hours", friendQualifiedAt(at(0, 8), [at(3, 7), at(5, 7)]) === new Date(at(3, 7)).toISOString());
 ok("too late", friendQualifiedAt(at(0, 8), [at(3, 9)]) === null);
 ok("never saved", friendQualifiedAt(at(0, 8), []) === null);
 

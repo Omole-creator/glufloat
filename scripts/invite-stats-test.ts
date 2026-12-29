@@ -14,7 +14,7 @@ const s = inviteStats({
     { referred_user_id: "old", referrer_user_id: "b", created_at: "2026-11-01T00:00:00Z" },
   ],
   joinedAt: new Map([["f1", d("10")], ["f2", d("11")], ["old", "2026-11-01T00:00:00Z"]]),
-  uses: new Map([["f1", [d("12")]], ["f2", [d("20")]]]),
+  meals: new Map([["f1", [d("12")]], ["f2", [d("20")]]]),
   payers: new Set(["f1", "old"]),
   inPeriod: (i) => i >= "2026-12",
 });

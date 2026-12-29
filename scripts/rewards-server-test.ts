@@ -103,8 +103,8 @@ function world(): Db {
       t.meal_checks.push({ id: ++n, user_id: f, checked_at: iso(3), meal: "lunch", food_ids: ["egusi-soup"] });
     }
   };
-  // 28 days: 84 meals (672) + 12 tests (120) + 4 weeks (100) = 892; 18 friends = 1,072 (10 points each).
-  for (const id of ["full", "tie", "pilot", "off", "diet", "dietpaid", "second"]) everything(id, 18);
+  // 28 days: 84 meals (672) + 12 tests (120) + 4 weeks (100) = 892; 9 friends = 1,072 (20 points each).
+  for (const id of ["full", "tie", "pilot", "off", "diet", "dietpaid", "second"]) everything(id, 9);
   everything("low", 0);
   return new Db(t);
 }
@@ -113,7 +113,7 @@ void (async () => {
   const db = world();
   const all = await loadPoints(client(db), START);
   const pts = (id: string, m = all) => m.get(id)!.state.rounds[0]?.points ?? 0;
-  ok("a full month with 18 friends is 1,072", pts("full") === 1072, all.get("full")!.state.rounds);
+  ok("a full month with 9 friends is 1,072", pts("full") === 1072, all.get("full")!.state.rounds);
   ok("without friends 892", pts("low") === 892, all.get("low")!.state.rounds);
   const one = await loadPoints(client(db), START, "full");
   ok("reading one person gives the same score", one.size === 1 && pts("full", one) === 1072);
@@ -122,16 +122,19 @@ void (async () => {
   db.t.reward_devices = db.t.reward_devices.filter((d) => d.user_id !== "low" && d.user_id !== "full-f0");
   const again = await loadPoints(client(db), START);
   ok("an account with no phone of its own earns nothing", pts("low", again) === 0 && !again.get("low")!.owns);
-  ok("and is not a friend", pts("full", again) === 1062);
+  ok("and is not a friend", pts("full", again) === 1052);
 
   // Friends
   const w2 = world();
   w2.t.profiles.find((p) => p.id === "full-f1")!.created_at = iso(-30);
   w2.t.meal_checks.find((m) => m.user_id === "full-f2")!.checked_at = iso(6);
   w2.t.meal_checks.find((m) => m.user_id === "full-f3")!.food_ids = ["walnut"];
-  ok("old account, too late, extras only: none count", pts("full", await loadPoints(client(w2), START)) === 1072 - 30);
+  ok("old account, too late, extras only: none count", pts("full", await loadPoints(client(w2), START)) === 1072 - 60);
   w2.t.usage_events.push({ id: ++n, user_id: "full-f3", event: "check_this_meal", created_at: iso(4) });
-  ok("View details inside 72 hours is using Glufloat", pts("full", await loadPoints(client(w2), START)) === 1072 - 20);
+  w2.t.glucose_readings.push({ id: ++n, user_id: "full-f3", taken_at: iso(4), mgdl: 120 });
+  ok("View details or a sugar test is not enough", pts("full", await loadPoints(client(w2), START)) === 1072 - 60);
+  w2.t.meal_checks.push({ id: ++n, user_id: "full-f3", checked_at: iso(4), meal: "lunch", food_ids: ["egusi-soup"] });
+  ok("a saved meal inside 72 hours is", pts("full", await loadPoints(client(w2), START)) === 1072 - 40);
 
   // A broken read stops everything
   const w3 = world();

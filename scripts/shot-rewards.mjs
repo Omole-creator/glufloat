@@ -17,11 +17,11 @@ const ok = (n, c, d) => {
 };
 const day = (n) => new Date(Date.now() + 3600000 + n * 86400000).toISOString().slice(0, 10);
 const base = () => ({
-  ready: true, blocked: false, prizes: true, total: 412, level: 1, levelPoints: 112,
-  round: { startDay: day(-9), restartDay: day(21), points: 412, by: { meal: 280, test: 50, week: 50, friend: 32 }, reachedAt: null },
+  ready: true, blocked: false, prizes: true, total: 420, level: 1, levelPoints: 120,
+  round: { startDay: day(-9), restartDay: day(21), points: 420, by: { meal: 280, test: 50, week: 50, friend: 40 }, reachedAt: null },
   week: { days: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ day: day(i - 2), active: i < 2 })), active: 2, tests: 1, done: false },
   mealsToday: 1, activeToday: false, streak: 9, friends: 2, hidden: false, claims: [], hasBank: false,
-  board: [{ place: 1, name: "Fa...", points: 640, me: false }, { place: 2, name: "Ch...", points: 512, me: false }, { place: 3, name: "Someone", points: 498, me: false }, { place: 6, name: "You", points: 412, me: true }],
+  board: [{ place: 1, name: "Fa...", points: 640, me: false }, { place: 2, name: "Ch...", points: 512, me: false }, { place: 3, name: "Someone", points: 498, me: false }, { place: 6, name: "You", points: 420, me: true }],
 });
 
 const browser = await chromium.launch();
@@ -68,6 +68,9 @@ async function on() {
   await star.click();
   await page.getByText("more points to win").waitFor({ timeout: 8000 });
   ok("on: every prize is shown", (await page.getByText("A glucometer or test strips").isVisible()) && (await page.getByText("30 days free").isVisible()));
+  const tops = await Promise.all(["My points", "My streak", "How to earn points", "What you can win", "My milestone", "Leaderboard"].map(async (n) => (await page.locator(`section[aria-label="${n}"]`).boundingBox())?.y));
+  ok("on: points, streak, how to earn, prizes, milestone, list, in that order", tops.every((y, i) => y !== undefined && (i === 0 || y > tops[i - 1])), tops);
+  ok("on: a friend is 20 points for a saved meal", (await page.getByText("They join and save a meal within 72 hours.").isVisible()) && (await page.getByText("+20").isVisible()));
   ok("on: progress hides the meals", !(await page.locator("#todays-meal").isVisible()));
   ok("on: nothing wider than the phone", (await wide(page)) <= 0, await wide(page));
   await page.screenshot({ path: "qa-shots/rw-progress.png", fullPage: true });
@@ -89,7 +92,7 @@ async function on() {
   await page.waitForTimeout(500);
   ok("on: hide is sent", state.posts.some((p) => p.action === "hide" && p.hidden === true));
   await bar(page).getByRole("button", { name: "Invite" }).click();
-  await page.getByText("Earn 10 points for every friend").waitFor({ timeout: 10000 });
+  await page.getByText("Earn 20 points for every friend").waitFor({ timeout: 10000 });
   ok("on: no invite money", (await page.getByText("30%").count()) === 0 && (await page.getByText("bank account").filter({ visible: true }).count()) === 0);
   await page.screenshot({ path: "qa-shots/rw-invite.png" });
   await bar(page).getByRole("button", { name: "More" }).click();

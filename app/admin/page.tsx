@@ -373,7 +373,7 @@ export default async function AdminPage({
 
   // Invites from members (lib/inviteStats.ts). Opened links are counted from
   // the day feedback-invites-schema.sql runs; before that `ok` is false.
-  const [siteRows, refRows, visitRows, mealTaps] = await Promise.all([
+  const [siteRows, refRows, visitRows] = await Promise.all([
     fetchAll<SiteRow>(() => admin.from("site_events").select("event,place,visitor,created_at").order("id")),
     fetchAll<{ referred_user_id: string; referrer_user_id: string; created_at: string }>(() =>
       admin.from("referrals").select("referred_user_id,referrer_user_id,created_at").order("referred_user_id"),
@@ -381,23 +381,18 @@ export default async function AdminPage({
     fetchAll<{ referrer_user_id: string; created_at: string }>(() =>
       admin.from("invite_link_visits").select("referrer_user_id,created_at").order("id"),
     ),
-    fetchAll<{ user_id: string; created_at: string }>(() =>
-      admin.from("meal_impressions").select("user_id,created_at").in("action", ["details", "skipped"]).order("id"),
-    ),
   ]);
-  const inviteUses = new Map<string, string[]>();
-  const used = (id: string | null, at: string) => {
-    if (id) (inviteUses.get(id) ?? inviteUses.set(id, []).get(id)!).push(at);
-  };
-  checksRaw.forEach((c) => used(c.user_id, c.checked_at));
-  allReadings.forEach((r) => used(r.user_id, r.taken_at));
-  U.forEach((u) => (u.event === "check_this_meal" || u.event === "meal_reroll") && used(u.user_id, u.created_at));
-  mealTaps.rows.forEach((t) => used(t.user_id, t.created_at));
+  // Real meals only: snacks and extras do not count, as in lib/rewardsServer.ts.
+  const inviteMeals = new Map<string, string[]>();
+  for (const c of plannedChecksAll.rows) {
+    if (!c.user_id || (c.food_ids?.length && c.food_ids.every((id) => isExtraFood(id)))) continue;
+    (inviteMeals.get(c.user_id) ?? inviteMeals.set(c.user_id, []).get(c.user_id)!).push(c.checked_at);
+  }
   const invites = inviteStats({
     visits: visitRows.rows.filter((v) => real(v.referrer_user_id)),
     referrals: refRows.rows.filter((r) => real(r.referrer_user_id)),
     joinedAt: new Map(P.map((p) => [p.id, p.created_at])),
-    uses: inviteUses,
+    meals: inviteMeals,
     payers: new Set(Y.flatMap((y) => (y.user_id ? [y.user_id] : []))),
     inPeriod: (iso) => inPeriod(iso, period),
   });
@@ -540,7 +535,7 @@ export default async function AdminPage({
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <AdminTile label="Links opened" value={visitRows.ok ? invites.total.opened.toLocaleString() : "—"} sub={visitRows.ok ? "phones, each counted once" : "waiting for the database update"} />
           <AdminTile label="Signed up" value={invites.total.joined.toLocaleString()} sub="friends who made an account" />
-          <AdminTile label="Used it within 72 hours" value={invites.total.used.toLocaleString()} sub={`${pct(invites.total.used, invites.total.joined)} of those who signed up`} />
+          <AdminTile label="Saved a meal within 72 hours" value={invites.total.used.toLocaleString()} sub={`${pct(invites.total.used, invites.total.joined)} of those who signed up`} />
           <AdminTile label="Paid" value={invites.total.paid.toLocaleString()} sub={`${pct(invites.total.paid, invites.total.joined)} of those who signed up`} />
         </div>
         {invites.rows.length > 0 && (
@@ -548,7 +543,7 @@ export default async function AdminPage({
             <table className="w-full min-w-[520px] text-left text-sm text-ink">
               <thead className="text-xs text-ink-soft">
                 <tr>
-                  {["Member", "Opened", "Signed up", "Within 72 hours", "Paid"].map((h) => (
+                  {["Member", "Opened", "Signed up", "Saved a meal in 72 hours", "Paid"].map((h) => (
                     <th key={h} className="px-4 py-3 font-semibold">{h}</th>
                   ))}
                 </tr>

@@ -247,8 +247,8 @@ function Board({ r }: { r: Rewards }) {
 }
 
 /**
- * My progress (founder, 2026-12-24, third design): points first, then the
- * streak, prizes, level, how to earn, and the month's list. The two top cards
+ * My progress (founder, 2026-12-29): points first, then the streak, how to
+ * earn, prizes, milestone, and the month's list. The two top cards
  * take their shape from 21st.dev's "Learning Streak Tracker"
  * (21st.dev/@codeandchill/components/ardeo-streak) in Glufloat's blue and
  * green. Orange is spent on one thing only, the flame.
@@ -331,6 +331,27 @@ export default function MyProgress({ onInvite }: { onInvite: () => void }) {
         )}
       </section>
 
+      <section aria-label="How to earn points" className={card}>
+        <h2 className={h2}>How to earn points</h2>
+        <ol className="mt-4 space-y-3">
+          <Way n={1} title="Save a meal" sub="Save your breakfast, lunch, and dinner, every day." points={POINTS.meal} done={r.mealsToday} of={3} when="today" />
+          <Way n={2} title="Save a sugar test" sub={`Save up to ${TESTS_A_WEEK} tests weekly.`} points={POINTS.test} done={week?.tests} of={TESTS_A_WEEK} when="this week" />
+          <Way
+            n={3}
+            title={`Be active ${ACTIVE_DAYS_A_WEEK} days a week`}
+            sub="You are active when you click the “View details” or “Try another meal” buttons."
+            points={POINTS.week}
+            done={week?.active}
+            of={ACTIVE_DAYS_A_WEEK}
+            when="days"
+          />
+          <Way n={4} title="Invite a friend" sub={`They join and save a meal within ${FRIEND_HOURS} hours.`} points={POINTS.friend} />
+        </ol>
+        <button type="button" onClick={onInvite} className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-leaf-deep py-4 text-base font-bold text-white">
+          <Gift className="h-5 w-5" aria-hidden /> Invite a friend
+        </button>
+      </section>
+
       {r.prizes && <Prizes />}
 
       <section aria-label="My milestone" className={`${tile} bg-brand`}>
@@ -346,27 +367,6 @@ export default function MyProgress({ onInvite }: { onInvite: () => void }) {
         <p className="mt-3 text-[15px] leading-snug">
           You reach Milestone {next} when you earn {LEVEL_POINTS} {r.level ? "more points" : "points"}.
         </p>
-      </section>
-
-      <section aria-label="How to earn points" className={card}>
-        <h2 className={h2}>How to earn points</h2>
-        <ol className="mt-4 space-y-3">
-          <Way n={1} title="Save a meal" sub="Save your breakfast, lunch, and dinner, every day." points={POINTS.meal} done={r.mealsToday} of={3} when="today" />
-          <Way n={2} title="Save a sugar test" sub={`Save up to ${TESTS_A_WEEK} tests weekly.`} points={POINTS.test} done={week?.tests} of={TESTS_A_WEEK} when="this week" />
-          <Way
-            n={3}
-            title={`Be active ${ACTIVE_DAYS_A_WEEK} days a week`}
-            sub="You are active when you click the “View details” or “Try another meal” buttons."
-            points={POINTS.week}
-            done={week?.active}
-            of={ACTIVE_DAYS_A_WEEK}
-            when="days"
-          />
-          <Way n={4} title="Invite a friend" sub={`They join and use Glufloat within ${FRIEND_HOURS} hours.`} points={POINTS.friend} />
-        </ol>
-        <button type="button" onClick={onInvite} className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-leaf-deep py-4 text-base font-bold text-white">
-          <Gift className="h-5 w-5" aria-hidden /> Invite a friend
-        </button>
       </section>
 
       <Board r={r} />

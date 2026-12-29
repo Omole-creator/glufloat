@@ -126,12 +126,13 @@ export async function loadPoints(admin: SupabaseClient, start: string, only?: st
       const f = byId.get(id);
       // Joined after the rewards began, on a phone of their own.
       if (!f || Date.parse(f.created_at) < Date.parse(start) || !owners.has(id)) continue;
+      const saved = (mealsBy.get(id) ?? []).filter(hasMeal).map((m) => m.checked_at);
       const times = [
-        ...(mealsBy.get(id) ?? []).filter(hasMeal).map((m) => m.checked_at),
+        ...saved,
         ...(testsBy.get(id) ?? []).map((t) => t.taken_at),
         ...(tapsBy.get(id) ?? []).map((t) => t.created_at),
       ];
-      const at = friendQualifiedAt(f.created_at, times);
+      const at = friendQualifiedAt(f.created_at, saved);
       if (at) friends.push({ id, at, days: new Set(times.map((t) => localDayKey(new Date(t)))).size });
     }
     const input: PointsInput = owns
