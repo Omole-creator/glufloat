@@ -404,6 +404,21 @@ export default function AppPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // The friend emails open /app?invite=1 (lib/memberEmails.ts).
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("invite") !== "1") return;
+      setActiveTab("invite");
+      scrollToPanel();
+      url.searchParams.delete("invite");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    } catch {
+      /* nothing to do */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // A chat alert opens /app?chat=1 (lib/chatServer.ts): land on the chat, once
   // access is known (the tab only exists for someone who has a chat).
   useEffect(() => {

@@ -1,6 +1,6 @@
 import FoldCard from "@/components/FoldCard";
 import { createAdminClient } from "@/lib/supabase/server";
-import { KIND_LABEL, MEMBER_EMAILS, MEMBER_EMAIL_KINDS } from "@/lib/memberEmails";
+import { KIND_LABEL, MEMBER_EMAIL_KINDS, exampleSubject } from "@/lib/memberEmails";
 import { emailsPaused } from "@/lib/memberEmailsServer";
 import { lagosDay } from "@/lib/renewalReminder";
 import PauseButton from "./PauseButton";
@@ -11,7 +11,8 @@ export default async function AutoEmails() {
   const week = lagosDay(new Date().getTime() - 6 * 86_400_000);
   const paused = await emailsPaused(db).catch(() => false);
   const { data, error } = await db.from("member_emails").select("day,kind").gte("day", week).limit(5000);
-  const rows = (data ?? []) as { day: string; kind: string }[];
+  // "milestone:2" counts under "milestone".
+  const rows = ((data ?? []) as { day: string; kind: string }[]).map((r) => ({ ...r, kind: r.kind.split(":")[0] }));
   const today = lagosDay(new Date().getTime());
   return (
     <FoldCard
@@ -33,7 +34,7 @@ export default async function AutoEmails() {
             <tr key={k} className="border-b border-line last:border-0">
               <td className="py-3 pr-3">
                 <span className="block font-semibold text-ink">{KIND_LABEL[k]}</span>
-                <span className="block text-xs text-ink-soft">{MEMBER_EMAILS[k].subject}</span>
+                <span className="block text-xs text-ink-soft">{exampleSubject(k)}</span>
               </td>
               <td className="px-3 py-3 text-right font-bold text-ink">{rows.filter((r) => r.kind === k && r.day === today).length}</td>
               <td className="py-3 pl-3 text-right font-bold text-ink">{rows.filter((r) => r.kind === k).length}</td>

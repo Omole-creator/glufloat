@@ -468,7 +468,7 @@ export const AUTO_LIST_PREFIX = "Glufloat auto ";
 export async function makeAutoList(
   day: string,
   kind: string,
-  people: { email: string; name: string | null; who: string }[],
+  people: { email: string; name: string | null; who: string; vars?: Record<string, string> }[],
 ): Promise<{ id: string; failed: string[] }> {
   const made = await my<ListRow>("/contact-lists", {
     method: "POST",
@@ -484,7 +484,7 @@ export async function makeAutoList(
         body: JSON.stringify({
           email: p.email,
           name: p.name ?? undefined,
-          attributes: attrs(p.name, p.who),
+          attributes: { ...attrs(p.name, p.who), comma_name: firstName(p.name) ? `, ${firstName(p.name)}` : "", ...p.vars },
           status_if_new: "subscribed",
           list_ids: [id],
           source: "Glufloat app",

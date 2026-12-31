@@ -39,8 +39,8 @@ function isCron(request: Request): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function email(kind: MemberEmailKind) {
-  const m = composeMemberEmail(kind, SITE_URL, NAME_TAG);
+function email(kind: MemberEmailKind, extra: boolean) {
+  const m = composeMemberEmail(kind, SITE_URL, NAME_TAG, extra);
   return {
     subject: m.subject,
     html: emailHtml(m.subject, m.body),
@@ -81,13 +81,13 @@ export async function GET(request: Request) {
     if (!mailyteConfigured()) return NextResponse.json({ error: "Mailyte is not connected." }, { status: 400 });
     const sender = (await listSenders()).find((s) => s.email.toLowerCase() === FROM && s.verified);
     if (!sender) return NextResponse.json({ error: `${FROM} is not a verified sender.` }, { status: 500 });
-    const list = await makeAutoList(today, "test", [{ email: FOUNDER_INBOX, name: "Omole", who: "unset" }]);
+    const list = await makeAutoList(today, "test", [{ email: FOUNDER_INBOX, name: "Omole", who: "unset", vars: { milestone: "2", next_milestone: "3", points_left: "287 more points" } }]);
     const results: Record<string, unknown> = {};
     try {
       for (const kind of MEMBER_EMAIL_KINDS) {
         let id = "";
         try {
-          const m = email(kind);
+          const m = email(kind, true);
           id = await createCampaign({ senderId: sender.id, ...m, subject: `[Test] ${m.subject}`, listIds: [list.id] });
           const check = await preflight(id);
           const r = await testSend(id, [FOUNDER_INBOX]);
@@ -122,7 +122,7 @@ export async function GET(request: Request) {
       considered,
       due: due.length,
       counts,
-      people: due.map((d) => ({ kind: d.kind, user: d.email.replace(/^(.{2}).*@/, "$1***@") })),
+      people: due.map((d) => ({ kind: d.stored, user: d.email.replace(/^(.{2}).*@/, "$1***@") })),
     });
   }
 
@@ -132,13 +132,14 @@ export async function GET(request: Request) {
   try {
     const sender = (await listSenders()).find((s) => s.email.toLowerCase() === FROM && s.verified);
     if (!sender) throw new Error(`${FROM} is not a verified sender.`);
-    for (const kind of MEMBER_EMAIL_KINDS) {
-      const wanted = due.filter((d) => d.kind === kind);
+    // One campaign per email, and one more for the people who get its extra line.
+    for (const [kind, extra] of MEMBER_EMAIL_KINDS.flatMap((k) => [[k, false], [k, true]] as const)) {
+      const wanted = due.filter((d) => d.kind === kind && d.extra === extra);
       if (!wanted.length) continue;
       // The lock: only the rows this run really inserted come back.
       const { data: got, error } = await db
         .from("member_emails")
-        .upsert(wanted.map((d) => ({ user_id: d.userId, day: today, kind })), { onConflict: "user_id,day", ignoreDuplicates: true })
+        .upsert(wanted.map((d) => ({ user_id: d.userId, day: today, kind: d.stored })), { onConflict: "user_id,day", ignoreDuplicates: true })
         .select("user_id");
       if (error) {
         results.push({ kind, sent: 0, detail: error.message });
@@ -148,14 +149,14 @@ export async function GET(request: Request) {
       const people = wanted.filter((d) => mine.has(d.userId));
       if (!people.length) continue;
       const release = async (ids: string[]) => {
-        if (ids.length) await db.from("member_emails").delete().eq("day", today).eq("kind", kind).in("user_id", ids);
+        if (ids.length) await db.from("member_emails").delete().eq("day", today).in("user_id", ids);
       };
       let campaign = "";
       let sending = false;
       try {
         const list = await makeAutoList(today, kind, people);
         await release(people.filter((p) => list.failed.includes(p.email)).map((p) => p.userId));
-        campaign = await createCampaign({ senderId: sender.id, ...email(kind), listIds: [list.id] });
+        campaign = await createCampaign({ senderId: sender.id, ...email(kind, extra), listIds: [list.id] });
         const check = await preflight(campaign);
         if (check.recipients > people.length) throw new Error("The list holds more people than it should.");
         if (!check.sendable) throw new Error(check.blockers.map((b) => b.message).join(" ") || "Mailyte would not send it.");

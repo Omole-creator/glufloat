@@ -1,4 +1,4 @@
-import { MEMBER_EMAILS, MEMBER_EMAIL_KINDS, composeMemberEmail, memberEmailFor, type MemberState } from "../lib/memberEmails";
+import { MEMBER_EMAILS, MEMBER_EMAIL_KINDS, composeMemberEmail, memberEmailFor, memberEmailPick, type MemberState } from "../lib/memberEmails";
 import { nairaLabel, TIER_AMOUNTS } from "../lib/pricing";
 let bad = 0;
 const ok = (n: string, c: boolean, got?: unknown) => { if (!c) bad++; console.log(`${c ? "ok  " : "FAIL"} ${n}${c ? "" : ` got ${JSON.stringify(got)}`}`); };
@@ -6,7 +6,7 @@ const now = Date.parse("2026-12-24T06:00:00Z"), D = 86_400_000;
 const iso = (d: number) => new Date(now + d * D).toISOString();
 const full = { sex: "male", ageYears: 50, weightKg: 80, heightCm: 170, activityLevel: "light", medDosesPerDay: 1, nutAllergies: null };
 const none = { sex: null, ageYears: null, weightKg: null, heightCm: null, activityLevel: null, medDosesPerDay: null, nutAllergies: null };
-const base: MemberState = { userType: "diabetic", staff: false, covered: false, practiceLapsed: false, trialStart: iso(-1), subEnd: null, subTier: null, subAmount: null, details: full, lastOpenDay: "2026-12-23", hasPush: false, endedSent: [] };
+const base: MemberState = { userType: "diabetic", staff: false, covered: false, practiceLapsed: false, trialStart: iso(-1), subEnd: null, subTier: null, subAmount: null, details: full, lastOpenDay: "2026-12-23", hasPush: false, endedSent: [], points: null, openedNotSaved: false, onceSent: [] };
 const f = (o: Partial<MemberState>, at = now) => memberEmailFor({ ...base, ...o }, at);
 ok("trial, details done", f({}) === "ready"); ok("trial, details missing", f({ details: none }) === "details");
 ok("family too", f({ userType: "caregiver" }) === "ready");
@@ -26,9 +26,30 @@ ok("a later plan that ends starts afresh", f({ trialStart: iso(-90), subEnd: iso
 ok("never started the free week", f({ trialStart: null }) === null);
 ok("lapsed dietitian patient left to her", f({ ...over, practiceLapsed: true }) === null); ok("covered patient", f({ ...over, covered: true }) === "ready");
 for (const day of Array.from({ length: 40 }, (_, i) => i)) { const at = now + day * D; const k = f({ trialStart: iso(0) }, at); if (day > 7 && k !== "ended") bad++; }
+const pts = { level: 0, levelAt: null, levelPoints: 0, prizes: true, waiting: [] as string[], saved: [] as { joined: string; at: string }[] };
+const pick = (o: Partial<MemberState>) => memberEmailPick({ ...base, ...o }, now);
+const m2 = { ...pts, level: 2, levelAt: iso(-1), levelPoints: 13 };
+ok("milestone, with its numbers", pick({ points: m2 })?.stored === "milestone:2" && pick({ points: m2 })?.vars.points_left === "287 more points" && pick({ points: m2 })?.vars.next_milestone === "3", pick({ points: m2 }));
+ok("milestone also with phone reminders on", pick({ points: m2, hasPush: true })?.kind === "milestone");
+ok("each milestone once", f({ points: m2, onceSent: [{ kind: "milestone:2", sentAt: iso(-1) }] }) === "ready"); ok("the next one is new", f({ points: m2, onceSent: [{ kind: "milestone:1", sentAt: iso(-5) }] }) === "milestone");
+ok("an old milestone is not brought up", f({ points: { ...m2, levelAt: iso(-8) } }) === "ready"); ok("milestone 0 is nothing", f({ points: pts }) === "ready");
+const wait = { ...m2, waiting: [iso(-0.5)] };
+ok("friend joined comes first", f({ points: wait }) === "friend_joined" && f({ points: wait, lastOpenDay: "2026-12-21" }) === "friend_joined");
+ok("then the milestone, next morning", f({ points: wait, onceSent: [{ kind: "friend_joined", sentAt: iso(-0.1) }] }) === "milestone");
+ok("a newer friend is written about again", f({ points: wait, onceSent: [{ kind: "friend_joined", sentAt: iso(-1) }] }) === "friend_joined");
+const two = { ...pts, saved: [{ joined: iso(-2), at: iso(-1) }, { joined: iso(-3), at: iso(-0.5) }] };
+const first = pick({ points: two })!, second = pick({ points: two, onceSent: [{ kind: first.stored, sentAt: iso(-0.1) }] })!;
+ok("two friends, two mornings", first.kind === "friend_saved" && second.kind === "friend_saved" && first.stored !== second.stored);
+ok("then no more", f({ points: two, onceSent: [first, second].map((x) => ({ kind: x.stored, sentAt: iso(-0.1) })) }) === "ready");
+ok("prize line only for people who can win", first.extra && pick({ points: { ...two, prizes: false } })?.extra === false);
+ok("opened, never saved: once ever", f({ openedNotSaved: true }) === "unsaved" && f({ openedNotSaved: true, onceSent: [{ kind: "unsaved", sentAt: iso(-20) }] }) === "ready");
+ok("points line only for people who earn", pick({ openedNotSaved: true })?.extra === false && pick({ openedNotSaved: true, points: pts })?.extra === true);
+ok("access ended: none of them", f({ ...over, points: wait, openedNotSaved: true }) === "ended"); ok("trial reminder day: none of them", f({ trialStart: iso(-4), points: wait }) === null);
 for (const k of MEMBER_EMAIL_KINDS) {
-  const m = composeMemberEmail(k, "https://www.glufloat.com", "{{ first_name }}"); const all = m.subject + m.text;
-  ok(`${k}: words`, !/\u2014|undefined|\{name\}/.test(all + m.body) && m.body.includes(`https://www.glufloat.com${MEMBER_EMAILS[k].path}`) && m.text.includes("{{ first_name }}"), m);
+  const m = composeMemberEmail(k, "https://www.glufloat.com", "{{ first_name }}", true); const all = m.subject + m.text;
+  ok(`${k}: words`, !/\u2014|undefined|(^|[^{])\{\w+\}/.test(all + m.body) && m.body.includes(`https://www.glufloat.com${MEMBER_EMAILS[k].path}`) && m.text.includes("{{ first_name }}"), m);
 }
+for (const k of ["friend_joined", "milestone", "friend_saved", "unsaved"] as const) ok(`${k}: private subject`, !/diabet|sugar/i.test(MEMBER_EMAILS[k].subject));
+const lines = (x: boolean) => composeMemberEmail("friend_saved", "", "", x).text; ok("extra line in and out", lines(true).includes("1,000 points in your 30 days and you win \u20a610,000.") && !lines(false).includes("1,000"));
 ok("price in the email is the real one", nairaLabel(TIER_AMOUNTS.basic) === "N1,500" && MEMBER_EMAILS.ended.before.join().includes("\u20a61,500"));
 console.log(bad ? `${bad} FAILED` : "all passed"); process.exit(bad ? 1 : 0);

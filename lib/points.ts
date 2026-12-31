@@ -68,6 +68,8 @@ export interface Round {
 export interface PointsState {
   total: number;
   level: number;
+  /** When the highest level was reached, or null at level 0. */
+  levelAt: string | null;
   /** Points inside the current level, out of LEVEL_POINTS. */
   levelPoints: number;
   /** The round running today, or null (nothing done yet, or the last one ended). */
@@ -159,11 +161,15 @@ export function pointsState(input: PointsInput, now: Date = new Date()): PointsS
   // Per round and week: active days and paid tests.
   let weekActive: Set<string>[] = [];
   let weekTests: number[] = [];
+  let sum = 0;
+  let levelAt: string | null = null;
 
   const give = (e: Ev, kind: AwardKind) => {
     const r = rounds[rounds.length - 1];
     const points = POINTS[kind];
     awards.push({ at: e.at, day: e.day, kind, points });
+    if (levelFor(sum + points) > levelFor(sum)) levelAt = e.at;
+    sum += points;
     r.points += points;
     r.by[kind] += points;
     if (r.points >= GOAL_POINTS && !r.reachedAt) r.reachedAt = e.at;
@@ -228,6 +234,7 @@ export function pointsState(input: PointsInput, now: Date = new Date()): PointsS
   return {
     total,
     level: levelFor(total),
+    levelAt,
     levelPoints: total % LEVEL_POINTS,
     round,
     rounds,

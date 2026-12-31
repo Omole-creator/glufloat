@@ -6,6 +6,7 @@ import type { NamedMeal } from "./mealtime";
 import { localDayKey } from "./mealtime";
 import { isExtraFood } from "./nextMeal";
 import {
+  FRIEND_HOURS,
   REWARD_NAIRA,
   firstPlaces,
   friendQualifiedAt,
@@ -65,7 +66,9 @@ export interface PersonPoints {
   input: PointsInput;
   tests: TestRow[];
   /** Friends who count, with the days each has used Glufloat on. */
-  friends: { id: string; at: string; days: number }[];
+  friends: { id: string; at: string; joined: string; days: number }[];
+  /** When each friend who can still count joined: no meal saved yet, 72 hours not over. */
+  waiting: string[];
   /** True when this account owns a phone, so its points are its own. */
   owns: boolean;
 }
@@ -122,6 +125,7 @@ export async function loadPoints(admin: SupabaseClient, start: string, only?: st
     if (only && p.id !== only) continue;
     const owns = owners.has(p.id) || isInternalEmail(p.email);
     const friends: PersonPoints["friends"] = [];
+    const waiting: string[] = [];
     for (const id of friendsBy.get(p.id) ?? []) {
       const f = byId.get(id);
       // Joined after the rewards began, on a phone of their own.
@@ -133,7 +137,8 @@ export async function loadPoints(admin: SupabaseClient, start: string, only?: st
         ...(tapsBy.get(id) ?? []).map((t) => t.created_at),
       ];
       const at = friendQualifiedAt(f.created_at, saved);
-      if (at) friends.push({ id, at, days: new Set(times.map((t) => localDayKey(new Date(t)))).size });
+      if (at) friends.push({ id, at, joined: f.created_at, days: new Set(times.map((t) => localDayKey(new Date(t)))).size });
+      else if (saved.length === 0 && Date.now() < Date.parse(f.created_at) + FRIEND_HOURS * 3_600_000) waiting.push(f.created_at);
     }
     const input: PointsInput = owns
       ? {
@@ -143,7 +148,7 @@ export async function loadPoints(admin: SupabaseClient, start: string, only?: st
           friends: friends.map((f) => ({ at: f.at })),
         }
       : { meals: [], tests: [], taps: [], friends: [] };
-    out.set(p.id, { profile: p, state: pointsState(input), input, tests: testsBy.get(p.id) ?? [], friends, owns });
+    out.set(p.id, { profile: p, state: pointsState(input), input, tests: testsBy.get(p.id) ?? [], friends, waiting, owns });
   }
   return out;
 }

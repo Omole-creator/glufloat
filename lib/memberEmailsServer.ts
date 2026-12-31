@@ -6,7 +6,8 @@ import { hospitalLive } from "./hospitalPlans";
 import { isPatientPays } from "./patientPays";
 import type { HospitalRow } from "./hospitalServer";
 import { lagosDay } from "./renewalReminder";
-import { memberEmailFor, type MemberEmailKind, type MemberState } from "./memberEmails";
+import { loadPoints, prizeRights, rewardSettings, rewardsFor } from "./rewardsServer";
+import { memberEmailPick, type MemberEmailKind, type MemberEmailPick, type MemberState } from "./memberEmails";
 
 /** Pausing the automatic emails from /admin/email (`app_settings`). */
 const PAUSE_KEY = "member_emails_paused";
@@ -24,12 +25,11 @@ export async function setEmailsPaused(db: SupabaseClient, paused: boolean): Prom
   return !error;
 }
 
-export interface DueEmail {
+export interface DueEmail extends MemberEmailPick {
   userId: string;
   email: string;
   name: string | null;
   who: string;
-  kind: MemberEmailKind;
 }
 
 type Row = Record<string, unknown>;
@@ -42,12 +42,34 @@ async function all(name: string, make: Parameters<typeof fetchAll<Row>>[0]): Pro
 }
 
 /**
+ * Everybody's points for the milestone and friend emails. Null when the
+ * rewards are off or could not be read: those emails then wait for another
+ * morning and the ordinary ones still go.
+ */
+async function pointsFor(db: SupabaseClient) {
+  try {
+    const start = rewardsFor(await rewardSettings(db), null)?.start;
+    if (!start) return null;
+    const [people, rights] = await Promise.all([loadPoints(db, start), prizeRights(db)]);
+    return (id: string): MemberState["points"] => {
+      const p = people.get(id);
+      if (!p?.owns) return null;
+      const { level, levelAt, levelPoints } = p.state;
+      return { level, levelAt, levelPoints, prizes: rights(id).allowed, waiting: p.waiting, saved: p.friends.map(({ joined, at }) => ({ joined, at })) };
+    };
+  } catch (e) {
+    console.error("member-emails: points not read", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+/**
  * Everybody who gets an email this morning, and which one. Throws on any
  * failed read: a missing answer could turn into the wrong email to somebody.
  */
 export async function dueMemberEmails(db: SupabaseClient, nowMs: number): Promise<{ due: DueEmail[]; considered: number }> {
   const since = new Date(nowMs - 10 * 86_400_000).toISOString();
-  const [profiles, subs, staff, patients, opens, pushes, sent] = await Promise.all([
+  const [profiles, subs, staff, patients, opens, pushes, sent, looks, savers, points] = await Promise.all([
     all("profiles", () =>
       db
         .from("profiles")
@@ -60,7 +82,12 @@ export async function dueMemberEmails(db: SupabaseClient, nowMs: number): Promis
     all("hospital_patients", () => db.from("hospital_patients").select("*,hospitals(*)").not("user_id", "is", null).order("id")),
     all("usage_events", () => db.from("usage_events").select("user_id,created_at").eq("event", "app_open").gte("created_at", since).order("created_at")),
     all("push_subscriptions", () => db.from("push_subscriptions").select("user_id").order("user_id")),
-    all("member_emails", () => db.from("member_emails").select("user_id,day,kind,sent_at").in("kind", ["ended", "ended_family", "ended_again"]).order("day")),
+    all("member_emails", () => db.from("member_emails").select("user_id,day,kind,sent_at").not("kind", "in", "(ready,details,away)").order("day").order("user_id")),
+    all("usage_events", () =>
+      db.from("usage_events").select("user_id,created_at").eq("event", "check_this_meal").gte("created_at", new Date(nowMs - 2 * 86_400_000).toISOString()).order("created_at"),
+    ),
+    all("meal_checks", () => db.from("meal_checks").select("user_id").order("id")),
+    pointsFor(db),
   ]);
 
   const subOf = new Map(subs.map((s) => [s.user_id as string, s]));
@@ -68,6 +95,10 @@ export async function dueMemberEmails(db: SupabaseClient, nowMs: number): Promis
   const pushIds = new Set(pushes.map((s) => s.user_id as string));
   const lastOpen = new Map<string, string>();
   for (const o of opens) lastOpen.set(o.user_id as string, lagosDay(Date.parse(o.created_at as string)));
+
+  const yesterday = lagosDay(nowMs - 86_400_000);
+  const openedYesterday = new Set(looks.filter((o) => lagosDay(Date.parse(o.created_at as string)) === yesterday).map((o) => o.user_id as string));
+  const saved = new Set(savers.map((m) => m.user_id as string));
 
   const covered = new Set<string>();
   const practice = new Set<string>();
@@ -114,11 +145,16 @@ export async function dueMemberEmails(db: SupabaseClient, nowMs: number): Promis
       lastOpenDay: lastOpen.get(id) ?? null,
       hasPush: pushIds.has(id),
       endedSent: sent
-        .filter((e) => e.user_id === id)
+        .filter((e) => e.user_id === id && String(e.kind).startsWith("ended"))
         .map((e) => ({ kind: e.kind as MemberEmailKind, sentAt: e.sent_at as string })),
+      points: points?.(id) ?? null,
+      openedNotSaved: openedYesterday.has(id) && !saved.has(id),
+      onceSent: sent
+        .filter((e) => e.user_id === id && !String(e.kind).startsWith("ended"))
+        .map((e) => ({ kind: e.kind as string, sentAt: e.sent_at as string })),
     };
-    const kind = memberEmailFor(state, nowMs);
-    if (kind) due.push({ userId: id, email, name: (p.name as string | null) ?? null, who: state.userType!, kind });
+    const pick = memberEmailPick(state, nowMs);
+    if (pick) due.push({ userId: id, email, name: (p.name as string | null) ?? null, who: state.userType!, ...pick });
   }
   return { due, considered };
 }

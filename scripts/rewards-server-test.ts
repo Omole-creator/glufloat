@@ -115,6 +115,18 @@ void (async () => {
   const pts = (id: string, m = all) => m.get(id)!.state.rounds[0]?.points ?? 0;
   ok("a full month with 9 friends is 1,072", pts("full") === 1072, all.get("full")!.state.rounds);
   ok("without friends 892", pts("low") === 892, all.get("low")!.state.rounds);
+  ok("the 3rd milestone knows when it was reached", all.get("full")!.state.level === 3 && !!all.get("full")!.state.levelAt && all.get("full")!.state.levelAt! <= all.get("full")!.state.rounds[0].reachedAt!, all.get("full")!.state.levelAt);
+  const w0 = world();
+  const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+  for (const [id, h] of [["new", 10], ["late", 80], ["nophone", 10]] as const) {
+    w0.t.profiles.push(person(id, { created_at: ago(h) }));
+    w0.t.referrals.push({ referred_user_id: id, referrer_user_id: "low" });
+    if (id !== "nophone") w0.t.reward_devices.push({ device_id: `d-${id}`, user_id: id });
+  }
+  const waiting = async () => (await loadPoints(client(w0), START)).get("low")!.waiting.length;
+  ok("only a friend who can still count is waited for", (await waiting()) === 1, await waiting());
+  w0.t.meal_checks.push({ id: ++n, user_id: "new", checked_at: ago(1), meal: "lunch", food_ids: ["egusi-soup"] });
+  ok("and not once they have saved a meal", (await waiting()) === 0);
   const one = await loadPoints(client(db), START, "full");
   ok("reading one person gives the same score", one.size === 1 && pts("full", one) === 1072);
 
