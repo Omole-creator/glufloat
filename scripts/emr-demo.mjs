@@ -66,6 +66,8 @@ async function remove() {
 async function ensureUser(email, name, phone, password) {
   let u = await userByEmail(email);
   if (!u) {
+    // The database refuses new @glufloat.com accounts; open it for 2 minutes (own-email-block-schema.sql).
+    await db.from("app_settings").upsert({ key: "own_accounts_open", value: { until: new Date(Date.now() + 120000).toISOString() } });
     const { data, error } = await db.auth.admin.createUser({
       email,
       password,

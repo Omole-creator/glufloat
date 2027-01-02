@@ -2,6 +2,7 @@ import type { createAdminClient } from "@/lib/supabase/server";
 import { newCode, readableToken } from "@/lib/hospitalServer";
 import { DOCTOR_ACCESS_UNTIL, DOCTOR_SEATS, NURSE_ROLE } from "@/lib/hospitalPlans";
 import { isPhoneLoginEmail } from "@/lib/phoneLogin";
+import { isOurAddress } from "@/lib/internalAccounts";
 import { normalizePhone } from "@/lib/phone";
 import { doctorSetupEmail, sendEmail } from "@/lib/notify";
 import { SITE_URL } from "@/lib/site";
@@ -50,6 +51,7 @@ export function cleanDoctor(
   if (!name) return { error: `Please put ${your} name.` };
   if (!nurse && !/^dr\.?\s/i.test(name)) name = `Dr ${name}`;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || isPhoneLoginEmail(email)) return { error: `Please put ${your} email address.` };
+  if (who === "self" && isOurAddress(email)) return { error: "Please use your own email address." };
   // Optional (founder, 2026-11-14): many doctors will not share it. If typed, it must look like a number.
   if (mdcn && !/^[A-Z0-9][A-Z0-9/ .-]{2,39}$/.test(mdcn)) return { error: `Please check ${your} ${nurse ? "NMCN licence" : "MDCN folio"} number, or leave it empty.` };
   const rawPhone = clip(body.phone, 40);

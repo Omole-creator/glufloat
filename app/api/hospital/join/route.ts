@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { acceptsPatients, isDoctorPractice, isNursePractice, orgWords, PRACTICE_TRIAL_DAYS, waitingForFirstPatient } from "@/lib/hospitalPlans";
 import { freeDaysFor, isPatientPays } from "@/lib/patientPays";
 import { ownPaidMsLeft, seatsUsed, sessionUser, type HospitalRow, type PatientRow } from "@/lib/hospitalServer";
+import { isOurAddress } from "@/lib/internalAccounts";
 import { normalizePhone } from "@/lib/phone";
 import { isPhoneLoginEmail, phoneLoginEmail } from "@/lib/phoneLogin";
 
@@ -82,6 +83,7 @@ export async function POST(request: Request) {
     if (password.length < 6) return NextResponse.json({ error: "Your password needs 6 or more letters or numbers." }, { status: 400 });
     if (email && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || isPhoneLoginEmail(email)))
       return NextResponse.json({ error: "That email does not look right. You can leave it empty." }, { status: 400 });
+    if (isOurAddress(email)) return NextResponse.json({ error: "Please use your own email address, or leave it empty." }, { status: 400 });
     if (invite && normalizePhone(invite.phone) !== phone)
       return NextResponse.json({ error: `This is not the phone number ${w.yours} has for you. Please check it, or ask ${w.yours}.` }, { status: 400 });
 

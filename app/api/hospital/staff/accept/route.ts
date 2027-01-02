@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { sessionUser } from "@/lib/hospitalServer";
 import { normalizePhone } from "@/lib/phone";
+import { isOurAddress } from "@/lib/internalAccounts";
 import { isPhoneLoginEmail } from "@/lib/phoneLogin";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
     if (!name) return NextResponse.json({ error: "Please put your name." }, { status: 400 });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || isPhoneLoginEmail(email))
       return NextResponse.json({ error: "Please put your email address." }, { status: 400 });
+    if (isOurAddress(email)) return NextResponse.json({ error: "Please use your own email address." }, { status: 400 });
     if (phone.length < 10) return NextResponse.json({ error: "Please put your phone number." }, { status: 400 });
     if (password.length < 6) return NextResponse.json({ error: "Your password needs 6 or more letters or numbers." }, { status: 400 });
     const { data: created, error } = await admin.auth.admin.createUser({

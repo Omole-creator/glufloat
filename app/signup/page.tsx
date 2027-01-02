@@ -12,6 +12,7 @@ import { clearAccessCache } from "@/lib/useAccess";
 import { partnerCode, sourcePost } from "@/lib/attribution";
 import { SIGNUP_CHOICES, type UserType } from "@/lib/userType";
 import { normalizePhone } from "@/lib/phone";
+import { isOurAddress } from "@/lib/internalAccounts";
 import { isPhoneLoginEmail } from "@/lib/phoneLogin";
 import { signupErrorOf, trackSite, type SignupError } from "@/lib/siteEvents";
 
@@ -64,7 +65,7 @@ export default function SignUpPage() {
     }
     // The stand-in addresses for phone-only hospital patients are made on the
     // server only (lib/phoneLogin.ts). Nobody may claim one from here.
-    if (isPhoneLoginEmail(email)) {
+    if (isPhoneLoginEmail(email) || isOurAddress(email)) {
       stop("email", "Please use your own email address.");
       return;
     }
