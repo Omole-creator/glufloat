@@ -86,6 +86,11 @@ check("talking points carry the code and no cure claim", (() => {
   return t.includes("FAITH") && t.includes("glufloat.com/faith") && !/cures diabetes\./i.test(t.split("Please don't say:")[0]);
 })());
 
+check("talking points mention the reward, never an amount", (() => {
+  const say = talkingPoints("FAITH", "glufloat.com/faith").split("Please don't say:")[0];
+  return say.includes("1,000 points in 30 days and you win a reward") && !/10,000|₦|naira/i.test(say);
+})());
+
 // --- every top-level page and public file is reserved
 const root = join(__dirname, "..");
 const names = [

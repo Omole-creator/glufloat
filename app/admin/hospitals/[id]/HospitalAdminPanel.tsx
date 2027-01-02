@@ -13,7 +13,7 @@ import {
   type HospitalBilling,
   type HospitalPlanId,
 } from "@/lib/hospitalPlans";
-import { buildDocumentPdf, buildPosterPdf, ngn, type DocumentForPdf } from "@/lib/hospitalPdf";
+import { buildDocumentPdf, buildPosterPdf, ngn, showsRewards, type DocumentForPdf } from "@/lib/hospitalPdf";
 import { VAT_RATE, type InvoiceSettings } from "@/lib/invoiceSettings";
 import { watDay } from "@/lib/chat";
 import type { HospitalRow } from "@/lib/hospitalServer";
@@ -233,7 +233,7 @@ export default function HospitalAdminPanel({
         <h2 className="font-display text-lg font-bold text-ink">Tools</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           <button
-            onClick={async () => (await buildPosterPdf(hospital)).save(`glufloat-qr-code-${hospital.code}.pdf`)}
+            onClick={async () => (await buildPosterPdf(hospital, { rewards: showsRewards(hospital) })).save(`glufloat-qr-code-${hospital.code}.pdf`)}
             className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-bold text-ink hover:border-brand"
           >
             <QrCode className="h-4 w-4" /> Download QR code flyer

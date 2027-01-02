@@ -86,6 +86,27 @@ export function joinShort(code: string): string {
   return joinUrl(code).replace(/^https?:\/\/(www\.)?/, "");
 }
 
+/**
+ * The rewards line on every patient flyer (founder, 2027-01-02). It never names
+ * an amount, and never says "monthly": only people who reach the goal win.
+ */
+export const REWARDS_LINE = "Stay consistent. Earn points. Get rewarded.";
+
+/**
+ * Does this flyer carry REWARDS_LINE? A hospital's only while its prize switch
+ * is on (its patients cannot win otherwise); dietitians, doctors and nurses always.
+ */
+export function showsRewards(h: { kind?: string | null; rewards_cash?: boolean | null }): boolean {
+  return (h.kind ?? "hospital") === "hospital" ? h.rewards_cash === true : true;
+}
+
+function rewardsLine(pdf: jsPDF, x: number, y: number, size: number) {
+  pdf.setTextColor(...LEAF);
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(size);
+  pdf.text(REWARDS_LINE, x, y, { align: "center" });
+}
+
 export async function buildDocumentPdf(
   doc: DocumentForPdf,
   hospital: HospitalForPdf,
@@ -292,7 +313,7 @@ export async function buildDocumentPdf(
  */
 export async function buildPosterPdf(
   hospital: { name: string; code: string },
-  opts: { practice?: boolean; logo?: string | null } = {},
+  opts: { practice?: boolean; logo?: string | null; rewards?: boolean } = {},
 ): Promise<jsPDF> {
   const pdf = new jsPDF({ compress: true });
   const W = 210;
@@ -396,7 +417,8 @@ export async function buildPosterPdf(
   pdf.setFont("helvetica", "normal");
   const bodyLines = pdf.splitTextToSize(body, cardW - 23);
   const line = 5.2;
-  const cardY = y + 23;
+  // With the rewards line there is one more row at the foot, so the gaps are tighter.
+  const cardY = y + (opts.rewards ? 20 : 23);
   const cardH = 10 + (headLines.length + bodyLines.length) * line;
   pdf.setFillColor(234, 247, 238);
   pdf.setDrawColor(194, 230, 204);
@@ -416,7 +438,7 @@ export async function buildPosterPdf(
 
   // Steps.
   const steps = ["Open the link", "Put your name, phone number and a password", "Start using Glufloat"];
-  const sy = cardY + cardH + 12;
+  const sy = cardY + cardH + (opts.rewards ? 9 : 12);
   const colW = (W - 2 * M) / 3;
   steps.forEach((s, i) => {
     const x = M + i * colW;
@@ -431,6 +453,7 @@ export async function buildPosterPdf(
     pdf.setFontSize(10);
     pdf.text(pdf.splitTextToSize(s, colW - 16), x + 13, sy);
   });
+  if (opts.rewards) rewardsLine(pdf, W / 2, Math.max(H - 18, sy + 11), 13);
   pdf.setTextColor(...INK);
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(10.5);
@@ -573,10 +596,11 @@ export async function buildDoctorFlyerPdf(doctor: { name: string; code: string }
   pdf.setFontSize(13);
   pdf.text(joinShort(doctor.code), M + 17, y + 7.9);
 
+  rewardsLine(pdf, W / 2, H - 10.5, 10.5);
   pdf.setTextColor(...SOFT);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(8.5);
-  pdf.text("Need help with Glufloat? Call 0813 209 7317", W / 2, H - 8, { align: "center" });
+  pdf.text("Need help with Glufloat? Call 0813 209 7317", W / 2, H - 5.5, { align: "center" });
   return pdf;
 }
 
@@ -767,7 +791,7 @@ async function posterPdf(o: {
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(20);
   pdf.text(typed, W / 2, y + 10.8, { align: "center" });
-  y += 22;
+  y += 21.5;
 
   // The closing line and the medicine note.
   pdf.setTextColor(...INK);
@@ -784,8 +808,10 @@ async function posterPdf(o: {
   );
   pdf.text(note, W / 2, y, { align: "center" });
 
+  rewardsLine(pdf, W / 2, H - 13, 13);
+  pdf.setTextColor(...SOFT);
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(10.5);
-  pdf.text("Need help? Call 0813 209 7317", W / 2, H - 8, { align: "center" });
+  pdf.text("Need help? Call 0813 209 7317", W / 2, H - 6.5, { align: "center" });
   return pdf;
 }

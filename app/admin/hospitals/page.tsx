@@ -170,7 +170,7 @@ export default async function HospitalsAdminPage() {
                         <td className="px-3 py-3 text-ink">{c.waiting || "-"}</td>
                         <td className="px-3 py-3 text-ink">{shortDate(h.access_until)}</td>
                         <td className="px-5 py-3">
-                          <HospitalPosterButton name={h.name} code={h.code} />
+                          <HospitalPosterButton name={h.name} code={h.code} rewards={h.rewards_cash === true} />
                         </td>
                       </tr>
                     );

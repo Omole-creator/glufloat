@@ -5,7 +5,7 @@ import { QrCode } from "lucide-react";
 import { buildPosterPdf } from "@/lib/hospitalPdf";
 
 /** Downloads a hospital's A4 QR code flyer, the same one its admin gets (2026-12-15). */
-export default function HospitalPosterButton({ name, code }: { name: string; code: string }) {
+export default function HospitalPosterButton({ name, code, rewards }: { name: string; code: string; rewards: boolean }) {
   const [busy, setBusy] = useState(false);
   return (
     <button
@@ -15,7 +15,7 @@ export default function HospitalPosterButton({ name, code }: { name: string; cod
       onClick={async () => {
         setBusy(true);
         try {
-          (await buildPosterPdf({ name, code })).save(`glufloat-qr-code-${code}.pdf`);
+          (await buildPosterPdf({ name, code }, { rewards })).save(`glufloat-qr-code-${code}.pdf`);
         } finally {
           setBusy(false);
         }

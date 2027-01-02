@@ -14,12 +14,15 @@ export default function QrCodeCard({
   code,
   open,
   practice = false,
+  rewards = practice,
 }: {
   name: string;
   code: string;
   /** False when patients cannot join right now (the plan ended). */
   open: boolean;
   practice?: boolean;
+  /** Print the rewards line (lib/hospitalPdf.ts showsRewards). */
+  rewards?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -52,7 +55,7 @@ export default function QrCodeCard({
         onClick={async () => {
           setBusy(true);
           try {
-            (await buildPosterPdf({ name, code }, { practice })).save(`glufloat-qr-code-${code}.pdf`);
+            (await buildPosterPdf({ name, code }, { practice, rewards })).save(`glufloat-qr-code-${code}.pdf`);
           } finally {
             setBusy(false);
           }

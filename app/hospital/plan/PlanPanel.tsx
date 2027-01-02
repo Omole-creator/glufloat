@@ -102,7 +102,7 @@ export default function PlanPanel({
         </section>
       </div>
 
-      <QrCodeCard name={hospital.name} code={hospital.code} open={live} />
+      <QrCodeCard name={hospital.name} code={hospital.code} open={live} rewards={hospital.rewards_cash === true} />
     </div>
   );
 }
