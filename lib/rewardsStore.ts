@@ -38,6 +38,8 @@ export interface Rewards {
   hidden?: boolean;
   claims?: RewardClaim[];
   hasBank?: boolean;
+  /** Their saved account, number hidden but for the last 4. */
+  bank?: { bankName: string | null; accountShown: string | null; accountName: string | null } | null;
 }
 
 export type WellDone = { kind: "goal" | "level" | "week" | "day"; gained: number; now: Rewards };

@@ -4,6 +4,7 @@ import { randomUUID } from "crypto";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isInternalEmail } from "@/lib/internalAccounts";
 import { boardFor } from "@/lib/points";
+import { maskAccount } from "@/lib/careFees";
 import { proveEmail } from "@/lib/emailProof";
 import { boardPeople, forgetBoard, loadPoints, prizeRights, recordCash, rewardSettings, rewardsFor } from "@/lib/rewardsServer";
 import { localDayKey } from "@/lib/mealtime";
@@ -83,7 +84,7 @@ async function read(request: Request) {
       boardPeople(admin, active.start, settings.on),
       admin.from("reward_prefs").select("hidden").eq("user_id", user.id).maybeSingle(),
       admin.from("reward_claims").select("id,kind,prize,period,status,reason,choice,created_at,decided_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(12),
-      admin.from("user_bank_accounts").select("user_id").eq("user_id", user.id).maybeSingle(),
+      admin.from("user_bank_accounts").select("bank_name,account_number,account_name").eq("user_id", user.id).maybeSingle(),
     ]);
     // Their own row is always up to date, even while the list is a few minutes old.
     const month = localDayKey().slice(0, 7);
@@ -94,6 +95,9 @@ async function read(request: Request) {
     body.hidden = pref.data?.hidden === true;
     body.claims = claims.data ?? [];
     body.hasBank = !!bank.data;
+    body.bank = bank.data
+      ? { bankName: bank.data.bank_name, accountShown: maskAccount(bank.data.account_number as string), accountName: bank.data.account_name }
+      : null;
   }
   const res = NextResponse.json(body);
   if (!internal && !jar.get(DEVICE_COOKIE))
@@ -124,6 +128,17 @@ export async function POST(request: Request) {
     if (!choice) return NextResponse.json({ error: "Pick a glucometer or test strips." }, { status: 400 });
     if (phone.replace(/\D/g, "").length < 10) return NextResponse.json({ error: "Type a phone number we can call." }, { status: 400 });
     if (address.length < 10) return NextResponse.json({ error: "Type your full address." }, { status: 400 });
+    // A prize that is theirs first: no code is ever sent to somebody who has not won.
+    const { data: mine, error: mineErr } = await admin
+      .from("reward_claims")
+      .select("id")
+      .eq("id", String(body.id ?? ""))
+      .eq("user_id", user.id)
+      .eq("prize", "meter")
+      .eq("status", "waiting")
+      .maybeSingle();
+    if (mineErr) return failed;
+    if (!mine) return NextResponse.json({ error: "This prize can no longer be changed." }, { status: 409 });
     const proof = await proveEmail(admin, user, { code: body.emailCode, resend: body.resend });
     if (!proof.ok) return NextResponse.json(proof.body, { status: proof.status });
     const { data, error } = await admin

@@ -187,6 +187,18 @@ function Prize({ claim, hasBank }: { claim: RewardClaim; hasBank: boolean }) {
   );
 }
 
+/** At the foot, only once they have saved an account: a place to change it. */
+function SavedBankBox({ bank }: { bank: NonNullable<Rewards["bank"]> }) {
+  const [banks, setBanks] = useState<BankOption[]>([]);
+  useEffect(() => {
+    void fetch("/api/referral/bank")
+      .then((r) => r.json())
+      .then((j) => setBanks(Array.isArray(j?.banks) ? j.banks : []))
+      .catch(() => {});
+  }, []);
+  return <BankDetailsForm banks={banks} endpoint="/api/referral/bank" title="Where we send your rewards" saved={bank} onSaved={() => void loadRewards()} />;
+}
+
 /** Everything there is to win. Only for people who can win it (r.prizes). Words are the founder's. */
 function Prizes() {
   const goal = GOAL_POINTS.toLocaleString();
@@ -384,6 +396,8 @@ export default function MyProgress({ onInvite }: { onInvite: () => void }) {
       </section>
 
       <Board r={r} />
+
+      {r.bank && <SavedBankBox bank={r.bank} />}
     </div>
   );
 }

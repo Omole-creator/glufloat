@@ -42,7 +42,7 @@ function day(iso: string): string {
  * lib/useInviteAttach.ts.
  */
 export default function InviteFriends({ active }: { active: boolean }) {
-  const { on: points, data: rewards } = useRewards();
+  const { on: points } = useRewards();
   const [info, setInfo] = useState<Info | null>(null);
   const [failed, setFailed] = useState(false);
   const [banks, setBanks] = useState<BankOption[]>([]);
@@ -98,9 +98,9 @@ export default function InviteFriends({ active }: { active: boolean }) {
   // earned before that still shows below until it is paid.
   const money = !points || (!!t && t.waiting + t.ready + t.paid > 0);
 
-  // Prize money is sent to this same account, so the box stays here for anyone
-  // who can win a prize (founder, 2026-12-24: it had gone with the invite money).
-  const bankBox = money || !!rewards?.prizes || !!info.bank;
+  // Bank details moved to My progress, asked once the cash is won (founder,
+  // 2027-01-02). Here only while there is invite money to send.
+  const bankBox = money;
 
   return (
     <div className="space-y-4">

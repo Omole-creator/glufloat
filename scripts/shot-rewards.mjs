@@ -45,6 +45,23 @@ const bar = (page) => page.getByRole("navigation", { name: "Dashboard sections" 
 const names = async (page) => (await bar(page).getByRole("button").allInnerTexts()).map((t) => t.trim()).join();
 const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
+/** Won the cash: the form is at the top. Saved an account: a small box at the foot. */
+async function bank() {
+  const claim = { id: "c1", kind: "cash", prize: "cash", period: day(-9), status: "waiting", reason: null, choice: null };
+  for (const has of [false, true]) {
+    const state = { posts: [], now: { ...base(), claims: [claim], hasBank: has, bank: has ? { bankName: "Test Bank", accountShown: "******6789", accountName: "ADA OBI" } : null } };
+    const { page, errors } = await open(360, state);
+    await page.evaluate(() => (window.scrollTo(0, 0), document.querySelectorAll("dialog").forEach((d) => d.remove())));
+    await page.getByRole("button", { name: /Open your progress/ }).click();
+    const box = page.locator("section", { hasText: has ? "Where we send your rewards" : "Where we send your \u20a6" }).filter({ visible: true }).last();
+    await box.waitFor({ timeout: 15000 });
+    const [y, pts, list] = [(await box.boundingBox())?.y, (await page.locator('section[aria-label="My points"]').boundingBox())?.y, (await page.locator('section[aria-label="Leaderboard"]').boundingBox())?.y];
+    ok(has ? "bank: saved account is at the foot, number hidden" : "bank: won, so the form is at the top", has ? y > list && (await box.getByText("******6789").isVisible()) : y < pts, [y, pts, list]);
+    ok(`bank: no page errors (${has ? "saved" : "won"})`, errors.length === 0, errors);
+    await page.screenshot({ path: `qa-shots/rw-bank-${has ? "saved" : "won"}.png`, fullPage: true });
+  }
+}
+
 async function off() {
   const { page, errors } = await open(360, { now: { ready: false }, posts: [] });
   ok("off: the bar is as it was", (await names(page)) === "Today,Planned,My details,Search,More", await names(page));
@@ -71,6 +88,7 @@ async function on() {
   const tops = await Promise.all(["My points", "My streak", "How to earn points", "What you can win", "My milestone", "Leaderboard"].map(async (n) => (await page.locator(`section[aria-label="${n}"]`).boundingBox())?.y));
   ok("on: points, streak, how to earn, prizes, milestone, list, in that order", tops.every((y, i) => y !== undefined && (i === 0 || y > tops[i - 1])), tops);
   ok("on: a friend is 20 points for a saved meal", (await page.getByText("They join and save a meal within 72 hours.").isVisible()) && (await page.getByText("+20").isVisible()));
+  ok("on: no bank form before a win", (await page.getByText("Where we send your").filter({ visible: true }).count()) === 0);
   ok("on: progress hides the meals", !(await page.locator("#todays-meal").isVisible()));
   ok("on: nothing wider than the phone", (await wide(page)) <= 0, await wide(page));
   await page.screenshot({ path: "qa-shots/rw-progress.png", fullPage: true });
@@ -93,6 +111,7 @@ async function on() {
   ok("on: hide is sent", state.posts.some((p) => p.action === "hide" && p.hidden === true));
   await bar(page).getByRole("button", { name: "Invite" }).click();
   await page.getByText("Earn 20 points for every friend").waitFor({ timeout: 10000 });
+  ok("on: no bank form on Invite", (await page.getByText("Where we send your").filter({ visible: true }).count()) === 0 && (await page.getByLabel("Account number").filter({ visible: true }).count()) === 0);
   ok("on: no invite money", (await page.getByText("30%").count()) === 0 && (await page.getByText("bank account").filter({ visible: true }).count()) === 0);
   await page.screenshot({ path: "qa-shots/rw-invite.png" });
   await bar(page).getByRole("button", { name: "More" }).click();
@@ -183,7 +202,7 @@ async function others() {
 }
 
 const run = (n, f) => f().catch((e) => ok(n, false, String(e).slice(0, 400)));
-await Promise.all([run("off", off), run("on", on), run("others", others)]);
+await Promise.all([run("off", off), run("on", on), run("others", others), run("bank", bank)]);
 await browser.close();
 console.log(failed ? `\n${failed} failed` : "\nALL OK");
 process.exit(failed ? 1 : 0);

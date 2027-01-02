@@ -101,7 +101,7 @@ export default async function RewardsAdminPage() {
     if (!e || isPhoneLoginEmail(e)) return "No email: this person logs in with a phone number.";
     return provenOf.get(id as string) === e ? "Email confirmed." : "Email not confirmed yet.";
   };
-  // Everyone who has typed their bank details on the Invite page, newest first.
+  // Everyone who has typed their bank details on My progress, newest first.
   const saved = banks.rows
     .filter((b) => b.account_number && !isInternalEmail(ownerOf.get(b.user_id)?.email ?? null))
     .sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
