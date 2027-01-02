@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { newCode, readableToken } from "@/lib/hospitalServer";
 import { PILOT_DAYS, PILOT_SEATS } from "@/lib/hospitalPlans";
+import { badEmail } from "@/lib/emailCheckServer";
 import { isOurAddress } from "@/lib/internalAccounts";
 import { normalizePhone } from "@/lib/phone";
 import { notifyFounder, pilotEmail, sendEmail } from "@/lib/notify";
@@ -51,6 +52,8 @@ export async function POST(request: Request) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     return NextResponse.json({ error: "Please add a real email address." }, { status: 400 });
   if (isOurAddress(email)) return NextResponse.json({ error: "Please use your own email address." }, { status: 400 });
+  const bad = await badEmail(email);
+  if (bad) return NextResponse.json({ error: bad }, { status: 400 });
 
   const admin = createAdminClient();
   const firstName = contactName.split(/\s+/)[0] || contactName;

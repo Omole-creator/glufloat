@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Landmark } from "lucide-react";
+import EmailCodeBox from "./EmailCodeBox";
 
 export type BankOption = { name: string; code: string };
 /** `accountShown` is the full number in admin, and ******1234 for the person themselves. */
@@ -39,21 +40,32 @@ export default function BankDetailsForm({
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
 
-  const save = async () => {
+  // Set when the server wants the code it emailed (members only, lib/emailProof.ts).
+  const [codeTo, setCodeTo] = useState("");
+  const [emailCode, setEmailCode] = useState("");
+
+  const save = async (resend = false) => {
     setBusy(true);
     setErr("");
     setOk("");
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...extra, bankCode, accountNumber: account }),
+      body: JSON.stringify({ ...extra, bankCode, accountNumber: account, ...(codeTo ? { emailCode, resend } : {}) }),
     });
     const j = await res.json().catch(() => ({}));
     setBusy(false);
+    if (j.needCode) {
+      setCodeTo(j.email ?? "your email");
+      if (resend) setEmailCode("");
+      return setErr(j.error ?? "");
+    }
     if (!res.ok) return setErr(j.error ?? "This did not save. Please try again.");
     setOk(`Saved. The account is in the name of ${j.accountName}.`);
     setEditing(false);
     setAccount("");
+    setCodeTo("");
+    setEmailCode("");
     router.refresh();
     onSaved?.();
   };
@@ -112,10 +124,11 @@ export default function BankDetailsForm({
             />
           </label>
           {banks.length === 0 && <p className="text-xs text-ink-soft">The list of banks could not load. Please try again later.</p>}
+          {codeTo && <EmailCodeBox email={codeTo} code={emailCode} onCode={setEmailCode} onResend={() => void save(true)} busy={busy} />}
           {err && <p className="text-sm font-semibold text-verdict-red">{err}</p>}
           <div className="flex flex-wrap gap-2">
             <button
-              disabled={busy || account.length !== 10 || !bankCode}
+              disabled={busy || account.length !== 10 || !bankCode || (!!codeTo && emailCode.length !== 6)}
               className="rounded-full bg-leaf px-5 py-2.5 text-sm font-bold text-white hover:bg-leaf-deep disabled:opacity-50"
             >
               {busy ? "Checking the account..." : "Save bank details"}

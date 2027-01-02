@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, Mail, Phone, UserRound } from "lucide-react";
+import EmailHint from "@/components/auth/EmailHint";
 import { Field, FormError, SubmitButton } from "@/components/auth/Field";
 import { createClient } from "@/lib/supabase/client";
 import { clearAccessCache } from "@/lib/useAccess";
@@ -121,6 +122,7 @@ export default function StaffJoinForm({
         autoCapitalize="none"
         spellCheck={false}
       />
+      <EmailHint email={email} onFix={setEmail} />
       <Field
         label="Your WhatsApp number"
         icon={Phone}

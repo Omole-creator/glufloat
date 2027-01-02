@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock, Lock, Mail, Phone, UserRound } from "lucide-react";
+import EmailHint from "@/components/auth/EmailHint";
 import { Field, FormError, SubmitButton } from "@/components/auth/Field";
 import { createClient } from "@/lib/supabase/client";
 import { isPhoneLoginEmail } from "@/lib/phoneLogin";
@@ -201,6 +202,7 @@ export default function JoinForm({
         autoCapitalize="none"
         spellCheck={false}
       />
+      <EmailHint email={email} onFix={setEmail} />
       <Field
         label="Choose a password"
         icon={Lock}

@@ -7,6 +7,7 @@ import { normalizePhone } from "@/lib/phone";
 import { isPhoneLoginEmail } from "@/lib/phoneLogin";
 import { notifyFounder } from "@/lib/notify";
 import { SITE_URL } from "@/lib/site";
+import { badEmail } from "@/lib/emailCheckServer";
 import { isInternalEmail, isOurAddress } from "@/lib/internalAccounts";
 
 export const dynamic = "force-dynamic";
@@ -67,6 +68,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Please put your email address." }, { status: 400 });
     if (isOurAddress(email)) return NextResponse.json({ error: "Please use your own email address." }, { status: 400 });
     if (password.length < 6) return NextResponse.json({ error: "Your password needs 6 or more letters or numbers." }, { status: 400 });
+    const bad = await badEmail(email);
+    if (bad) return NextResponse.json({ error: bad }, { status: 400 });
     const { data: created, error } = await admin.auth.admin.createUser({
       email,
       password,

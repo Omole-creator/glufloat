@@ -1,5 +1,6 @@
 "use client";
 
+import EmailHint from "@/components/auth/EmailHint";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, Hospital, Mail, MapPin, MessageCircle, Phone, UserRound, Users, X } from "lucide-react";
@@ -256,6 +257,7 @@ export default function PilotSheet() {
                     hint="We will chat with you here."
                   />
                   <Field label="Email" ariaLabel="Your work email" icon={Mail} type="email" value={f.email} onChange={set("email")} autoComplete="email" />
+                  <EmailHint email={f.email} onFix={(v) => setF((x) => ({ ...x, email: v }))} />
                 </>
               )}
               {step === 2 && (

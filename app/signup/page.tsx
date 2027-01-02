@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Check, ChevronDown, Hospital, Lock, Mail, Stethoscope, UserRound } from "lucide-react";
 import AuthShell from "@/components/auth/AuthShell";
+import EmailHint from "@/components/auth/EmailHint";
 import { Field, FormError, SubmitButton } from "@/components/auth/Field";
 import { createClient } from "@/lib/supabase/client";
 import { clearAccessCache } from "@/lib/useAccess";
@@ -13,6 +14,7 @@ import { partnerCode, sourcePost } from "@/lib/attribution";
 import { SIGNUP_CHOICES, type UserType } from "@/lib/userType";
 import { normalizePhone } from "@/lib/phone";
 import { isOurAddress } from "@/lib/internalAccounts";
+import { suggestEmail } from "@/lib/emailCheck";
 import { isPhoneLoginEmail } from "@/lib/phoneLogin";
 import { signupErrorOf, trackSite, type SignupError } from "@/lib/siteEvents";
 
@@ -32,6 +34,7 @@ export default function SignUpPage() {
   const [userType, setUserType] = useState<UserType | "">("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [warned, setWarned] = useState("");
   // The two doors (founder, 2026-10-12): a person, or a hospital. "Personal
   // account" covers someone with diabetes, a family member AND a health worker
   // signing up alone (founder caught that "me or my family" left them out). The hospital
@@ -69,8 +72,32 @@ export default function SignUpPage() {
       stop("email", "Please use your own email address.");
       return;
     }
+    // A slip like gmial.com: stop once and show the fix. Tapping "Create
+    // account" again means it really is their address.
+    const fix = suggestEmail(email);
+    if (fix && warned !== email) {
+      setWarned(email);
+      stop("email", `Please check your email. Did you mean ${fix}?`);
+      return;
+    }
     setBusy(true);
     setErr("");
+    // A temporary address, or one that cannot receive email. If the check
+    // itself is slow or fails, they carry on.
+    const bad = await fetch("/api/email/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+      signal: AbortSignal.timeout(6000),
+    })
+      .then((r) => r.json())
+      .then((j) => (typeof j?.error === "string" ? (j.error as string) : ""))
+      .catch(() => "");
+    if (bad) {
+      stop("email", bad);
+      setBusy(false);
+      return;
+    }
     const supabase = createClient();
     // Carry whatever brought them here into the account: a blog post, a partner's
     // referral link, or neither. The database trigger copies both onto their
@@ -225,6 +252,7 @@ export default function SignUpPage() {
           autoCapitalize="none"
           spellCheck={false}
         />
+        <EmailHint email={email} onFix={setEmail} />
         <Field
           compact
           label="Choose a password"

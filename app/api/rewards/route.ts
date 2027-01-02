@@ -4,6 +4,7 @@ import { randomUUID } from "crypto";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isInternalEmail } from "@/lib/internalAccounts";
 import { boardFor } from "@/lib/points";
+import { proveEmail } from "@/lib/emailProof";
 import { boardPeople, forgetBoard, loadPoints, prizeRights, recordCash, rewardSettings, rewardsFor } from "@/lib/rewardsServer";
 import { localDayKey } from "@/lib/mealtime";
 
@@ -123,6 +124,8 @@ export async function POST(request: Request) {
     if (!choice) return NextResponse.json({ error: "Pick a glucometer or test strips." }, { status: 400 });
     if (phone.replace(/\D/g, "").length < 10) return NextResponse.json({ error: "Type a phone number we can call." }, { status: 400 });
     if (address.length < 10) return NextResponse.json({ error: "Type your full address." }, { status: 400 });
+    const proof = await proveEmail(admin, user, { code: body.emailCode, resend: body.resend });
+    if (!proof.ok) return NextResponse.json(proof.body, { status: proof.status });
     const { data, error } = await admin
       .from("reward_claims")
       .update({ choice, delivery: { phone, address } })

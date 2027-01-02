@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { proveEmail } from "@/lib/emailProof";
 import { listBanks, resolveAccount } from "@/lib/paystackBanks";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +31,12 @@ export async function POST(request: Request) {
   const r = await resolveAccount(accountNumber, bankCode);
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
 
-  const { error } = await createAdminClient()
+  // A code to their email first (founder, 2027-01-02): fake accounts stop here.
+  const admin = createAdminClient();
+  const proof = await proveEmail(admin, user, { code: body.emailCode, resend: body.resend });
+  if (!proof.ok) return NextResponse.json(proof.body, { status: proof.status });
+
+  const { error } = await admin
     .from("user_bank_accounts")
     .upsert(
       {

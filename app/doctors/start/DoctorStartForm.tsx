@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BadgeCheck, MailCheck, Mail, Phone, UserRound } from "lucide-react";
+import EmailHint from "@/components/auth/EmailHint";
 import { Field, FormError, SubmitButton } from "@/components/auth/Field";
 
 /**
@@ -87,6 +88,7 @@ export default function DoctorStartForm() {
         spellCheck={false}
         hint="We send your set-up link here."
       />
+      <EmailHint email={email} onFix={setEmail} />
       <Field
         label="WhatsApp or phone number"
         ariaLabel="Your WhatsApp or phone number"

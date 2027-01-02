@@ -327,6 +327,8 @@ month; Send 500 emails a day; Mail up to 5 mailboxes.
 
 **#51 `height-estimate-schema.sql`**: marks a height that is an estimate (My details, "I don't know my height"). Until it runs, the mark is kept on the person's own phone, so their care team would still see a BMI.
 
+**#54 `trial-and-proof-schema.sql`**: the free trial can be started once (a person could move their own start date), and `email_proofs`, the 6-digit code asked before a reward is sent. Until it runs, no code is asked.
+
 **#53 `own-email-block-schema.sql`**: the database refuses a new account, or a changed email, at @glufloat.com. A script of ours that must make one first sets `app_settings` key `own_accounts_open` to `{"until": "<2 minutes from now>"}` (see `scripts/emr-demo.mjs`).
 
 **#52 `weight-tracking-schema.sql`**: marks a weight that is an estimate (My details, "I don't know my weight"), lets a click on the meals box in a blog post be kept, and adds `site_events` (home page, sign-up buttons and sign-up steps, before an account). **Run by the founder 2026-12-28.**

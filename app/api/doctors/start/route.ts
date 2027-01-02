@@ -4,6 +4,7 @@ import { doctorsReady } from "@/lib/careFeesServer";
 import { doctorRefFromHeader, parseDoctorRef } from "@/lib/doctorRef";
 import { notifyFounder } from "@/lib/notify";
 import { SITE_URL } from "@/lib/site";
+import { badEmail } from "@/lib/emailCheckServer";
 import { isInternalEmail } from "@/lib/internalAccounts";
 import { cleanDoctor, doctorByEmail, insertDoctorPractice, sendDoctorSetupLink } from "@/lib/doctorSignup";
 
@@ -32,6 +33,8 @@ export async function POST(request: Request) {
   const c = cleanDoctor(body, "self");
   if ("error" in c) return NextResponse.json({ error: c.error }, { status: 400 });
   const { name, email, mdcn, phone } = c;
+  const bad = await badEmail(email);
+  if (bad) return NextResponse.json({ error: bad }, { status: 400 });
 
   const admin = createAdminClient();
   if (!(await doctorsReady(admin)))

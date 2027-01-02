@@ -3,6 +3,7 @@ import { isAdmin } from "@/lib/adminSession";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/adminFetch";
 import { isInternalEmail } from "@/lib/internalAccounts";
+import { isPhoneLoginEmail } from "@/lib/phoneLogin";
 import { localDayKey } from "@/lib/mealtime";
 import { whatsappNumber } from "@/lib/hospitalServer";
 import { GOAL_POINTS, REWARD_NAIRA, addDays, reviewFlags } from "@/lib/points";
@@ -83,15 +84,23 @@ export default async function RewardsAdminPage() {
       failed = true;
     }
   }
-  const [claims, banks, devices, owners, bankList] = await Promise.all([
+  const [claims, banks, devices, owners, bankList, proofs] = await Promise.all([
     fetchAll<Claim>(() => admin.from("reward_claims").select("*").order("created_at", { ascending: false }).order("id")),
     fetchAll<Bank>(() => admin.from("user_bank_accounts").select("user_id,bank_name,account_number,account_name,updated_at").order("user_id")),
     fetchAll<{ user_id: string }>(() => admin.from("reward_devices").select("user_id").order("device_id")),
     fetchAll<{ id: string; name: string | null; email: string | null }>(() => admin.from("profiles").select("id,name,email").order("id")),
     listBanks(),
+    // Empty until trial-and-proof-schema.sql (#54) has run.
+    admin.from("email_proofs").select("user_id,email,verified_at").not("verified_at", "is", null).then((r) => r.data ?? [], () => []),
   ]);
   const bankOf = new Map(banks.rows.map((b) => [b.user_id, b]));
   const ownerOf = new Map(owners.rows.map((o) => [o.id, o]));
+  const provenOf = new Map(proofs.map((x) => [x.user_id as string, x.email as string]));
+  const emailLine = (id: string | null) => {
+    const e = (id && ownerOf.get(id)?.email?.toLowerCase()) || "";
+    if (!e || isPhoneLoginEmail(e)) return "No email: this person logs in with a phone number.";
+    return provenOf.get(id as string) === e ? "Email confirmed." : "Email not confirmed yet.";
+  };
   // Everyone who has typed their bank details on the Invite page, newest first.
   const saved = banks.rows
     .filter((b) => b.account_number && !isInternalEmail(ownerOf.get(b.user_id)?.email ?? null))
@@ -159,6 +168,7 @@ export default async function RewardsAdminPage() {
                 ) : (
                   p && <p className="text-ink-soft">Nothing unusual in their entries.</p>
                 )}
+                {c.prize !== "free_month" && <p>{emailLine(c.user_id)}</p>}
                 {c.prize === "cash" && (
                   <p>
                     {bank?.account_number ? (

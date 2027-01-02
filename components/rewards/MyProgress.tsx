@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Banknote, CalendarHeart, Check, Droplet, Gift, Trophy } from "lucide-react";
 import BankDetailsForm, { type BankOption } from "../BankDetailsForm";
+import EmailCodeBox from "../EmailCodeBox";
 import { showToast } from "../Toast";
 import BigFlame from "./BigFlame";
 import ShareStreak from "./ShareStreak";
@@ -84,16 +85,24 @@ function Prize({ claim, hasBank }: { claim: RewardClaim; hasBank: boolean }) {
       .catch(() => {});
   }, [needBank]);
 
-  const send = async () => {
+  const [codeTo, setCodeTo] = useState("");
+  const [emailCode, setEmailCode] = useState("");
+
+  const send = async (resend = false) => {
     setBusy(true);
     setErr("");
     const r = await fetch("/api/rewards", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "prize", id: claim.id, choice, phone, address }),
+      body: JSON.stringify({ action: "prize", id: claim.id, choice, phone, address, ...(codeTo ? { emailCode, resend } : {}) }),
     }).catch(() => null);
     const j = await r?.json().catch(() => null);
     setBusy(false);
+    if (j?.needCode) {
+      setCodeTo(j.email ?? "your email");
+      if (resend) setEmailCode("");
+      return setErr(j.error ?? "");
+    }
     if (!r?.ok) return setErr(j?.error ?? "This did not save. Please try again.");
     showToast("Saved");
     void loadRewards();
@@ -163,8 +172,13 @@ function Prize({ claim, hasBank }: { claim: RewardClaim; hasBank: boolean }) {
             Your address, with your town and state
             <textarea className={field} rows={3} autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} />
           </label>
+          {codeTo && (
+            <div className="mt-4">
+              <EmailCodeBox email={codeTo} code={emailCode} onCode={setEmailCode} onResend={() => void send(true)} busy={busy} />
+            </div>
+          )}
           {err && <p className="mt-2 text-sm font-semibold text-verdict-red">{err}</p>}
-          <button type="button" onClick={send} disabled={busy || !choice} className="mt-4 w-full rounded-full bg-leaf py-4 text-base font-bold text-white hover:bg-leaf-deep disabled:opacity-50">
+          <button type="button" onClick={() => void send()} disabled={busy || !choice || (!!codeTo && emailCode.length !== 6)} className="mt-4 w-full rounded-full bg-leaf py-4 text-base font-bold text-white hover:bg-leaf-deep disabled:opacity-50">
             {busy ? "Saving..." : "Send my prize here"}
           </button>
         </div>
